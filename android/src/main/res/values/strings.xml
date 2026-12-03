@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">HeyKefu</string>
+    <string name="browser_missing">Install or enable a browser to open the HeyKefu workspace.</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_missing">请安装或启用浏览器，再打开 HeyKefu 工作台。</string>
+</resources>
