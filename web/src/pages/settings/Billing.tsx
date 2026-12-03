@@ -22,10 +22,13 @@ import { RESUME_AUTO_RECHARGE_KEY, useBilling, useCanManageBilling, useCheckout,
 import { AutoRechargeSection } from "@/components/billing/AutoRecharge";
 import { PaymentAndInvoices } from "@/components/billing/Invoices";
 import { TopUpPanel } from "@/components/billing/TopUp";
+import { DomesticPaymentSection } from "@/components/billing/DomesticPayments";
 import { api } from "@/lib/api/endpoints";
+import { bytes } from "@/lib/format";
 import { Meter } from "@/components/billing/Meter";
 import { balanceBreakdown, canSubscribe, formatMoney, formatPrice, hasSubscription, isComplimentary, isSelfHosted, limitState, planPrice, showPremium, stackDays, subscriptionPlan, yearlySavings } from "@/components/billing/model";
 import { PremiumPlan } from "@/components/billing/PremiumPlan";
+import { ReferralCampaigns } from "@/components/billing/ReferralCampaigns";
 import { UsageChart, UsageDayTable, UsageLegend, shadeOf } from "@/components/billing/UsageChart";
 import { isApiError } from "@/lib/api/client";
 import type { AutoRechargePatch, Billing, BillingStatus, ReportsRange } from "@/lib/api/types";
@@ -35,6 +38,7 @@ import { AI_TONE, SERIES, tone, toneFor, toneVar, type Tone } from "@/lib/tones"
 import { IconTile, SummaryStrip } from "@/components/settings2/bits";
 import { modelName, VendorMark } from "@/components/ai/ModelPicker";
 import { useAI } from "@/lib/ai";
+import { useSitePolicies } from "@/lib/sitePolicies";
 
 export default function BillingPage() {
   const { t } = useTranslation("billing");
@@ -43,7 +47,7 @@ export default function BillingPage() {
   useScrollToHash(!isPending);
 
   return (
-    <SettingsPage title={t("page.title")} description={b && isSelfHosted(b) ? t("page.descriptionSelfHosted") : t("page.description")}>
+    <SettingsPage title={t("page.title")} description={b && isSelfHosted(b) ? t("page.descriptionSelfHosted") : b?.plan_catalog ? t("catalog.pageDescription") : t("page.description")}>
       {isPending ? (
         <PageSkeleton />
       ) : isError || !b ? (
@@ -60,16 +64,33 @@ export default function BillingPage() {
           {confirming && <Notice icon={<Spinner className="size-3.5" />} title={t("notice.confirming")} body={t("notice.confirmingBody")} />}
           <Notices b={b} />
           <PlanCard b={b} />
-          {canSubscribe(b) && <Upgrade b={b} />}
+          <DomesticPaymentSection billing={b} />
+          {canSubscribe(b) && (b.prices.pro_month || b.prices.pro_year) && <Upgrade b={b} />}
           {showPremium(b) && <PremiumPlan b={b} />}
-          {b.plan === "free" && <Limits b={b} />}
+          <BillingPolicyLinks />
+          {(b.plan === "free" || b.limits.max_mailboxes > 0 || b.limits.max_members > 0) && <Limits b={b} />}
           <AiBalance b={b} />
-          <AutoRechargeSection b={b} />
-          <PaymentAndInvoices b={b} />
+          {b.stripe_enabled !== false && <AutoRechargeSection b={b} />}
+          {b.stripe_enabled !== false && <PaymentAndInvoices b={b} />}
+          <ReferralCampaigns />
           <Usage />
         </>
       )}
     </SettingsPage>
+  );
+}
+
+function BillingPolicyLinks() {
+  const { policies } = useSitePolicies();
+  if (!policies.size) return null;
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-fg-3">
+      {Array.from(policies.values(), (policy) => (
+        <a key={policy.kind} href={policy.url} hrefLang={policy.language} lang={policy.language} className="underline underline-offset-2 hover:text-fg">
+          {policy.title}
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -106,7 +127,9 @@ function useCheckoutReturn(b: Billing | undefined) {
     // A complimentary plan is no subscription: wait for the one the checkout started.
     if (confirming && hasSubscription(b)) {
       setConfirming(false);
-      if (b.plan === "premium") toast.success(t("toast.premium"), { description: t("toast.premiumBody") });
+      const offer = b.plan === "self_hosted" ? undefined : b.plan_catalog?.[b.plan];
+      if (offer) toast.success(t("toast.switched", { plan: offer.name ?? t(`plans.${b.plan}`) }));
+      else if (b.plan === "premium") toast.success(t("toast.premium"), { description: t("toast.premiumBody") });
       else toast.success(t("toast.pro"), { description: t("toast.proBody") });
     }
     if (topUpBase.current !== null && b.ai.purchased_usd > topUpBase.current) {
@@ -259,8 +282,10 @@ function PlanCard({ b }: { b: Billing }) {
   const paid = hasSubscription(b);
   const paying = subscriptionPlan(b);
   const price = paying ? planPrice(b, paying, b.interval) : null;
-  const summary = b.plan === "premium" ? t("plan.premiumSummary") : b.plan === "pro" ? t("plan.proSummary") : t("plan.freeSummary");
-  const planName = t(`plans.${b.plan}`);
+  const offer = b.plan === "self_hosted" ? undefined : b.plan_catalog?.[b.plan];
+  const standardSummary = b.plan === "premium" ? t("plan.premiumSummary") : b.plan === "pro" ? t("plan.proSummary") : t("plan.freeSummary");
+  const summary = offer ? offer.description : standardSummary;
+  const planName = offer?.name ?? t(`plans.${b.plan}`);
 
   return (
     <Section flush>
@@ -280,7 +305,7 @@ function PlanCard({ b }: { b: Billing }) {
               </Badge>
             )}
           </div>
-          <p className="mt-1 text-[12.5px] text-fg-3">{summary}</p>
+          {summary && <p className="mt-1 text-[12.5px] text-fg-3">{summary}</p>}
           {gift && (
             <p className="mt-1 text-[12px] leading-[18px] text-fg-4">
               {!gift.until
@@ -316,7 +341,7 @@ function PlanCard({ b }: { b: Billing }) {
             }
           />
           <Fact
-            label={b.cancel_at_period_end ? t("plan.endsLabel") : t("plan.renewsLabel")}
+            label={b.status === "trialing" ? t("trial.ends") : b.cancel_at_period_end ? t("plan.endsLabel") : t("plan.renewsLabel")}
             value={b.current_period_end ? fmt.date(b.current_period_end) : "–"}
             hint={canManage ? t("plan.manageHint") : t("plan.readOnly")}
           />
@@ -332,9 +357,11 @@ function Upgrade({ b }: { b: Billing }) {
   const fmt = useFmt();
   const canManage = useCanManageBilling();
   const checkout = useCheckout();
+  const trialDays = b.stripe_trial_days ?? 0;
+  const startingTrial = checkout.isPending && typeof checkout.variables === "object";
   const month = b.prices.pro_month;
   const year = b.prices.pro_year;
-  const [interval, setBillingInterval] = useState<"month" | "year">("month");
+  const [interval, setBillingInterval] = useState<"month" | "year">(month || !year ? "month" : "year");
   const save = yearlySavings(month, year);
   const price = interval === "year" ? year : month;
   const seats = Math.max(1, b.billed_seats);
@@ -342,9 +369,26 @@ function Upgrade({ b }: { b: Billing }) {
   // words come first: the settings index reads the first.
   const keep = !!b.complimentary;
   if (!canManage) return null;
+  const offer = b.plan_catalog?.pro;
+  const planName = offer?.name ?? t("plans.pro");
+  const callToAction = offer
+    ? t(keep ? "catalog.subscribe" : "catalog.upgrade", { plan: planName })
+    : keep
+      ? t(interval === "year" ? "upgrade.keepCtaYearly" : "upgrade.keepCta")
+      : t(interval === "year" ? "upgrade.ctaYearly" : "upgrade.cta");
+  const benefits = {
+    mailboxes: offer?.max_mailboxes ? t("catalog.mailboxes", { count: offer.max_mailboxes }) : t("upgrade.benefit.mailboxes"),
+    members: offer?.max_members ? t("catalog.members", { count: offer.max_members }) : t("upgrade.benefit.members"),
+    collab: offer ? t("catalog.collabStorage", { limit: offer.collab_storage_bytes ? bytes(offer.collab_storage_bytes) : t("limits.unlimited") }) : t("upgrade.benefit.collab"),
+    ai: offer ? t("catalog.ai", { amount: fmt.usd(offer.monthly_ai_usd, { precise: true }) }) : t("upgrade.benefit.ai"),
+  };
 
   return (
-    <Section title={!keep ? t("upgrade.title") : t("upgrade.keepTitle")} description={!keep ? t("upgrade.description") : t("upgrade.keepDescription")} flush>
+    <Section
+      title={offer ? t(keep ? "catalog.subscribe" : "catalog.upgrade", { plan: planName }) : t(keep ? "upgrade.keepTitle" : "upgrade.title")}
+      description={keep ? t("upgrade.keepDescription") : offer ? offer.description : t("upgrade.description")}
+      flush
+    >
       <div className="grid gap-0 sm:grid-cols-[1fr_auto]">
         <div className="px-5 py-4">
           {year && (
@@ -383,25 +427,23 @@ function Upgrade({ b }: { b: Billing }) {
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button variant={keep ? "secondary" : "primary"} size="md" loading={checkout.isPending} onClick={() => checkout.mutate(interval)}>
-              {checkout.isPending
-                ? t("upgrade.redirecting")
-                : keep
-                  ? interval === "year"
-                    ? t("upgrade.keepCtaYearly")
-                    : t("upgrade.keepCta")
-                  : interval === "year"
-                    ? t("upgrade.ctaYearly")
-                    : t("upgrade.cta")}
+            <Button variant={keep ? "secondary" : "primary"} size="md" loading={checkout.isPending && !startingTrial} disabled={checkout.isPending} onClick={() => checkout.mutate(interval)}>
+              {checkout.isPending && !startingTrial ? t("upgrade.redirecting") : callToAction}
             </Button>
+            {price && trialDays > 0 && (
+              <Button size="md" loading={startingTrial} disabled={checkout.isPending} onClick={() => checkout.mutate({ trial: true, interval })}>
+                {startingTrial ? t("upgrade.redirecting") : t("trial.start", { count: trialDays })}
+              </Button>
+            )}
             <span className="text-[11.5px] text-fg-4">{t("upgrade.secure")}</span>
           </div>
+          {price && trialDays > 0 && <p className="mt-2 text-[11.5px] text-fg-4">{t("trial.terms")}</p>}
         </div>
         <ul className="flex flex-col justify-center gap-2.5 border-t border-line-soft bg-sunken/50 px-5 py-4 sm:border-l sm:border-t-0 sm:pr-8">
           {(["mailboxes", "members", "collab", "ai"] as const).map((k) => (
             <li key={k} className="flex items-center gap-2.5 text-[12.5px] text-fg-2">
               <BenefitIcon ai={k === "ai"} />
-              {t(`upgrade.benefit.${k}`)}
+              {benefits[k]}
             </li>
           ))}
         </ul>
@@ -412,21 +454,22 @@ function Upgrade({ b }: { b: Billing }) {
 
 function Limits({ b }: { b: Billing }) {
   const { t } = useTranslation("billing");
+  const custom = b.plan_catalog || b.plan !== "free";
   const rows = [
     { kind: "mailboxes" as const, label: t("limits.mailboxes"), hint: undefined },
     { kind: "members" as const, label: t("limits.members"), hint: t("limits.membersHint") },
   ];
   return (
-    <Section title={t("limits.title")} description={t("limits.description")}>
+    <Section title={t("limits.title")} description={t(custom ? "catalog.limits" : "limits.description")}>
       {rows.map((r) => {
         const l = limitState(b, r.kind);
         return (
           <div key={r.kind} className="flex items-center gap-4 border-b border-line-soft py-3.5 last:border-0">
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-medium">{r.label}</div>
-              <div className="mt-0.5 text-[12.5px] leading-[18px] text-fg-3">{l.over ? t("limits.over") : r.hint}</div>
+              <div className="mt-0.5 text-[12.5px] leading-[18px] text-fg-3">{l.over ? t(custom ? "catalog.overLimit" : "limits.over") : r.hint}</div>
             </div>
-            <Meter value={l.used} max={l.max} label={`${r.label}: ${t("limits.of", { used: l.used, max: l.max })}`} className="hidden h-1.5 w-40 sm:block" />
+            {l.limited && <Meter value={l.used} max={l.max} label={`${r.label}: ${t("limits.of", { used: l.used, max: l.max })}`} className="hidden h-1.5 w-40 sm:block" />}
             <span className={cn("mono w-24 whitespace-nowrap text-right text-[12.5px] tabular-nums", l.over ? "text-tone-red" : l.atLimit ? "text-tone-amber" : "text-fg-2")}>
               {!l.limited ? t("limits.unlimited") : l.over ? t("limits.overOf", { used: l.used, max: l.max }) : t("limits.of", { used: l.used, max: l.max })}
             </span>

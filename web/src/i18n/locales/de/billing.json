@@ -1,4 +1,13 @@
 {
+  "referrals": {
+    "title": "Empfehlungskampagnen",
+    "description": "Teile einen Kampagnenlink und erhalte eine Provision auf den ersten berechtigten Kauf eines neuen Arbeitsbereichs.",
+    "copied": "Link kopiert",
+    "stats": "{{rate}} % Provision · {{invited}} Arbeitsbereiche beigetreten · {{converted}} bezahlt",
+    "copy": "Link kopieren",
+    "create": "Link erstellen",
+    "earnings": "Verdient {{earned}} · Storniert {{reversed}}"
+  },
   "page": {
     "title": "Tarif und Abrechnung",
     "description": "Dein Tarif, deine Plätze und dein KI-Guthaben. Die Tarife unterscheiden sich in ihren Limits, und Collab gibt es mit Pro und Premium.",
@@ -76,6 +85,11 @@
     "confirmInCheckout": "Deine Bank möchte diese Zahlung bestätigen. Stripe Checkout wird geöffnet.",
     "premium": "Du hast jetzt Premium",
     "premiumBody": "Mehr KI-Nutzung pro Monat und mehr Platz für Collab-E-Mails und Importe."
+  },
+  "trial": {
+    "start": "{{count}} Tage kostenlos testen",
+    "terms": "Stripe erfasst eine Zahlungsmethode. Das Abo verlängert sich zum angezeigten Preis, wenn du es nicht vor Ablauf des Tests kündigst.",
+    "ends": "Testphase endet"
   },
   "upgrade": {
     "title": "Auf Pro upgraden",
@@ -180,7 +194,7 @@
   },
   "selfHosted": {
     "title": "Selbst gehostet: unbegrenzt",
-    "body": "Diese Instanz hat keine Abrechnung. Jeder Workspace hat unbegrenzt Postfächer, Mitglieder und KI, mit dem eigenen KI-Anbieterschlüssel der Instanz.",
+    "body": "Zahlungen sind derzeit deaktiviert. Arbeitsbereiche haben unbegrenzt Postfächer, Mitglieder und KI über den Anbieter der Instanz. Kostenpflichtige Tarife erscheinen hier, sobald ein Instanzadministrator Zahlungen aktiviert und die Einstellungen anwendet.",
     "mailboxes": "Unbegrenzt Postfächer",
     "members": "Unbegrenzt Mitglieder",
     "ai": "Unbegrenzt KI mit deinem eigenen Schlüssel",

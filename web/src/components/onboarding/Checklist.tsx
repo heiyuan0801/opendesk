@@ -82,6 +82,7 @@ export function Checklist({ data, onDismiss, isAdmin = true, unavailable, onStep
 
   if (data.dismissed) return null;
   const firstOpen = data.steps.find((s) => !s.done && !blockedReason(s, isAdmin, unavailable, t));
+  const mailOnly = !data.steps.some((s) => s.id === "connect_mailbox");
   const [pre, post] = t("checklist.progress", { done: "\u0001", total }).split("\u0001");
 
   return (
@@ -131,6 +132,7 @@ export function Checklist({ data, onDismiss, isAdmin = true, unavailable, onStep
               <StepRow
                 key={s.id}
                 step={s}
+                mailOnly={mailOnly}
                 focus={s.id === firstOpen?.id}
                 blocked={blockedReason(s, isAdmin, unavailable, t)}
                 onStep={onStep}
@@ -150,11 +152,13 @@ function blockedReason(s: OnboardingStep, isAdmin: boolean, unavailable: Props["
   return null;
 }
 
-function StepRow({ step, focus, blocked, onStep }: { step: OnboardingStep; focus: boolean; blocked: string | null; onStep?: (s: OnboardingStep) => void }) {
+function StepRow({ step, mailOnly, focus, blocked, onStep }: { step: OnboardingStep; mailOnly: boolean; focus: boolean; blocked: string | null; onStep?: (s: OnboardingStep) => void }) {
   const router = useRouter();
   const { t } = useTranslation("setup");
   const reduce = useReducedMotion();
   const Icon = STEP_ICONS[step.id] ?? Sparkles;
+  const title = t(`checklist.steps.${step.id}.title`, { defaultValue: step.title });
+  const description = t(`checklist.steps.${step.id}.description`, { context: mailOnly ? "mail" : undefined, defaultValue: step.description });
   const ai = step.id === "try_ollie" || step.id === "setup_ai_agent";
   const interactive = !step.done && !blocked;
   const go = () => (onStep ? onStep(step) : router.history.push(step.href));
@@ -166,7 +170,7 @@ function StepRow({ step, focus, blocked, onStep }: { step: OnboardingStep; focus
         <span className="inline-flex max-w-full items-center gap-1.5">
           <Icon className={cn("size-3.5 shrink-0 transition-colors duration-200", step.done ? "text-fg-4" : ai ? tone[AI_TONE].text : "text-fg-3")} />
           <span className="relative min-w-0">
-          <span className={cn("block truncate text-[13px] transition-colors duration-200", step.done ? "text-fg-3" : blocked ? "text-fg-3" : "font-medium text-fg")}>{step.title}</span>
+          <span className={cn("block truncate text-[13px] transition-colors duration-200", step.done ? "text-fg-3" : blocked ? "text-fg-3" : "font-medium text-fg")}>{title}</span>
           {/* A soft strike that draws across when the step is done. */}
           <motion.span
             aria-hidden
@@ -181,7 +185,7 @@ function StepRow({ step, focus, blocked, onStep }: { step: OnboardingStep; focus
           <span className="mt-0.5 block text-[12px] leading-4 text-fg-4">{blocked}</span>
         ) : (
           focus &&
-          step.description && <span className="mt-0.5 block text-[12px] leading-4 text-fg-3">{step.description}</span>
+          description && <span className="mt-0.5 block text-[12px] leading-4 text-fg-3">{description}</span>
         )}
       </span>
       <span className="sr-only">{step.done ? t("checklist.step_done") : t("checklist.step_todo")}</span>

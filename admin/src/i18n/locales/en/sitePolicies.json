@@ -1,0 +1,36 @@
+{
+  "title": "Website policies",
+  "editor": "Policy editor",
+  "documentType": "Document type",
+  "language": "Policy language",
+  "documentTitle": "Title",
+  "body": "Policy text",
+  "bodyHint": "Use plain text. Leave a blank line between paragraphs.",
+  "lengthError": "Use up to {{titleMax}} characters for the title and {{bodyMax}} for the text.",
+  "published": "Published",
+  "unpublished": "Unpublished",
+  "changesToPublish": "There are changes to publish.",
+  "openPublished": "Open public page",
+  "saveDraft": "Save draft",
+  "publish": "Publish",
+  "unpublish": "Unpublish",
+  "unpublishDescription": "Remove this language version from the public website?",
+  "translation": "Automatic translation",
+  "sourceLanguage": "Translate from",
+  "sourceMissing": "Save the title and text in another language to use it as the source.",
+  "translationUnavailable": "Configure an OpenAI-compatible provider to generate translations.",
+  "generate": "Generate translation",
+  "translationPreview": "Review translation",
+  "applyTranslation": "Use in editor",
+  "kinds": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "refund": "Refund and cancellation policy",
+    "contact": "Contact and support"
+  },
+  "saved": {
+    "draft": "Draft saved",
+    "publish": "Policy published",
+    "unpublish": "Policy unpublished"
+  }
+}

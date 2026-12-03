@@ -3,6 +3,7 @@
 //
 //   <outdir>/config.js     window.__OPENDESK__ = {...}, read by the web app
 //   <outdir>/config.json   the same object as JSON, read by the desktop and iPhone apps
+//   <outdir>/_headers      fills in the connection origins in the Pages header template
 //   <outdir>/.well-known/apple-app-site-association
 //                          only when APPLE_APP_IDS is set: associates the iPhone app
 //                          with this host for passkeys and ticket links
@@ -22,7 +23,7 @@
 // "opendeskhelp.com": a lowercase hostname without a scheme; unset puts them at
 // /help/<slug> on the app's host), MAILBOX_IMAP ("true" or "false": whether the API
 // receives mail over IMAP; unset leaves it out). The URLs default to production.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -30,6 +31,8 @@ const DEFAULTS = {
   apiUrl: "https://api.opendesk.sh",
   gatewayUrl: "wss://gateway.opendesk.sh/socket",
 };
+const MANAGED_HEADERS = "# App Pages header template managed by write-config.mjs.";
+const APP_CONNECT_SRC = "__APP_CONNECT_SRC__";
 
 // App paths the iPhone app opens instead of the browser: a ticket in an inbox
 // folder or a view (web/src/router.tsx).
@@ -105,6 +108,16 @@ export function render(cfg) {
   return `window.__OPENDESK__=${JSON.stringify(cfg)};`;
 }
 
+function appConnectSources(cfg) {
+  const gateway = new URL(cfg.gatewayUrl);
+  const gatewayHTTP = `${gateway.protocol === "wss:" ? "https:" : "http:"}//${gateway.host}`;
+  const origins = [...new Set([new URL(cfg.apiUrl).origin, gateway.origin, gatewayHTTP])];
+  if (origins.some((origin) => /[;,\s]/.test(origin))) {
+    throw new Error("APP_API_URL and APP_GATEWAY_URL must have valid CSP origins");
+  }
+  return origins.join(" ");
+}
+
 // APPLE_APP_IDS: "TEAMID.bundle[,TEAMID.bundle...]". A team id is ten
 // uppercase letters or digits; the bundle id is reverse DNS.
 export function appleAppIds(value = "") {
@@ -135,6 +148,12 @@ export function writeConfig(outdir, env = process.env) {
   const ids = appleAppIds(env.APPLE_APP_IDS);
   mkdirSync(outdir, { recursive: true });
   const files = [join(outdir, "config.js"), join(outdir, "config.json")];
+  const headers = join(outdir, "_headers");
+  if (existsSync(headers) && readFileSync(headers, "utf8").startsWith(MANAGED_HEADERS)) {
+    const template = readFileSync(new URL("./_headers", import.meta.url), "utf8");
+    writeFileSync(headers, template.replaceAll(APP_CONNECT_SRC, appConnectSources(cfg)));
+    files.push(headers);
+  }
   writeFileSync(files[0], render(cfg) + "\n");
   writeFileSync(files[1], JSON.stringify(cfg) + "\n");
   if (ids.length > 0) {

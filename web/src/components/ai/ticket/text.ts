@@ -69,9 +69,14 @@ export function ticketLanguage(t: Pick<Ticket, "custom"> | null | undefined): st
 
 type WithCustom = { custom?: Record<string, unknown> | null };
 
+/** A detection for this message alone, independent of the rest of the conversation. */
+export function detectedMessageLanguage(m: Message): string | null {
+  return str((m as Message & WithCustom).custom?.language);
+}
+
 /** A message's own detected language, else its ticket's. */
 export function messageLanguage(m: Message, t: Pick<Ticket, "custom"> | null | undefined): string | null {
-  return str((m as Message & WithCustom).custom?.language) ?? ticketLanguage(t);
+  return detectedMessageLanguage(m) ?? ticketLanguage(t);
 }
 
 /** Bot answers in chat carry `ai: true` (contracts/ai.md). */

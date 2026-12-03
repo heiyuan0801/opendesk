@@ -399,6 +399,7 @@ locals {
     API_URL             = "https://${local.host.api}"
     APP_URL             = "https://${local.host.app}"
     SITE_URL            = "https://${local.host.site}"
+    DOCS_URL            = "https://${local.host.docs}"
     GATEWAY_URL         = "wss://${local.host.gateway}/socket"
     CORS_ORIGINS        = "https://${local.host.app}"
     ADMIN_URL           = "https://${local.host.admin}" # the admin panel: the only origin /v1/admin/* accepts

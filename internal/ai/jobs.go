@@ -40,9 +40,6 @@ type MaintainWorker struct {
 }
 
 func (w *MaintainWorker) Work(ctx context.Context, _ *river.Job[MaintainArgs]) error {
-	if !w.S.Enabled() {
-		return nil
-	}
 	if err := w.S.queueSummaries(ctx); err != nil {
 		return err
 	}
@@ -62,10 +59,11 @@ func maintainPeriodic() *river.PeriodicJob {
 func (s *Service) queueSummaries(ctx context.Context) error {
 	rows, err := s.d.DB.Pool.Query(ctx, `SELECT t.workspace_id, t.id FROM tickets t JOIN workspaces w ON w.id = t.workspace_id
 		WHERE COALESCE((w.settings->'ai'->>'enabled')::boolean, true) AND COALESCE((w.settings->'ai'->>'auto_summarize')::boolean, false)
+		AND ($2 OR EXISTS (SELECT 1 FROM ai_provider_keys k WHERE k.workspace_id = t.workspace_id))
 		AND t.deleted_at IS NULL AND NOT t.spam AND t.message_count >= $1
 		AND t.last_message_at < now() - interval '2 minutes' AND t.last_message_at > now() - interval '7 days'
 		AND COALESCE((t.custom->'ai_summary'->>'message_count')::int, 0) < t.message_count
-		ORDER BY t.last_message_at DESC LIMIT 200`, autoSummarizeMin)
+		ORDER BY t.last_message_at DESC LIMIT 200`, autoSummarizeMin, s.Enabled())
 	if err != nil {
 		return err
 	}

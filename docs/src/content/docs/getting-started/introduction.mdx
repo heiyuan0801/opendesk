@@ -7,8 +7,9 @@ import Screenshot from '../../../components/Screenshot.astro';
 import Diagram from '../../../components/Diagram.astro';
 import Cards from '../../../components/Cards.astro';
 import StartPath from '../../../components/StartPath.astro';
+import { siteURL } from '../../../lib/links';
 
-opendesk is an open-source helpdesk. It brings your support email, live chat and help center into one shared inbox, and every change shows up live for everyone on the team. It ships as a hosted service at [opendesk.sh](https://opendesk.sh) and as a self-hosted install, and **the two run the same code**.
+opendesk is an open-source helpdesk. It brings your support email, live chat and help center into one shared inbox, and every change shows up live for everyone on the team. It ships as a hosted service{siteURL && <> at <a href={siteURL}>this website</a></>} and as a self-hosted install, and **the two run the same code**.
 
 <Screenshot src="/guides/home/hero" alt="The opendesk inbox: folders, teams and views in the sidebar, the ticket list, and an email ticket open with its timeline, the reply box, the ticket's details and Ollie's summary" />
 
@@ -32,9 +33,9 @@ opendesk is an open-source helpdesk. It brings your support email, live chat and
 | Web app | A React app, plus the help center and the chat widget. | `app.opendesk.sh` |
 | Postgres | The only datastore. Neon in the cloud, stock Postgres when self-hosted. | |
 
-Every change that someone else should see is written as an **event** in the same database transaction as the change. A relay publishes events to NATS, the gateway pushes them to browsers, and webhooks deliver them to your endpoints. Background jobs run on Postgres. There is no Redis and no Kafka. The [events catalog](/api/events/#how-events-flow) draws the whole path.
+Every change that someone else should see is written as an **event** in the same database transaction as the change. A relay publishes events to NATS, the gateway pushes them to browsers, and webhooks deliver them to your endpoints. Background jobs run on Postgres. The [events catalog](/api/events/#how-events-flow) draws the whole path.
 
-When you self-host, NATS runs embedded in the opendesk binary, and the whole stack (opendesk, the realtime gateway and Postgres) sits behind Caddy on one domain:
+When you self-host, NATS runs embedded in the opendesk binary, and the whole stack (opendesk, the realtime gateway and Postgres) sits behind Caddy on one domain. The [optional Redis cache](/self-hosting/docker-compose/#cache) can reuse some application results.
 
 <Diagram name="self-host" />
 

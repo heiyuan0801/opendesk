@@ -20,12 +20,12 @@ interface Props {
   h?: number;
   /** What the screen shows, for assistive tech. */
   alt: string;
-  href?: string;
+  docsPath?: string;
 }
-const { id, label, title, body, painting, focus = '50% 50%', w, h, alt, href } = Astro.props;
+const { id, label, title, body, painting, focus = '50% 50%', w, h, alt, docsPath } = Astro.props;
 ---
 <section id={id} class="container-page mt-28 scroll-mt-24 md:mt-40">
-  <SectionHead label={label} title={title} body={body} href={href} />
+  <SectionHead label={label} title={title} body={body} docsPath={docsPath} />
   <div class="relative isolate mt-10 overflow-hidden rounded-[22px] md:mt-14 md:rounded-[28px]">
     <Backdrop name={painting} sizes="(min-width: 1440px) 1360px, 100vw" class="absolute inset-0 -z-10 h-full w-full" style={`object-position:${focus}`} />
     {w && h

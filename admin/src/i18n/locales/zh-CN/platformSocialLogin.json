@@ -1,0 +1,12 @@
+{
+  "title": "第三方登录",
+  "description": "在服务商后台创建 OAuth Web 应用，填入下方显示的完整回调地址。将 Client ID 和密钥填到对应表单，启用并保存后，用户即可通过该方式登录。",
+  "enabled": "启用 {{provider}} 登录",
+  "callback": "回调地址",
+  "xHint": "上线时请使用支持客户端密钥的 OAuth 2.0 Web 应用和公网 HTTPS 回调。新用户通过 X 注册时，应用需要获准读取用户已确认的邮箱。",
+  "clientId": "客户端 ID",
+  "clientSecret": "客户端密钥",
+  "keepSecret": "已保存密钥，留空可继续使用现有密钥。",
+  "credentialsHint": "请填写有效凭据后启用。更改客户端 ID 时，请同时填写新的密钥。",
+  "saved": "{{provider}} 登录设置已保存。"
+}

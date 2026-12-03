@@ -1,3 +1,9 @@
+packageExtensions:
+  # astro2tsx uses emnapi core 1.11.3 and needs the matching runtime.
+  '@astrojs/astro2tsx@0.1.2':
+    dependencies:
+      '@emnapi/runtime': 1.11.3
+
 auditConfig:
   ignoreGhsas:
     # picomatch ReDoS (no patched release yet): it matches the build's own globs at build

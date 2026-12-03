@@ -1,0 +1,24 @@
+{
+  "desktop": {
+    "changeServer": "Trocar",
+    "oauthWaiting": "Continue no navegador. Quando terminar, o acesso será concluído aqui.",
+    "oauthCancel": "Cancelar",
+    "oauthTimeout": "O login demorou demais. Recomece.",
+    "oauthBrowser": "Não foi possível abrir o navegador. Tente novamente."
+  },
+  "accounts": {
+    "addTitle": "Adicionar uma conta",
+    "addSubtitle": "Entre em outra conta do opendesk. Sua sessão de {{email}} permanece ativa.",
+    "addSubtitleMany": "Entre em outra conta do opendesk. Suas {{count}} contas continuam conectadas neste navegador.",
+    "back": "Voltar para {{name}}",
+    "backPlain": "Voltar ao opendesk",
+    "limit": "Este navegador já está no limite de {{count}} contas conectadas. Saia de uma para adicionar outra.",
+    "reauthAs": "Entrar como {{email}}"
+  },
+  "signIn": {
+    "popupWaiting": "Conclua o login com {{name}} na janela que foi aberta.",
+    "popupBlocked": "Seu navegador bloqueou a janela de {{name}}. Permita pop-ups na barra de endereços para continuar lá.",
+    "popupThisTab": "Continuar nesta aba",
+    "changePassword": "Sua senha aparece em uma lista de senhas vazadas ou ficou abaixo do tamanho mínimo. Escolha outra."
+  }
+}

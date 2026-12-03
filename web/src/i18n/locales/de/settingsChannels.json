@@ -575,17 +575,17 @@
   },
   "supportChannels": {
     "title": "Support-Kanäle",
-    "description": "Spiegle E-Mail-Tickets nach Slack, Discord, Telegram und Google Chat. Teammitglieder können im Thread des Tickets antworten, Notizen hinzufügen und Tickets bearbeiten.",
+    "description": "Spiegle E-Mail-Tickets in Team-Chats wie Feishu und Slack. Teammitglieder können im Thread des Tickets antworten, Notizen hinzufügen und Tickets bearbeiten.",
     "linkAccount": "Mein Konto verknüpfen",
     "linkError": "Der Verknüpfungscode konnte nicht erstellt werden.",
     "link": {
       "title": "Chat-Konto verknüpfen",
-      "description": "Sende diesen Code von deinem Chat-Konto an den Bot: /opendesk link {{code}} in Slack oder Google Chat oder /link {{code}} in Discord und Telegram. Er funktioniert einmal und läuft nach 10 Minuten ab.",
+      "description": "Sende /link {{code}} an den Bot in Feishu, Discord oder Telegram. Verwende /opendesk link {{code}} in Slack oder Google Chat. Der Code funktioniert einmal und läuft nach 10 Minuten ab.",
       "done": "Fertig"
     },
     "connections": {
       "title": "Verbindungen",
-      "description": "Bot-Zugangsdaten werden verschlüsselt gespeichert. opendesk richtet Discord und Telegram für dich ein; Slack und Google Chat brauchen noch ein paar Einstellungen.",
+      "description": "Bot-Zugangsdaten werden verschlüsselt gespeichert. Folge nach dem Verbinden der Anleitung für deinen Anbieter.",
       "webhook": "Ereignis-Adresse"
     },
     "operations": {

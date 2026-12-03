@@ -1,12 +1,12 @@
 // Duplicating a view (Settings → Views, the sidebar's row menu): the copy the editor opens
-// with, and the room made for it right after the original. The copy carries every field of
-// the original but its id and place, so fields views gain later come along with it.
+// with, and the room made for it right after the original. A copy keeps the
+// original view's settings and gets its own name and position.
 
 import type { TFunction } from "i18next";
 import type { Team, View } from "@/lib/api/types";
 
 /** A view before it is saved: everything but its id and place. */
-export type ViewDraft = Omit<View, "id" | "position">;
+export type ViewDraft = Omit<View, "id" | "position" | "default_name_key">;
 
 /**
  * Which views the signed-in person may create or move (internal/helpdesk/resources/views.go):
@@ -26,7 +26,7 @@ export function canWriteView(r: ViewRights, v: { shared: boolean; team_id?: stri
 
 /** The copy of `source` the editor opens with: named `name`, and personal when the person may not create it for the same people. */
 export function copyView(source: View, name: string, r: ViewRights): ViewDraft {
-  const { id: _id, position: _position, ...rest } = structuredClone(source);
+  const { id: _id, position: _position, default_name_key: _defaultNameKey, ...rest } = structuredClone(source);
   const copy: ViewDraft = { ...rest, name };
   return canWriteView(r, copy) ? copy : { ...copy, shared: false, team_id: null };
 }

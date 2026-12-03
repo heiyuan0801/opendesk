@@ -581,17 +581,17 @@
   },
   "supportChannels": {
     "title": "Kanály podpory",
-    "description": "Zrcadlete e-mailové tikety do Slacku, Discordu a Telegramu. Kolegové mohou přímo ve vlákně tiketu odpovídat, přidávat poznámky a tiket vyřizovat.",
+    "description": "Zrcadlete e-mailové tikety do týmových chatů, jako jsou Feishu a Slack. Kolegové mohou přímo ve vlákně tiketu odpovídat, přidávat poznámky a tiket vyřizovat.",
     "linkAccount": "Propojit můj účet",
     "linkError": "Nepodařilo se vytvořit kód pro propojení.",
     "link": {
       "title": "Propojit váš chatový účet",
-      "description": "Ze svého chatového účtu pošlete botovi tento kód: ve Slacku /opendesk link {{code}}, v Discordu a Telegramu /link {{code}}. Kód je jednorázový a platí 10 minut.",
+      "description": "Ve Feishu, Discordu a Telegramu pošlete botovi /link {{code}}. Ve Slacku použijte /opendesk link {{code}}. Kód je jednorázový a platí 10 minut.",
       "done": "Hotovo"
     },
     "connections": {
       "title": "Připojení",
-      "description": "Přihlašovací údaje botů se ukládají šifrovaně. Discord a Telegram za vás nastaví opendesk. Slack vyžaduje několik kroků ve vlastním nastavení.",
+      "description": "Přihlašovací údaje botů se ukládají šifrovaně. Po připojení postupujte podle pokynů pro daného poskytovatele.",
       "webhook": "Adresa pro události"
     },
     "delivery": {

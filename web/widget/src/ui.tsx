@@ -266,6 +266,8 @@ function Home({ c }: { c: Controller }) {
   const ready = !!s.session;
   const suggestions = cfg?.suggestions ?? [];
   const topics = cfg?.topics ?? [];
+  const siteName = cfg?.site_name || "opendesk";
+  const attribution = <>{siteName === "opendesk" && <OdMark />}{t("poweredBy").replace("opendesk", () => siteName)}</>;
   return (
     <>
       <div class="head home">
@@ -360,10 +362,9 @@ function Home({ c }: { c: Controller }) {
           )}
         </div>
       </div>
-      <a class="foot" href="https://opendesk.sh" target="_blank" rel="noopener noreferrer">
-        <OdMark />
-        {t("poweredBy")}
-      </a>
+      {cfg?.site_url ? (
+        <a class="foot" href={cfg.site_url} target="_blank" rel="noopener noreferrer">{attribution}</a>
+      ) : <span class="foot">{attribution}</span>}
     </>
   );
 }

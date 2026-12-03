@@ -63,6 +63,7 @@ const fixtures: Record<string, unknown> = {
     ],
   },
   "/v1/admin/workspaces": page([{ id: "w1", name: "Acme", slug: "acme", avatar_url: null, members: 3, plan: "pro", status: "active", suspended_at: null, last_activity_at: now, created_at: now }]),
+  "/v1/admin/orders": page([{ id: "order1", workspace: { id: "w1", name: "Acme" }, provider: "stripe", kind: "subscription", status: "paid", currency: "USD", amount_minor: 5900, refunded_minor: 0, created_at: now, paid_at: now, refundable: true }]),
   "/v1/admin/test-workspaces": page([
     {
       workspace: { id: "w9", name: "Acme demo", slug: "acme-demo" },
@@ -81,6 +82,15 @@ const fixtures: Record<string, unknown> = {
   "/v1/admin/jobs/stats": { states: { retryable: 2, discarded: 0 }, kinds: [{ kind: "email.send", available: 1, running: 0, retryable: 2, discarded_24h: 0 }] },
   "/v1/admin/jobs": page([{ id: 7, kind: "email.send", queue: "default", state: "retryable", attempt: 2, max_attempts: 25, args: { message_id: "m1" }, last_error: "smtp: 421", errors: 2, created_at: now, scheduled_at: now, attempted_at: now, finalized_at: null }]),
   "/v1/admin/admins": [{ user: { id: "u1", email: "ops@example.com", name: "Ops" }, role: "viewer", granted_by: null, created_at: now }],
+  "/v1/admin/site-settings": { name: "Acme Desk", docsUrl: "https://docs.acme.test" },
+  "/v1/admin/platform-mail": {
+    source: "admin", driver: "smtp", signup_enabled: true, from: "notifications@example.test",
+    host: "smtp.example.test", port: 587, tls: "starttls", username: "", has_password: false,
+  },
+  "/v1/admin/platform-translation": {
+    enabled: false, default_provider: "workspace_ai", base_url: "https://index-translate.bilibili.com/v1",
+    model: "Index-Translate-35B-A3B", has_api_key: false,
+  },
   "/v1/admin/audit": page([{ id: "a1", actor: { type: "cli", id: null, email: "cli" }, action: "admin.granted", target_type: "user", target_id: "u1", data: { role: "viewer" }, ip: "", created_at: now }]),
   "/v1/admin/workspaces/w1": {
     id: "w1",
@@ -152,14 +162,15 @@ afterEach(() => {
   __resetSessionForTests();
 });
 
-async function render(path: string) {
+async function render(path: string, superAdmin = false) {
   __resetClientForTests();
   __resetSessionForTests();
   configureClient({ baseUrl: "https://api.example.com" });
   setTransport(async (url) => {
     const u = new URL(url);
-    if (u.pathname === "/v1/admin/auth/refresh") return signedIn ? json(200, { access_token: "t", expires_in: 600, admin: me }) : json(401, { status: 401, code: "unauthenticated" });
-    const body = fixtures[u.pathname];
+    const admin = superAdmin ? { ...me, role: "super", permissions: ["read", "admins.manage"] } : me;
+    if (u.pathname === "/v1/admin/auth/refresh") return signedIn ? json(200, { access_token: "t", expires_in: 600, admin }) : json(401, { status: 401, code: "unauthenticated" });
+    const body = u.pathname === "/v1/admin/me" ? admin : fixtures[u.pathname];
     return body ? json(200, body) : json(404, { status: 404, code: "not_found" });
   });
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }), context: { queryClient }, defaultPendingMs: 0 });
@@ -200,6 +211,7 @@ describe("the panel", () => {
     ["/health", "opendesk-ctl upgrade v1.3.0"],
     ["/audit", "admin.granted"],
     ["/admins", "ops@example.com"],
+    ["/orders", "order1"],
     ["/nowhere", "Page not found"],
   ];
   for (const [path, expected] of pages) {
@@ -216,5 +228,53 @@ describe("the panel", () => {
     const add = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Add an admin"));
     expect(add?.disabled).toBe(true);
     expect(add?.parentElement?.getAttribute("aria-label")).toContain("Needs the Super admin role");
+  });
+
+  it("requires an explicit Stripe refund confirmation with the full amount", async () => {
+    signedIn = true;
+    await render("/orders", true);
+    const button = [...document.querySelectorAll("button")].find((element) => element.textContent === "Refund");
+    expect(button?.disabled).toBe(false);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => button?.click());
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain("Confirm Stripe refund");
+    expect(dialog?.querySelector('[type="submit"]')?.textContent).toMatch(/Refund USD\s59\.00/);
+  });
+
+  it.each(["/site-settings", "/platform-mail", "/platform-social-login", "/platform-billing", "/platform-translation"])("keeps %s out of a viewer's navigation and routes", async (path) => {
+    signedIn = true;
+    const { router } = await render(path);
+    expect(router.state.location.pathname).toBe("/");
+    expect(document.querySelector(`a[href="${path}"]`)).toBeNull();
+  });
+
+  it("shows the saved website settings and policy editor to a super admin", async () => {
+    signedIn = true;
+    const { router, text } = await render("/site-settings", true);
+    expect(router.state.location.pathname).toBe("/site-settings");
+    expect(document.querySelector('a[href="/site-settings"]')?.textContent).toContain("Website settings");
+    expect(text()).toContain("Acme Desk");
+    expect(document.querySelector('a[href="/site-policies"]')).toBeTruthy();
+    expect([...document.querySelectorAll("input")].map((input) => input.value)).toContain("https://docs.acme.test");
+  });
+
+  it("lets a super admin enter the SMTP password before the username", async () => {
+    signedIn = true;
+    await render("/platform-mail", true);
+    const passwordLabel = [...document.querySelectorAll("label")].find((label) => label.textContent === "SMTP password");
+    const password = document.getElementById(passwordLabel?.htmlFor ?? "") as HTMLInputElement | null;
+    expect(password).toBeInstanceOf(HTMLInputElement);
+    expect(password).toMatchObject({ type: "password", disabled: false });
+  });
+
+  it("shows the Bilibili endpoint and model to a super admin", async () => {
+    signedIn = true;
+    const { router, text } = await render("/platform-translation", true);
+    expect(router.state.location.pathname).toBe("/platform-translation");
+    expect(text()).toContain("Bilibili Index-Translate");
+    const inputs = [...document.querySelectorAll("input")].map((input) => input.value);
+    expect(inputs).toContain("https://index-translate.bilibili.com/v1");
+    expect(inputs).toContain("Index-Translate-35B-A3B");
   });
 });

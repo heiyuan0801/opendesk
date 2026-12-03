@@ -30,6 +30,30 @@ export type AdminAuthResult = { access_token: string; expires_in: number; admin:
 
 export type Page<T> = { data: T[]; next_cursor: string | null };
 
+export const ORDER_PROVIDERS = ["stripe", "wechat_pay", "alipay"] as const;
+export const ORDER_STATUSES = ["pending", "paid", "failed", "expired", "partially_refunded", "refunded", "refund_pending"] as const;
+export type OrderProvider = (typeof ORDER_PROVIDERS)[number];
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type OrderKind = "subscription" | "top_up" | "auto_recharge" | "prepaid";
+export type AdminOrder = {
+  id: string;
+  workspace: { id: string; name: string };
+  provider: OrderProvider;
+  kind: OrderKind;
+  status: OrderStatus;
+  currency: string;
+  amount_minor: number;
+  refunded_minor: number;
+  created_at: string;
+  paid_at: string | null;
+  provider_reference?: string;
+  refundable: boolean;
+};
+export type OrderFilters = { provider?: OrderProvider; status?: OrderStatus };
+export type RefundOrderInput = { amount_minor?: number; request_id: string };
+export type ImportStripeOrdersInput = { workspace_id: string; cursor?: string };
+export type ImportStripeOrdersResult = { imported: number; next_cursor: string | null };
+
 export type AdminUserRow = {
   id: string;
   email: string;
@@ -302,6 +326,8 @@ export const AUDIT_ACTIONS = [
   "admin.granted",
   "admin.role_changed",
   "admin.revoked",
+  "site_settings.updated",
+  "site_settings.image_uploaded",
 ] as const;
 
 // ─── Test workspaces (contracts/admin.md "Test workspaces") ────────────────

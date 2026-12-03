@@ -18,27 +18,30 @@ import (
 type fakeStripe struct {
 	srv *httptest.Server
 
-	mu        sync.Mutex
-	n         int
-	customers map[string]url.Values
-	sessions  []url.Values // checkout session create forms, in order
-	subs      map[string]*fakeSub
-	itemForms []url.Values // subscription item update forms
-	canceled  []string
-	calls     []string
-	prices    map[string]map[string]any
+	mu               sync.Mutex
+	n                int
+	customers        map[string]url.Values
+	sessions         []url.Values // checkout session create forms, in order
+	checkouts        map[string]map[string]any
+	failCheckoutOnce bool
+	subs             map[string]*fakeSub
+	itemForms        []url.Values // subscription item update forms
+	canceled         []string
+	calls            []string
+	prices           map[string]map[string]any
 
 	// Payment methods and the invoices billing charges them with (top-ups, auto-recharge).
-	pms        map[string][]string // customer -> saved payment methods, newest first
-	defaultPM  map[string]string   // customer -> invoice_settings.default_payment_method
-	setupPMs   map[string]string   // setup intent -> payment method
-	invoices   map[string]map[string]any
-	invOrder   []string       // invoice ids, oldest first
-	idem       map[string]any // idempotency key -> the response first given
-	invForms   []url.Values   // invoice create forms, in order
-	itemForms2 []url.Values   // invoice item create forms, in order
-	payForms   []url.Values   // invoice pay forms, in order
-	payMode    string         // "" (paid), "decline", "soft" (insufficient funds), "auth", "open" (still processing)
+	pms             map[string][]string // customer -> saved payment methods, newest first
+	defaultPM       map[string]string   // customer -> invoice_settings.default_payment_method
+	setupPMs        map[string]string   // setup intent -> payment method
+	invoices        map[string]map[string]any
+	invoicePayments map[string][]any
+	invOrder        []string       // invoice ids, oldest first
+	idem            map[string]any // idempotency key -> the response first given
+	invForms        []url.Values   // invoice create forms, in order
+	itemForms2      []url.Values   // invoice item create forms, in order
+	payForms        []url.Values   // invoice pay forms, in order
+	payMode         string         // "" (paid), "decline", "soft" (insufficient funds), "auth", "open" (still processing)
 }
 
 type fakeSub struct {
@@ -50,8 +53,8 @@ type fakeSub struct {
 }
 
 func newFakeStripe() *fakeStripe {
-	f := &fakeStripe{customers: map[string]url.Values{}, subs: map[string]*fakeSub{}, pms: map[string][]string{}, defaultPM: map[string]string{},
-		setupPMs: map[string]string{}, invoices: map[string]map[string]any{}, idem: map[string]any{}, prices: map[string]map[string]any{
+	f := &fakeStripe{customers: map[string]url.Values{}, checkouts: map[string]map[string]any{}, subs: map[string]*fakeSub{}, pms: map[string][]string{}, defaultPM: map[string]string{},
+		setupPMs: map[string]string{}, invoices: map[string]map[string]any{}, invoicePayments: map[string][]any{}, idem: map[string]any{}, prices: map[string]map[string]any{
 			"price_pro":       {"id": "price_pro", "object": "price", "unit_amount": 1900, "currency": "usd", "recurring": map[string]any{"interval": "month"}},
 			"price_pro_y":     {"id": "price_pro_y", "object": "price", "unit_amount": 19000, "currency": "usd", "recurring": map[string]any{"interval": "year"}},
 			"price_premium":   {"id": "price_premium", "object": "price", "unit_amount": 2500, "currency": "usd", "recurring": map[string]any{"interval": "month"}},
@@ -243,6 +246,12 @@ func (f *fakeStripe) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		writeStripe(w, 200, map[string]any{"object": "list", "data": data, "has_more": false, "url": "/v1/invoices"})
+	case r.Method == "GET" && r.URL.Path == "/v1/invoice_payments":
+		data := f.invoicePayments[r.Form.Get("payment[payment_intent]")]
+		if data == nil {
+			data = []any{}
+		}
+		writeStripe(w, 200, map[string]any{"object": "list", "data": data, "has_more": false, "url": "/v1/invoice_payments"})
 	case r.Method == "POST" && r.URL.Path == "/v1/invoiceitems":
 		f.itemForms2 = append(f.itemForms2, r.PostForm)
 		inv, ok := f.invoices[r.PostForm.Get("invoice")]
@@ -299,7 +308,23 @@ func (f *fakeStripe) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == "POST" && r.URL.Path == "/v1/checkout/sessions":
 		f.sessions = append(f.sessions, r.PostForm)
 		id := f.id("cs")
-		writeStripe(w, 200, map[string]any{"id": id, "object": "checkout.session", "url": "https://checkout.stripe.test/" + id})
+		cs := map[string]any{"id": id, "object": "checkout.session", "url": "https://checkout.stripe.test/" + id,
+			"status": "open", "payment_status": "unpaid"}
+		f.checkouts[id] = cs
+		f.remember(r, cs)
+		if f.failCheckoutOnce {
+			f.failCheckoutOnce = false
+			writeStripe(w, 500, map[string]any{"error": map[string]any{"type": "api_error", "message": "Response lost"}})
+			return
+		}
+		writeStripe(w, 200, cs)
+	case r.Method == "GET" && len(parts) == 4 && parts[1] == "checkout" && parts[2] == "sessions":
+		cs, ok := f.checkouts[parts[3]]
+		if !ok {
+			missing()
+			return
+		}
+		writeStripe(w, 200, cs)
 	case r.Method == "POST" && r.URL.Path == "/v1/billing_portal/sessions":
 		writeStripe(w, 200, map[string]any{"id": f.id("bps"), "object": "billing_portal.session", "url": "https://billing.stripe.test/session"})
 	case r.Method == "GET" && len(parts) == 3 && parts[1] == "prices":

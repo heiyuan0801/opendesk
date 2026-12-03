@@ -91,11 +91,15 @@
       </ul>
     </details>
     {{- end}}
-    <a href="https://opendesk.sh" class="powered">{{.T.T "footer.powered_by"}} {{template "lockup"}}</a>
+    {{if .WebsiteURL}}<a href="{{.WebsiteURL}}" class="powered">{{template "platform-attribution" .}}</a>{{else}}<span class="powered">{{template "platform-attribution" .}}</span>{{end}}
   </div>
 </footer>
 </body>
 </html>
+{{- end}}
+
+{{define "platform-attribution" -}}
+{{.T.T "footer.powered_by"}} {{if and .PlatformName (ne .PlatformName "opendesk")}}{{.PlatformName}}{{else}}{{template "lockup"}}{{end}}
 {{- end}}
 
 {{define "glyph" -}}

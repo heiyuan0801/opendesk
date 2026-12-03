@@ -1,0 +1,47 @@
+{
+  "title": "任务",
+  "subtitle": "查看此实例的后台任务",
+  "refresh": "刷新",
+  "stateLabel": "任务状态",
+  "kindLabel": "任务类型",
+  "allKinds": "所有类型",
+  "retrying_other": "{{n}} 项等待重试",
+  "empty": {
+    "title": "没有状态为「{{state}}」的任务",
+    "titleKind": "没有状态为「{{state}}」的 {{kind}} 任务",
+    "retryable": "没有执行失败且等待重试的任务。",
+    "discarded": "没有任务用完重试次数。",
+    "other": "试试其他状态或类型。"
+  },
+  "col": {
+    "job": "任务",
+    "queue": "队列",
+    "state": "状态",
+    "attempt": "执行次数",
+    "lastError": "最近一次错误",
+    "scheduled": "计划执行时间"
+  },
+  "hideDetails": "收起详情",
+  "showDetails": "展开详情",
+  "retry": "重试",
+  "cancel": {
+    "button": "取消",
+    "title": "取消此任务？",
+    "confirm": "取消任务",
+    "text": "<k>{{kind}}</k> #{{id}} 将停止，需要手动重试才能再次运行。"
+  },
+  "toast": {
+    "retried": "任务 #{{id}} 将立即重试",
+    "cancelled": "任务 #{{id}} 已取消"
+  },
+  "details": {
+    "args": "任务参数",
+    "copyArgs": "复制参数",
+    "copyError": "复制错误信息",
+    "lastErrorOf_other": "最近一次错误（共 {{n}} 次）",
+    "created": "创建时间",
+    "lastAttempt": "上次执行",
+    "finished": "完成时间",
+    "notYet": "尚未完成"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "title": "Offres et paiements",
+  "status": "Facturation active",
+  "active": "Paiements acceptés via {{providers}}.",
+  "selfHosted": "Les paiements sont désactivés. Les espaces utilisent l’offre auto-hébergée.",
+  "pending": "Modifications enregistrées. Redémarrez l’API et les processus de tâches pour les appliquer.",
+  "restartHint": "Les modifications de facturation prennent effet au redémarrage de l’API et des processus de tâches.",
+  "saved": "Paramètres de facturation enregistrés.",
+  "plans": "Catalogue des offres",
+  "planHint": "Laissez un champ vide pour la valeur par défaut. Le budget IA et le stockage sont par siège avec l’abonnement et par espace avec le prépaiement.",
+  "prepaid": "Prix prépayés en CNY",
+  "prepaidHint": "Saisissez les montants en fen. Laissez une option vide pour la retirer. Les commandes existantes gardent leur montant et leur durée.",
+  "webhook": "URL de notification de paiement",
+  "credentialSaved": "Enregistré. Laissez vide pour le conserver.",
+  "enable": "Activer {{provider}}",
+  "provider": {
+    "stripe": "Stripe",
+    "wechat": "WeChat Pay",
+    "alipay": "Alipay"
+  },
+  "hint": {
+    "stripe": "Indiquez les identifiants de prix Stripe pour les abonnements par siège et la recharge IA ponctuelle. Stripe vérifie les clés et les prix sans débiter.",
+    "wechat": "Paiement prépayé ponctuel. L’URL de notification de l’API doit être publique et en HTTPS.",
+    "alipay": "Paiement prépayé ponctuel. L’URL de notification de l’API doit être publique et en HTTPS."
+  },
+  "plan": {
+    "free": "Gratuite",
+    "pro": "Pro",
+    "premium": "Premium"
+  },
+  "trialHint": "Saisissez 0 pour désactiver l’essai, ou 1 à 730 jours pour le premier abonnement Stripe d’un espace éligible. Stripe enregistre le moyen de paiement avant l’essai.",
+  "field": {
+    "trial_days": "Durée de l’essai gratuit Stripe",
+    "name": "Nom affiché",
+    "description": "Description",
+    "max_mailboxes": "Limite de boîtes mail",
+    "max_members": "Limite de membres",
+    "monthly_ai_usd": "Budget IA mensuel (USD)",
+    "import_files_per_message": "Pièces jointes importées par message",
+    "import_message_bytes": "Octets importés par message",
+    "import_bytes": "Total des octets importés",
+    "collab_storage_bytes": "Stockage Collab (octets)",
+    "pro_month": "Pro mensuel",
+    "pro_year": "Pro annuel",
+    "premium_month": "Premium mensuel",
+    "premium_year": "Premium annuel",
+    "top_up": "ID de prix de la recharge IA",
+    "secret_key": "Clé secrète Stripe",
+    "webhook_secret": "Secret de signature du webhook",
+    "app_id": "ID de l’application",
+    "merchant_id": "ID du marchand",
+    "serial": "Numéro de série du certificat marchand",
+    "private_key": "Clé privée du marchand",
+    "api_v3_key": "Clé API v3",
+    "public_key_id": "ID de clé publique WeChat Pay",
+    "public_key": "Clé publique de la plateforme de paiement",
+    "seller_id": "ID du vendeur",
+    "sandbox": "Mode bac à sable"
+  }
+}

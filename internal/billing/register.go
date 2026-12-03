@@ -31,9 +31,10 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 	s.registerRechargeAPI(api)
 	s.registerPaymentsAPI(api)
 	s.registerPlansAPI(api)
+	s.registerDomestic(api, r)
 	// Raw route: the signature is computed over the exact body bytes.
 	r.Post(WebhookPath, s.webhook)
-	if s.enabled() && d.Plan != nil {
+	if d.Plan != nil && s.enabled() {
 		d.Plan.OnLimit = func(wid uuid.UUID, resource string) {
 			d.Analytics.Capture(wid.String(), wid.String(), "plan_limit_hit", map[string]any{"resource": resource})
 		}
@@ -43,7 +44,7 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 
 // RegisterWorkers adds this area's River workers (none when billing is disabled).
 func RegisterWorkers(d *deps.Deps, w *river.Workers) {
-	if !d.Cfg.BillingEnabled() {
+	if d.Cfg.StripeSecretKey == "" {
 		return
 	}
 	s := newSvc(d)
@@ -60,7 +61,7 @@ func RegisterWorkers(d *deps.Deps, w *river.Workers) {
 
 // Periodic returns this area's scheduled jobs: an hourly seat reconciliation.
 func Periodic(d *deps.Deps) []*river.PeriodicJob {
-	if !d.Cfg.BillingEnabled() {
+	if d.Cfg.StripeSecretKey == "" {
 		return nil
 	}
 	return []*river.PeriodicJob{

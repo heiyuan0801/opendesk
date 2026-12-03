@@ -1,5 +1,7 @@
 // Code samples shown on the site. They follow contracts/api.md, events.md and realtime.md.
-export const CREATE_TICKET = `curl https://api.opendesk.sh/v1/tickets \\
+import { LINKS, SITE } from './site';
+
+export const CREATE_TICKET = `curl ${LINKS.api || SITE.url || '"$API_URL"'}/v1/tickets \\
   -H "Authorization: Bearer od_live_..." \\
   -H "Idempotency-Key: 6f1c2b7e-0d4a-4f8e-9b1a-2c3d4e5f6a7b" \\
   -H "Content-Type: application/json" \\

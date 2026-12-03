@@ -6,7 +6,7 @@ type ChooseResult = { ok: true; host: string } | { ok: false; error: string; hos
 declare global {
   interface Window {
     picker?: {
-      info: { platform: string; cloudOrigin: string; current: string | null; canCancel: boolean };
+      info: { platform: string; defaultOrigin: string | null; current: string | null; canCancel: boolean };
       choose(address: string): Promise<ChooseResult>;
       cancel(): void;
     };
@@ -51,7 +51,7 @@ function initPicker() {
   const cancel = $<HTMLButtonElement>("cancel");
   const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="kind"]')];
 
-  const kind = () => radios.find((r) => r.checked)?.value ?? "cloud";
+  const kind = () => radios.find((r) => r.checked)?.value ?? "own";
   const showError = (msg: string | null) => {
     error.hidden = !msg;
     error.textContent = msg ?? "";
@@ -65,12 +65,14 @@ function initPicker() {
   radios.forEach((r) => r.addEventListener("change", sync));
   input.addEventListener("input", () => showError(null));
 
-  // Switching server: start from the current one.
-  if (info.current && info.current !== info.cloudOrigin) {
-    radios.find((r) => r.value === "own")!.checked = true;
-    input.value = new URL(info.current).host;
-    wrap.hidden = false;
+  if (info.defaultOrigin) {
+    $("default-option").hidden = false;
+    $("default-address").textContent = new URL(info.defaultOrigin).host;
+    radios.find((r) => r.value === "default")!.checked = !info.current || info.current === info.defaultOrigin;
   }
+  // Keep the scheme when switching away from a local development server.
+  if (info.current && info.current !== info.defaultOrigin) input.value = info.current;
+  sync();
   if (info.canCancel) {
     cancel.hidden = false;
     cancel.addEventListener("click", () => api.cancel());
@@ -82,8 +84,8 @@ function initPicker() {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (submit.classList.contains("busy")) return;
-    const address = kind() === "cloud" ? info.cloudOrigin : input.value;
-    if (kind() === "own" && !input.value.trim()) {
+    const address = kind() === "default" ? info.defaultOrigin : input.value;
+    if (!address?.trim()) {
       showError(errorCopy("empty"));
       input.focus();
       return;
@@ -107,7 +109,10 @@ function initPicker() {
 }
 
 function initOffline() {
-  const host = new URLSearchParams(location.search).get("host");
+  const params = new URLSearchParams(location.search);
+  const host = params.get("host");
+  const app = params.get("app");
+  if (app) document.title = app;
   if (host && /^[a-z0-9.:[\]-]{1,255}$/i.test(host)) $("host").textContent = host;
   if (navigator.platform.toLowerCase().startsWith("linux")) document.documentElement.classList.add("opaque");
 }

@@ -10,8 +10,13 @@ import { setTransport } from "@/lib/api/client";
 import { adminOf, db, userByEmail } from "./db";
 import { registerAdmins } from "./handlers/admins";
 import { registerAuth, signIn } from "./handlers/auth";
+import { registerCampaigns } from "./handlers/campaigns";
 import { registerInstance } from "./handlers/instance";
 import { registerJobs } from "./handlers/jobs";
+import { registerOrders } from "./handlers/orders";
+import { registerPlatformSettings } from "./handlers/platformSettings";
+import { registerSitePolicies } from "./handlers/sitePolicies";
+import { registerSiteSettings } from "./handlers/siteSettings";
 import { registerTestWorkspaces } from "./handlers/testWorkspaces";
 import { registerUsers } from "./handlers/users";
 import { registerWorkspaces } from "./handlers/workspaces";
@@ -52,6 +57,11 @@ export function installMock(): void {
   registerTestWorkspaces();
   registerJobs();
   registerAdmins();
+  registerCampaigns();
+  registerOrders();
+  registerSitePolicies();
+  registerSiteSettings();
+  registerPlatformSettings();
 
   const params = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
   if (params.get("mock") !== "anon") signIn(userByEmail(AS_ROLE[params.get("mock_role") ?? ""] ?? AS_ROLE.super)!.id);

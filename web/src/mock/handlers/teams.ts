@@ -479,6 +479,7 @@ function writeWidgetSettings(ws: WsData, w: Widget, raw: unknown) {
 }
 
 function registerWidgetRoutes() {
+  get("/v1/widgets/summary", (ctx) => paginate(ctx, ctx.ws.widgets.map(({ id, name, brand_id }) => ({ id, name, brand_id })), 100));
   get("/v1/widgets", (ctx) => {
     requireAdmin(ctx.ws);
     const brand = ctx.query.get("brand_id");

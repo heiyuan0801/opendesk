@@ -25,6 +25,7 @@ const (
 	OwnerBrand     = "brand"
 	OwnerWidget    = "widget"
 	OwnerBot       = "bot"
+	OwnerSite      = "site"
 	// OwnerIntegration is a custom MCP server's icon (integrations.icon).
 	OwnerIntegration = "integration"
 
@@ -173,6 +174,9 @@ func ownerOf(ctx context.Context, q db.Querier, o Owner) (Owner, bool, error) {
 }
 
 func keyPrefix(o Owner, id uuid.UUID) string {
+	if o.Type == OwnerSite {
+		return "site/images/" + id.String()
+	}
 	if o.WorkspaceID != nil {
 		return "workspaces/" + o.WorkspaceID.String() + "/images/" + id.String()
 	}

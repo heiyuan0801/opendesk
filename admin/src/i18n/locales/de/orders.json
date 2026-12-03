@@ -1,0 +1,70 @@
+{
+  "refresh": "Aktualisieren",
+  "allProviders": "Alle Zahlungsmethoden",
+  "allStatuses": "Alle Status",
+  "emptyTitle": "Keine Bestellungen",
+  "emptyDescription": "Bestellungen erscheinen hier, sobald ein Arbeitsbereich eine Zahlung leistet.",
+  "emptyFiltered": "Keine Bestellungen entsprechen diesen Filtern.",
+  "copyOrderID": "Bestellnummer kopieren",
+  "col": {
+    "order": "Bestellnummer",
+    "workspace": "Arbeitsbereich",
+    "provider": "Zahlungsmethode",
+    "status": "Status",
+    "amount": "Betrag",
+    "refunded": "Erstattet",
+    "created": "Erstellt",
+    "actions": "Aktionen"
+  },
+  "provider": {
+    "stripe": "Stripe",
+    "wechat_pay": "WeChat Pay",
+    "alipay": "Alipay"
+  },
+  "kind": {
+    "subscription": "Abo",
+    "top_up": "KI-Guthabenaufladung",
+    "auto_recharge": "Automatische Aufladung",
+    "prepaid": "Prepaid-Abo"
+  },
+  "status": {
+    "pending": "Zahlung ausstehend",
+    "paid": "Bezahlt",
+    "failed": "Fehlgeschlagen",
+    "expired": "Abgelaufen",
+    "partially_refunded": "Teilweise erstattet",
+    "refunded": "Erstattet",
+    "refund_pending": "Erstattung ausstehend"
+  },
+  "refund": {
+    "open": "Erstatten",
+    "title": "Stripe-Erstattung bestätigen",
+    "description": "Stripe erstattet den Betrag über die ursprüngliche Zahlungsmethode.",
+    "mode": "Art der Erstattung",
+    "input": "Betrag ({{currency}})",
+    "available": "Erstattungsfähiger Betrag",
+    "full": "Restbetrag erstatten",
+    "partial": "Teilerstattung",
+    "max": "Bis zu {{amount}}",
+    "invalid": "Gib einen Betrag größer als null und höchstens {{amount}} ein.",
+    "confirm": "{{amount}} erstatten",
+    "completed": "Erstattung abgeschlossen",
+    "pending": "Erstattung an Stripe übermittelt",
+    "errors": {
+      "refund_unavailable": "Diese Zahlung kann hier nicht erstattet werden.",
+      "refund_in_progress": "Für diese Bestellung läuft bereits eine Erstattung.",
+      "refund_amount_invalid": "Der Betrag übersteigt den erstattungsfähigen Restbetrag. Aktualisiere die Bestellung, um den aktuellen Betrag zu sehen.",
+      "refund_request_conflict": "Diese Erstattungsanfrage wurde bereits für eine andere Zahlung oder einen anderen Betrag verwendet.",
+      "stripe_refund_failed": "Stripe hat die Erstattung abgelehnt. Prüfe die Zahlung in Stripe, bevor du es erneut versuchst.",
+      "stripe_refund_unconfirmed": "Stripe hat die Erstattung noch nicht bestätigt. Wiederhole diese Anfrage oder prüfe ihren Status in Stripe.",
+      "order_missing": "Diese Zahlung existiert nicht."
+    }
+  },
+  "import": {
+    "viewOrders": "Bestellungen ansehen",
+    "title": "Stripe-Verlauf synchronisieren",
+    "description": "Bezahlte Rechnungen und Zahlungen für {{workspace}} aus Stripe abrufen und zur Bestellliste hinzufügen.",
+    "start": "Bestellungen synchronisieren",
+    "completed": "Stripe-Synchronisierung abgeschlossen. {{total}} Bestellungen hinzugefügt oder aktualisiert."
+  }
+}

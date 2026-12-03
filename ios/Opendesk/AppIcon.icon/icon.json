@@ -18,20 +18,12 @@
         {
           "image-name-specializations" : [
             {
-              "value" : "mark.svg"
+              "value" : "HeyKefu.png"
             }
           ],
-          "name" : "mark"
+          "name" : "HeyKefu"
         }
-      ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.2
-      }
+      ]
     }
   ],
   "supported-platforms" : {

@@ -1,9 +1,58 @@
 # Billing, plans and AI usage
 
-Billing exists only on opendesk Cloud. It is **on when `STRIPE_SECRET_KEY` is set**. Without
-it (every self-hosted instance by default) a workspace reports plan `self_hosted`, has no
-limits and unlimited AI (the instance brings its own AI key); usage is still recorded.
-Same code, same API.
+Billing activates when Stripe or a domestic payment provider is configured. A self-hosted
+instance with billing off reports plan `self_hosted`, has no plan limits, and uses the instance's
+own AI provider. AI usage is still recorded.
+
+The super-admin **Plans and payments** page at `/platform-billing` configures the plan
+catalog, Stripe recurring price IDs and optional AI top-up, WeChat Pay and Alipay merchant
+credentials, and prepaid prices in CNY fen. `GET` and `PUT /v1/admin/platform-billing`
+require `admins.manage`. The response reports the revision loaded by the API separately
+from the saved revision. Deployment settings provide the defaults before the first save.
+Each API and worker process loads the saved configuration at start, before creating payment
+clients or the entitlement service. Restart the API and workers together to apply changes.
+Credentials are encrypted and returned as presence flags. Saving changed Stripe keys or
+prices reads the prices from Stripe and checks their recurrence before accepting the update.
+Checkout reservations retain their original price when a configuration change takes effect.
+
+## Stripe subscription trials
+
+Set `settings.stripe.trial_days` in Platform Billing to offer eligible workspaces a free trial
+on configured Stripe subscription prices. Zero disables the offer. An enabled duration is 1–730
+days. An owner or admin explicitly selects the trial at checkout. Stripe collects a payment method
+and begins recurring billing at the selected price after the trial unless it is canceled first.
+
+A workspace without a prior Stripe subscription or active prepaid term can use its trial once.
+Trials count as paid-plan entitlements while Stripe reports `trialing`. A verified subscription
+permanently records that a trial started. Closing or expiring an unpaid Checkout session does not
+use the trial. The reservation retains its trial duration, so retries and policy changes keep
+the same terms for a pending session.
+
+## Domestic checkout
+
+A configured CNY provider enables billing independently of Stripe. The billing service accepts
+WeChat Pay Native and Alipay PC checkout for prepaid Pro or Premium. Each enabled plan and interval
+has a configured amount in CNY fen for the workspace. A bought term grants one unit of the plan's
+monthly AI and storage allowance. A renewal extends from the latest unexpired term for that plan.
+The effective plan is the highest of active Stripe, complimentary and prepaid entitlements.
+Finish a pending payment before starting another. Workspaces can switch between CNY tiers or
+between subscription and prepaid billing once their existing term ends. When a checkout window
+closes, verify payment status with its provider before starting another checkout. An outstanding
+unpaid CNY order is closed with its provider. A confirmed CNY payment activates its entitlement
+even when the callback arrives after the local checkout window. For Stripe, reuse the original
+checkout on a retry after an ambiguous network error. A completed Stripe session holds the
+workspace until its subscription state is known.
+
+- `GET /v1/billing/domestic` lists CNY offers, enabled methods, current terms and recent orders.
+- `POST /v1/billing/domestic/orders` accepts `provider`, `plan` and `interval`; WeChat returns its
+  QR target in `checkout_url` and Alipay returns its checkout URL.
+- `POST /v1/billing/domestic/orders/{id}/check` checks an existing workspace-owned order with its
+  payment provider if the settlement has yet to arrive.
+- The payment notification paths are `/v1/billing/domestic/wechat-pay/webhook` and
+  `/v1/billing/domestic/alipay/webhook`. Settlement validates provider signatures, merchant identity
+  and the order's expected amount. A confirmed transaction records the order, term and audit in
+  one transaction, which can be retried safely.
+- Stripe remains the provider for recurring subscriptions, stored-card charging and AI top-ups.
 
 ## Plans
 
@@ -33,6 +82,32 @@ Same code, same API.
   after the monthly allowance. Available on every plan. See "AI top-ups".
 - Constants live in `internal/plan` (single source). Prices are Stripe objects, never hard-coded.
 
+### Instance plan catalog
+
+`BILLING_PLAN_CATALOG` is an optional JSON object keyed by `free`, `pro`, and `premium`.
+Omitted plans and fields keep their built-in values. The plan IDs keep their existing
+subscription and complimentary plan meanings. For example:
+
+```json
+{
+  "free": {"name": "Starter", "max_mailboxes": 2, "max_members": 3},
+  "pro": {"name": "Team", "description": "Shared mail and support for your team", "monthly_ai_usd": 12},
+  "premium": {"name": "Business", "collab_storage_bytes": 107374182400}
+}
+```
+
+- `name` and `description` appear on the existing in-app billing screens.
+- `max_mailboxes` and `max_members` are per-workspace caps. Zero lifts the cap.
+- `monthly_ai_usd` is an allowance, in US dollars with up to six decimal places.
+  Zero gives no monthly allowance. `import_files_per_message` and `import_message_bytes`
+  limit one imported message's files. `import_bytes` limits all imported attachments.
+  `collab_storage_bytes` limits Collab mail storage on a paid plan. Zero lifts these file limits.
+- The AI allowance, total import storage, and Collab storage are per workspace on Free,
+  per seat on Stripe paid subscriptions, and one unit per workspace on a prepaid term.
+- Per-workspace instance-admin overrides still take precedence. Prices use the payment
+  provider's configuration. Existing workspaces read the new limits after the configured API and
+  worker processes restart. The public hosted pricing site uses its own copy.
+
 ## Imports
 
 Imports (contracts/imports.md) copy a source's attachments within the plan's file limits; a wiki
@@ -56,9 +131,10 @@ file is also at most 25 MB, as for any attachment, on every plan.
 
 ## Paid plans and subscriptions
 
-- The plan of a Stripe subscription comes from its item's price: a premium price (monthly or
-  yearly) is `premium`, any other `pro`. Seats sync, `past_due`, cancellation and the fall back to
-  free work the same on both. A plan change in the Customer Portal arrives by webhook the same way.
+- A configured Stripe price identifies its subscription plan. For an older price the instance
+  retains the plan stored for that subscription, or reads the original checkout plan in Stripe
+  metadata. Seats sync, `past_due`, cancellation and the fall back to free work the same on both.
+  A plan change in the Customer Portal arrives by webhook the same way.
 - Without a premium price Premium cannot be bought (`422 plan_unavailable`), and
   `prices.premium_month`/`premium_year` are null.
 
@@ -191,7 +267,7 @@ Go API (`internal/plan`, `d.Plan`):
 | method | path | who | notes |
 | --- | --- | --- | --- |
 | GET | `/v1/billing` | member | `Billing` below |
-| POST | `/v1/billing/checkout` | owner/admin | `{interval: "month"\|"year", plan?: "pro"\|"premium"}` (default pro) → `{url}` Stripe Checkout (subscription, quantity = billed seats, a business purchase (see "Tax"), promotion codes, `client_reference_id` = workspace id, `metadata.plan`) |
+| POST | `/v1/billing/checkout` | owner/admin | `{interval: "month"\|"year", plan?: "pro"\|"premium", trial?: boolean}` (default pro) → `{url}` Stripe Checkout (subscription, quantity = billed seats, a business purchase (see "Tax"), promotion codes, `client_reference_id` = workspace id, `metadata.plan`). An unavailable trial returns `409 stripe_trial_unavailable`. |
 | POST | `/v1/billing/change-plan` | owner/admin | `{plan: "pro"\|"premium"}` → `Billing`: swaps an active, trialing or past_due subscription's price to the other plan's price of the same interval, same seats, prorated (`create_prorations`, Stripe idempotency key). `409 no_subscription`, `409 already_on_plan` |
 | POST | `/v1/billing/portal` | owner/admin | `{url}` Stripe Customer Portal (payment method, invoices, cancel, tax ids) |
 | POST | `/v1/billing/top-up` | owner/admin | `{amount_usd: 5..5000}` → `TopUpResult`: buys AI usage now with the saved payment method. See "AI top-ups" |
@@ -209,6 +285,7 @@ All billing routes answer `404 billing_disabled` on an instance without Stripe, 
 interface Billing {
   plan: "free" | "pro" | "premium" | "self_hosted"   // paid or complimentary (see "Complimentary plans")
   billing_enabled: boolean
+  stripe_trial_days: number  // free trial days offered to the workspace, or 0 when unavailable
   status: "none" | "trialing" | "active" | "past_due" | "unpaid" | "canceled" | "incomplete" | "incomplete_expired" | "paused"
   interval: "month" | "year"
   seats: number            // billed seats in Stripe
@@ -220,6 +297,10 @@ interface Billing {
   ai: AIBalance
   prices: { pro_month: Price | null; pro_year: Price | null; ai_top_up: Price | null
     premium_month: Price | null; premium_year: Price | null }  // read from Stripe, cached; null when not configured
+  plan_catalog?: Partial<Record<"free" | "pro" | "premium", {
+    name?: string; description?: string; max_mailboxes: number; max_members: number; monthly_ai_usd: number
+    import_files_per_message: number; import_message_bytes: number; import_bytes: number; collab_storage_bytes: number
+  }>> // resolved values of customized plans
   subscription_plan: "pro" | "premium" | null  // what a paid Stripe subscription pays for; plan is the higher of it and complimentary
   collab_enabled: boolean  // the workspace has Collab now (plan.Entitlements.Collab)
   complimentary: { plan: "pro" | "premium"; until: string | null /* null: until changed */ } | null
@@ -272,6 +353,13 @@ and is audit-logged (`billing.subscribed`, `billing.canceled`, `billing.plan_cha
 pro and premium), `billing.ai_top_up_purchased` (`{usd}`),
 `billing.ai_recharged` (`{usd}`), `billing.auto_recharge_updated` (with the changed fields),
 `billing.auto_recharge_failed` (with `reason`)).
+
+The order list records Stripe subscription invoices, paid AI credit checkouts and direct Stripe
+invoices, and reads domestic prepayments from their original orders. `charge.refunded` records full
+and partial Stripe refunds. `refund.created`, `refund.updated` and `refund.failed` reconcile
+admin-initiated refunds, and the billing worker also checks unresolved requests. In-app refunds apply
+to Stripe invoices funded by a single matching subscription charge. They refund the original payment
+and leave the Stripe subscription schedule and access in effect.
 
 ```ts
 // GET /v1/billing/usage?from&to (RFC 3339 or YYYY-MM-DD; default this month, UTC; at most a year).

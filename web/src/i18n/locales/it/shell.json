@@ -1,0 +1,24 @@
+{
+  "desktop": {
+    "changeServer": "Cambia",
+    "oauthWaiting": "Continua nel browser. Al termine, l’accesso sarà completato anche qui.",
+    "oauthCancel": "Annulla",
+    "oauthTimeout": "L’accesso ha richiesto troppo tempo. Riprova dall’inizio.",
+    "oauthBrowser": "Impossibile aprire il browser. Riprova."
+  },
+  "accounts": {
+    "addTitle": "Aggiungi un account",
+    "addSubtitle": "Accedi a un altro account opendesk. L’accesso di {{email}} rimane attivo.",
+    "addSubtitleMany": "Accedi a un altro account opendesk. I tuoi {{count}} account restano connessi qui.",
+    "back": "Torna a {{name}}",
+    "backPlain": "Torna a opendesk",
+    "limit": "In questo browser hai raggiunto il limite di {{count}} account connessi. Esci da uno per aggiungerne un altro.",
+    "reauthAs": "Accedi come {{email}}"
+  },
+  "signIn": {
+    "popupWaiting": "Completa l’accesso con {{name}} nella finestra che si è aperta.",
+    "popupBlocked": "Il browser ha bloccato la finestra di {{name}}. Consenti i popup dalla barra degli indirizzi per continuare in quella finestra.",
+    "popupThisTab": "Continua in questa scheda",
+    "changePassword": "La password compare in un elenco di password compromesse oppure è più corta del minimo richiesto. Scegline una nuova."
+  }
+}

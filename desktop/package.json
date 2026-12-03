@@ -1,9 +1,9 @@
 {
   "name": "@opendesk/desktop",
   "private": true,
-  "version": "0.1.0",
-  "description": "opendesk for macOS, Windows and Linux",
-  "homepage": "https://opendesk.sh",
+  "version": "0.1.1",
+  "description": "HeyKefu for macOS, Windows and Linux",
+  "homepage": "https://heykefu.com",
   "type": "module",
   "author": {
     "name": "opendesk",
@@ -18,6 +18,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "dist": "node scripts/build.mjs && electron-builder --config electron-builder.config.cjs --publish never",
+    "package:local-mac": "node scripts/package-local-mac.mjs",
+    "package:heykefu-mac": "node scripts/package-local-mac.mjs --hosted",
     "release": "node scripts/build.mjs && electron-builder --config electron-builder.config.cjs --publish always",
     "icons": "electron scripts/icons.cjs",
     "package:dir": "node scripts/build.mjs && electron-builder --config electron-builder.config.cjs --dir --publish never"

@@ -15,6 +15,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
+	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/plan"
 )
@@ -110,6 +111,7 @@ func (s *svc) registerAPI(api huma.API) {
 			Body *struct {
 				Interval string `json:"interval,omitempty" enum:"month,year" default:"month"`
 				Plan     string `json:"plan,omitempty" enum:"pro,premium" default:"pro"`
+				Trial    bool   `json:"trial,omitempty" doc:"Explicitly start the free trial offered to this workspace"`
 			}
 		}) (*urlBody, error) {
 			if !s.enabled() {
@@ -120,6 +122,7 @@ func (s *svc) registerAPI(api huma.API) {
 				return nil, err
 			}
 			planName, interval := plan.Pro, "month"
+			wantsTrial := in.Body != nil && in.Body.Trial
 			if in.Body != nil {
 				if in.Body.Plan == plan.Premium {
 					planName = plan.Premium
@@ -138,6 +141,13 @@ func (s *svc) registerAPI(api huma.API) {
 			}
 			price := s.planPrice(planName, interval)
 			if price == "" {
+				err := s.d.DB.Pool.QueryRow(ctx, `SELECT COALESCE(stripe_price_id, '') FROM billing_checkout_reservations
+					WHERE workspace_id = $1 AND plan = $2 AND interval = $3 AND expires_at > now()`, p.WorkspaceID, planName, interval).Scan(&price)
+				if err != nil && !db.IsNotFound(err) {
+					return nil, httpx.Wrap(err)
+				}
+			}
+			if price == "" {
 				if planName == plan.Premium && !s.premiumPriced() {
 					return nil, errPlanNotPriced()
 				}
@@ -154,6 +164,13 @@ func (s *svc) registerAPI(api huma.API) {
 				return nil, httpx.E(409, "already_subscribed", "This workspace is already on Pro. Manage the subscription in the billing portal.")
 			case plan.Premium:
 				return nil, httpx.E(409, "already_subscribed", "This workspace already has a subscription. Switch plans or manage it on the billing page.")
+			}
+			reservation, err := s.reserveStripeCheckout(ctx, p.WorkspaceID, planName, interval, price, wantsTrial)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			if reservation.URL != "" {
+				return newURL(reservation.URL), nil
 			}
 			cus, err := s.customer(ctx, p.WorkspaceID)
 			if err != nil {
@@ -177,10 +194,37 @@ func (s *svc) registerAPI(api huma.API) {
 				Metadata:            meta,
 				SubscriptionData:    &stripe.CheckoutSessionCreateSubscriptionDataParams{Metadata: meta},
 			}
+			promo, err := growth.StripePromotion(ctx, s.d.DB.Pool, p.WorkspaceID)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			if promo != "" {
+				params.AllowPromotionCodes = nil
+				params.Discounts = []*stripe.CheckoutSessionCreateDiscountParams{{PromotionCode: stripe.String(promo)}}
+				params.AddMetadata(stripeCampaignPromotion, promo)
+			}
 			forBusiness(params)
+			if reservation.TrialDays > 0 {
+				params.PaymentMethodCollection = stripe.String(string(stripe.CheckoutSessionPaymentMethodCollectionAlways))
+				params.SubscriptionData.TrialPeriodDays = stripe.Int64(int64(reservation.TrialDays))
+				params.SubscriptionData.TrialSettings = &stripe.CheckoutSessionCreateSubscriptionDataTrialSettingsParams{
+					EndBehavior: &stripe.CheckoutSessionCreateSubscriptionDataTrialSettingsEndBehaviorParams{
+						MissingPaymentMethod: stripe.String("cancel"),
+					},
+				}
+			}
+			if !reservation.ExpiresAt.IsZero() {
+				params.LineItems[0].Price = stripe.String(reservation.PriceID)
+				params.ExpiresAt = stripe.Int64(reservation.ExpiresAt.Unix())
+				params.IdempotencyKey = stripe.String(reservation.idempotencyKey(p.WorkspaceID))
+			}
 			sess, err := s.sc.V1CheckoutSessions.Create(ctx, params)
 			if err != nil {
+
 				return nil, s.wrapStripe(err)
+			}
+			if err := s.stripeCheckoutResult(ctx, p.WorkspaceID, reservation, sess); err != nil {
+				return nil, httpx.Wrap(err)
 			}
 			return newURL(sess.URL), nil
 		})
@@ -471,18 +515,31 @@ func (s *svc) customer(ctx context.Context, wid uuid.UUID) (string, error) {
 	if cus != nil {
 		return *cus, nil
 	}
-	params := &stripe.CustomerCreateParams{Name: stripe.String(name), Metadata: map[string]string{"workspace_id": wid.String()}}
-	if email != "" {
-		params.Email = stripe.String(email)
-	}
-	params.IdempotencyKey = stripe.String("od-customer-" + wid.String())
-	c, err := s.sc.V1Customers.Create(ctx, params)
-	if err != nil {
-		return "", err
-	}
-	// A concurrent request may have stored one first; keep whichever won.
 	var id string
-	err = s.d.DB.Pool.QueryRow(ctx, `UPDATE subscriptions SET stripe_customer_id = COALESCE(stripe_customer_id, $2), updated_at = now()
-		WHERE workspace_id = $1 RETURNING stripe_customer_id`, wid, c.ID).Scan(&id)
+	err := s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+		if err := protectCheckoutCutover(ctx, tx, s.d, "stripe"); err != nil {
+			return err
+		}
+		// A concurrent checkout can create the customer before this transaction
+		// reaches the row. Use the stored customer in that case.
+		if err := tx.QueryRow(ctx, `SELECT stripe_customer_id FROM subscriptions WHERE workspace_id = $1 FOR UPDATE`, wid).Scan(&cus); err != nil {
+			return err
+		}
+		if cus != nil {
+			id = *cus
+			return nil
+		}
+		params := &stripe.CustomerCreateParams{Name: stripe.String(name), Metadata: map[string]string{"workspace_id": wid.String()}}
+		if email != "" {
+			params.Email = stripe.String(email)
+		}
+		params.IdempotencyKey = stripe.String("od-customer-" + wid.String())
+		c, err := s.sc.V1Customers.Create(ctx, params)
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `UPDATE subscriptions SET stripe_customer_id = $2, updated_at = now()
+			WHERE workspace_id = $1 RETURNING stripe_customer_id`, wid, c.ID).Scan(&id)
+	})
 	return id, err
 }

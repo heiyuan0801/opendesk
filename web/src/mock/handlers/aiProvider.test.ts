@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { installMock } from "../index";
 import { dispatch } from "../router";
 import { db } from "../db";
@@ -25,6 +25,23 @@ describe("mock AI provider (own key)", () => {
     expect(r.body).toMatchObject({ mode: "instance", key: null });
   });
 
+  it("connects a workspace-owned provider when the instance has none", async () => {
+    vi.stubGlobal("location", new URL("http://localhost/settings/ai?mock_ai=off"));
+    try {
+      expect((await call("GET", "/v1/ai/config")).body).toMatchObject({ enabled: false, provider: "none" });
+      expect((await call("GET", "/v1/ai/provider")).body).toMatchObject({ instance_provider: "none", key: null });
+      const input = { kind: "openai", api_key: "sk-example-12345678", base_url: "https://model.example.test/v1", model: "qwen-3.5-32b" };
+      expect((await call("POST", "/v1/ai/provider/test", input)).body.ok).toBe(true);
+      expect((await call("PUT", "/v1/ai/provider", input)).status).toBe(200);
+      expect((await call("GET", "/v1/ai/config")).body).toMatchObject({ enabled: true, own_key: true, provider: "openai", embeddings: false });
+      expect((await call("PATCH", "/v1/ai/settings", {})).status).toBe(200);
+      expect((await call("DELETE", "/v1/ai/provider")).status).toBe(204);
+      expect((await call("GET", "/v1/ai/config")).body.enabled).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("tests a key without saving it and explains failures", async () => {
     const ok = await call("POST", "/v1/ai/provider/test", { kind: "openrouter", api_key: OR_KEY });
     expect(ok.body.ok).toBe(true);
@@ -36,6 +53,32 @@ describe("mock AI provider (own key)", () => {
     expect(bad.body.message).not.toMatch(/—/);
     const funds = await call("POST", "/v1/ai/provider/test", { kind: "anthropic", api_key: "sk-ant-nofunds-1234" });
     expect(funds.body).toMatchObject({ ok: false, reason: "no_funds" });
+  });
+
+  it("lists a compatible endpoint's model IDs before saving and with the saved key", async () => {
+    const modelsPath = "/v1/ai/provider/models";
+    const savePath = "/v1/ai/provider";
+    const draft = { base_url: "https://weilai.chat/v1", api_key: "sk-example-12345678" };
+    expect(await call("POST", modelsPath, {})).toMatchObject({ status: 404, body: { code: "provider_key_missing" } });
+    expect((await call("POST", modelsPath, { base_url: draft.base_url })).status).toBe(422);
+    expect((await call("POST", modelsPath, { api_key: draft.api_key })).status).toBe(422);
+
+    const listed = await call("POST", modelsPath, draft);
+    expect(listed).toMatchObject({ status: 200, body: { ok: true, models: ["deepseek-v4.1-flash"] } });
+    expect((await call("GET", savePath)).body.key).toBeNull();
+
+    const saved = await call("PUT", savePath, { ...draft, kind: "openai", model: "deepseek-v4.1-flash" });
+    expect(saved).toMatchObject({ status: 200, body: { key: { kind: "openai", base_url_host: "weilai.chat", last4: "5678" } } });
+    expect(JSON.stringify(saved.body)).not.toContain(draft.api_key);
+    expect(await call("POST", modelsPath, {})).toEqual(listed);
+  });
+
+  it("leaves manual model entry available when a compatible endpoint does not list models", async () => {
+    const draft = { base_url: "https://no-model-list.example.test/v1", api_key: "sk-example-12345678" };
+    const listed = await call("POST", "/v1/ai/provider/models", draft);
+    expect(listed).toMatchObject({ status: 200, body: { ok: false, reason: "model_list_unavailable", models: [] } });
+    const saved = await call("PUT", "/v1/ai/provider", { ...draft, kind: "openai", model: "custom-model" });
+    expect(saved).toMatchObject({ status: 200, body: { key: { model: "custom-model" } } });
   });
 
   it("refuses private, loopback and plain http endpoints", async () => {

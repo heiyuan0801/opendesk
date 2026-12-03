@@ -110,9 +110,8 @@ html.opaque body {
   display: block;
   width: 26px;
   height: 26px;
-  background: var(--fg);
-  -webkit-mask: url(mark.svg) center / contain no-repeat;
-  mask: url(mark.svg) center / contain no-repeat;
+  border-radius: 6px;
+  background: url(icon.png) center / contain no-repeat;
 }
 
 h1 {
@@ -153,6 +152,9 @@ h1 {
     box-shadow 150ms,
     transform 120ms;
   cursor: pointer;
+}
+.option[hidden] {
+  display: none;
 }
 .option:hover {
   border-color: var(--line-strong);

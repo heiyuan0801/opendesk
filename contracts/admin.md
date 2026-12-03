@@ -42,7 +42,7 @@ one-off ECS task. Every CLI change is in the admin audit log with actor `cli`. A
 | `jobs.manage`: retry and cancel background jobs | | yes | yes |
 | `users.mfa`: turn off a user's two-factor authentication | | | yes |
 | `users.delete`, `workspaces.delete` | | | yes |
-| `admins.manage`: grant, change and revoke admins | | | yes |
+| `admins.manage`: manage admins and platform settings for website, registration, mail, sign-in, translation and billing | | | yes |
 
 The role is read from the database on every request, so a revoked or downgraded admin loses
 access at once. A `super` admin cannot revoke or downgrade themselves, and the last `super`
@@ -276,6 +276,25 @@ are left out of the public OpenAPI spec. Lists take `?limit=&cursor=` and answer
 | PATCH | `/v1/admin/admins/{user_id}` | admins.manage | `{role, code}` → `InstanceAdmin`; not your own; `409 last_super` |
 | DELETE | `/v1/admin/admins/{user_id}` | admins.manage | `{code}` → 204; ends their admin sessions; not yourself; `409 last_super` |
 | GET | `/v1/admin/audit` | read | `?action=`, `?target_id=`, `?actor_id=`; newest first → `Page<AdminAuditLog>` |
+| GET | `/v1/admin/site-settings` | admins.manage | Effective public `SiteSettings` |
+| PUT | `/v1/admin/site-settings` | admins.manage | Replace the public `SiteSettings`. Audit `site_settings.updated` |
+| POST | `/v1/admin/site-settings/images/{kind}` | admins.manage | Stage a `logo` or `icon` as multipart `file` → `201 {url}`. Audit `site_settings.image_uploaded` |
+| GET | `/v1/admin/site-policies` | admins.manage | Drafts, published versions, supported languages, public API base URL and translation availability |
+| PUT | `/v1/admin/site-policies/{kind}/{language}` | admins.manage | `{action: "draft"\|"publish"\|"unpublish", title?, body?}` → policy document |
+| POST | `/v1/admin/site-policies/translate` | admins.manage | `{source_language, target_language, title, body}` → translated `{title, body}` for review |
+| GET | `/v1/admin/platform-mail` | admins.manage | Effective registration and platform SMTP settings with a password presence flag |
+| PUT | `/v1/admin/platform-mail` | admins.manage | `{signup_enabled, use_deployment, from?, host?, port?, tls?, username?, password?}`. An omitted password can be retained for the same SMTP server and account. |
+| POST | `/v1/admin/platform-mail/test` | admins.manage | `{recipient}` sends one test with the saved settings. Returns 204 after handoff to the SMTP provider. |
+| GET | `/v1/admin/platform-social-login` | admins.manage | Provider statuses, registered client IDs, secret presence and callback URLs |
+| PUT | `/v1/admin/platform-social-login/{provider}` | admins.manage | `{enabled, client_id, client_secret?}` updates one provider. The secret is write-only. |
+| GET | `/v1/admin/platform-billing` | admins.manage | Redacted subscription and payment configuration with saved and active revisions |
+| PUT | `/v1/admin/platform-billing` | admins.manage | Saves the platform billing configuration. Both API and worker processes load it at startup. |
+| GET | `/v1/admin/orders` | read | Payment orders for Stripe, WeChat Pay and Alipay. Optional `provider` and `status` filters and standard `cursor`/`limit`. Amounts are in the currency's minor unit. |
+| POST | `/v1/admin/orders/{id}/refund` | admins.manage | `{request_id, amount_minor?}` requests a Stripe subscription invoice refund. Omit the amount for the entire remainder. Retries keep the same request UUID and amount. Returns the current order, including `refund_pending` when Stripe is still processing. |
+| POST | `/v1/admin/orders/import` | admins.manage | `{workspace_id, cursor?}` → `{imported, next_cursor}`. Imports paid Stripe order history for a workspace's linked customer without changing Stripe. |
+| GET | `/v1/admin/platform-translation` | admins.manage | `{enabled, default_provider, base_url, model, has_api_key}`. The optional API key is write-only. |
+| PUT | `/v1/admin/platform-translation` | admins.manage | Saves the Index-Translate channel and platform translation default. Request fields are `enabled, default_provider, base_url, model, api_key?, clear_api_key?`. |
+| POST | `/v1/admin/platform-translation/test` | admins.manage | Uses a fixed test sentence and returns `{translation}`. Optional `settings` tests a draft before it is saved. |
 
 Job args are shown with anything that could be a message, a link or a credential replaced by
 `"[redacted]"` (keys naming html, text, body, subject, headers, tokens, secrets, passwords, codes,
@@ -362,6 +381,68 @@ opendesk admin test-workspace create --name "Acme demo" --plan pro --sample real
 opendesk admin test-workspace list
 opendesk admin test-workspace delete <id or slug>
 ```
+
+## Website settings
+
+The instance's public settings are configured under Website settings in the admin panel.
+The admin and public responses use the same fields as the browser runtime `Brand` config:
+
+```ts
+type SiteSettings = { name: string; logoUrl?: string; iconUrl?: string; websiteUrl?: string;
+  docsUrl?: string; termsUrl?: string; privacyUrl?: string };
+```
+
+Admin saves replace the site branding; `name` is required and limited to 40 characters. Public
+URLs use HTTPS or a path beginning with a single slash, resolved against the app URL. Development
+also accepts loopback HTTP. An address for documentation is a base URL without a query or fragment.
+Before the first save the deployment defaults apply. Saving blank website or documentation URLs
+uses those deployment links, while blank image and policy URLs allow the normal image and policy
+fallbacks in the user app or website. The public endpoint and normal page loads use saved values.
+
+An uploaded PNG, JPEG, GIF or WebP file can be at most 5 MB. The upload returns a URL to a new
+sanitized PNG; a logo keeps its aspect ratio, and an icon fits inside a square. Save the returned
+URL in the corresponding setting to publish it. Unused uploads are collected after one hour.
+
+## Website policies
+
+Each policy kind (`privacy`, `terms`, `refund`, `contact`) and language has a separate
+plain-text draft and public version. Saving a draft never changes the public version.
+Publish copies the submitted content to both versions. Unpublish removes the public version
+and retains the draft. An admin audit row records each change without the policy text.
+
+Translation uses the instance AI provider and fast model. It returns a preview, so an admin can
+review, edit and publish it manually. Plain-text titles are limited to 200 characters and bodies
+to 16,000 characters.
+
+`GET /v1/public/site-policies?lang=fr` lists the published titles and links, plus the
+configured `site_url`. `GET /policies/{kind}?lang=fr` serves server-rendered HTML without
+authentication. Policy pages prefer the requested or browser language, then English, then
+another published version. A policy without a published version answers `404`.
+
+## Third-party sign-in
+
+Users can sign in with Google, GitHub or X when their provider is enabled. A super admin
+registers an OAuth web application with the provider, adds the exact callback shown by
+the panel and saves the client ID and client secret. X needs a confidential OAuth 2.0
+web app that may read the user's confirmed email. Use a public HTTPS callback on
+production. [Google setup](https://developers.google.com/identity/protocols/oauth2/web-server),
+[GitHub setup](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps),
+[X setup](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code).
+
+```
+GET /v1/admin/platform-social-login → {providers: SocialLoginProvider[]}
+PUT /v1/admin/platform-social-login/{google|github|x}
+    {enabled, client_id, client_secret?} → SocialLoginProvider
+SocialLoginProvider = {provider, enabled, client_id, secret_set, callback_url}
+```
+
+The routes require `admins.manage`. Secrets are sealed and write-only. A blank secret
+keeps the saved credential. Changing a client ID with a saved credential requires the
+corresponding new secret. Clearing the client ID while disabled clears its secret.
+Until saved in the panel, Google and GitHub use deployment settings.
+Each save takes effect on the next request and records `platform_social_login.updated`
+in the admin audit log. The public auth config lists only enabled sign-in methods
+and their labels.
 
 ## Updates
 

@@ -1,10 +1,14 @@
 ---
-import Logo from './Logo.astro';
+import BrandLockup from './BrandLockup.astro';
 import Icon from './Icon.astro';
-import { NAV, PRODUCT_NAV, LINKS } from '../lib/site';
-import { getRepoStars } from '../lib/github';
+import LanguageMenu from './LanguageMenu.astro';
+import { NAV, PRODUCT_NAV, appEntry } from '../lib/site';
+import { messages, type SiteLocale } from '../i18n';
 
-const stars = await getRepoStars();
+interface Props { locale: SiteLocale }
+const { locale } = Astro.props;
+const t = messages(locale);
+
 const path = Astro.url.pathname;
 const isActive = (href: string) => href.startsWith('/') && path.startsWith(href);
 const productActive = path.startsWith('/features/');
@@ -12,12 +16,10 @@ const productActive = path.startsWith('/features/');
 <header class="sticky top-0 z-50 border-b border-line" data-header>
   <!-- The blur sits on its own layer so the fixed mobile menu is not trapped inside the header box. -->
   <div class="absolute inset-0 -z-10 bg-bg/90 backdrop-blur-lg" aria-hidden="true"></div>
-  <div class="container-page flex h-[60px] items-center gap-6">
-    <a href="/" class="shrink-0 text-fg" aria-label="opendesk home">
-      <Logo class="h-[20px] w-auto" />
-    </a>
+  <div class="container-page flex h-[60px] items-center gap-3 xl:gap-6">
+    <BrandLockup {locale} class="shrink-0 text-fg" />
 
-    <nav class="relative ml-4 hidden lg:flex items-center gap-1 text-[14px]" aria-label="Main">
+    <nav class="relative hidden lg:flex xl:ml-4 items-center gap-1 text-[14px]" aria-label={t.mainNav}>
       <div class="relative" data-mega>
         <button
           type="button"
@@ -27,17 +29,17 @@ const productActive = path.startsWith('/features/');
           data-mega-button
         >
           {productActive && <span class="dot !size-[5px]"></span>}
-          Product
+          {t.product}
           <Icon name="chevronDown" size={13} class="mega-caret text-subtle transition-transform duration-200" />
         </button>
         <div id="mega-product" class="mega-panel absolute left-0 top-[calc(100%+12px)] w-[760px] opacity-0 pointer-events-none" data-mega-panel>
           <div class="grid grid-cols-3 gap-1 rounded-[16px] bg-bg p-2 ring-1 ring-line shadow-[0_24px_60px_-24px_rgb(0_0_0/0.25)]">
-            {PRODUCT_NAV.map((it, i) => (
+            {PRODUCT_NAV.filter((n) => n.href).map((it, i) => (
               <a href={it.href} class="mega-item group flex items-start gap-3 rounded-[10px] p-3.5 transition-colors hover:bg-surface-2" style={`--i:${i}`}>
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface-2 text-subtle ring-1 ring-line transition-colors group-hover:bg-bg group-hover:text-fg"><Icon name={it.icon} size={15} /></span>
                 <span class="min-w-0">
-                  <span class="block text-[14px] font-medium text-fg">{it.title}</span>
-                  <span class="mt-0.5 block text-[12.5px] leading-snug text-muted">{it.desc}</span>
+                  <span class="block text-[14px] font-medium text-fg">{t[it.title]}</span>
+                  <span class="mt-0.5 block text-[12.5px] leading-snug text-muted">{t[it.desc]}</span>
                 </span>
               </a>
             ))}
@@ -47,33 +49,19 @@ const productActive = path.startsWith('/features/');
       {NAV.map((n) => (
         <a
           href={n.href}
-          class={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 transition-colors hover:bg-surface hover:text-fg ${isActive(n.href) ? 'text-fg' : 'text-muted'}`}
-          aria-current={isActive(n.href) ? 'page' : undefined}
-        >{isActive(n.href) && <span class="dot !size-[5px]"></span>}{n.label}</a>
+          hidden={!n.href}
+          data-brand-docs={n.label === 'docs' ? '' : undefined}
+          class={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 transition-colors hover:bg-surface hover:text-fg ${n.href && isActive(n.href) ? 'text-fg' : 'text-muted'}`}
+          aria-current={n.href && isActive(n.href) ? 'page' : undefined}
+        >{n.href && isActive(n.href) && <span class="dot !size-[5px]"></span>}{t[n.label]}</a>
       ))}
     </nav>
 
     <div class="ml-auto flex items-center gap-1.5">
-      <a
-        href={LINKS.github}
-        class="hidden md:inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 text-[13.5px] text-muted transition-colors hover:bg-surface hover:text-fg"
-        aria-label={stars ? `opendesk on GitHub, ${stars} stars` : 'opendesk on GitHub'}
-      >
-        <Icon name="github" size={15} />
-        {stars ? <span class="font-mono text-[12px] tabular-nums">{stars}</span> : <span>GitHub</span>}
-      </a>
-      <a
-        href={LINKS.discord}
-        class="hidden md:inline-flex size-8 items-center justify-center rounded-[5px] text-muted transition-colors hover:bg-surface hover:text-fg"
-        aria-label="opendesk on Discord"
-        title="Discord"
-      >
-        <Icon name="discord" size={16} />
-      </a>
-      <span class="mx-1.5 hidden md:block h-4 w-px bg-line"></span>
-      <a href={LINKS.login} class="hidden sm:inline-flex h-8 items-center rounded-[5px] px-2.5 text-[14px] text-muted transition-colors hover:bg-surface hover:text-fg">Log in</a>
-      <a href={LINKS.signup} class="btn btn-primary btn-sm ml-1">Start free</a>
-      <button type="button" class="group lg:hidden ml-1 inline-flex size-9 items-center justify-center rounded-[5px] text-fg hover:bg-surface" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu" data-menu-button>
+      <a href={appEntry('login', locale)} class="hidden sm:inline-flex h-8 items-center rounded-[5px] px-2.5 text-[14px] text-muted transition-colors hover:bg-surface hover:text-fg">{t.logIn}</a>
+      <a href={appEntry('signup', locale)} class="btn btn-primary btn-sm ml-1">{t.startFree}</a>
+      <LanguageMenu {locale} />
+      <button type="button" class="group lg:hidden ml-1 inline-flex size-9 items-center justify-center rounded-[5px] text-fg hover:bg-surface" aria-expanded="false" aria-controls="mobile-nav" aria-label={t.openMenu} data-open-label={t.openMenu} data-close-label={t.closeMenu} data-menu-button>
         <Icon name="menu" size={20} class="group-aria-expanded:hidden" />
         <Icon name="x" size={20} class="hidden group-aria-expanded:block" />
       </button>
@@ -81,25 +69,23 @@ const productActive = path.startsWith('/features/');
   </div>
 
   <div id="mobile-nav" class="mobile-menu lg:hidden fixed inset-x-0 top-[60px] bottom-0 overflow-y-auto bg-bg" data-menu>
-    <nav class="container-page flex flex-col pb-10 pt-6" aria-label="Mobile">
-      <div class="label mb-3">Product</div>
+    <nav class="container-page flex flex-col pb-10 pt-6" aria-label={t.mobileNav}>
+      <div class="label mb-3">{t.product}</div>
       <div class="grid grid-cols-2 gap-2">
-        {PRODUCT_NAV.map((it) => (
+        {PRODUCT_NAV.filter((n) => n.href).map((it) => (
           <a href={it.href} class="flex items-center gap-2.5 rounded-[12px] bg-surface-2 px-3.5 py-3.5 text-[14.5px] text-fg ring-1 ring-line active:bg-surface">
-            <Icon name={it.icon} size={15} class="shrink-0 text-subtle" />{it.title}
+            <Icon name={it.icon} size={15} class="shrink-0 text-subtle" />{t[it.title]}
           </a>
         ))}
       </div>
       <div class="mt-6 border-t border-line">
         {NAV.map((n) => (
-          <a href={n.href} class="flex items-center justify-between border-b border-line py-4 text-[17px] font-medium tracking-[-0.01em] text-fg">{n.label}<Icon name="arrowRight" size={16} class="text-subtle" /></a>
+          <a href={n.href} hidden={!n.href} data-brand-docs={n.label === 'docs' ? '' : undefined} class="flex items-center justify-between border-b border-line py-4 text-[17px] font-medium tracking-[-0.01em] text-fg">{t[n.label]}<Icon name="arrowRight" size={16} class="text-subtle" /></a>
         ))}
-        <a href={LINKS.github} class="flex items-center justify-between border-b border-line py-4 text-[17px] font-medium tracking-[-0.01em] text-fg">GitHub<Icon name="github" size={16} class="text-subtle" /></a>
-        <a href={LINKS.discord} class="flex items-center justify-between border-b border-line py-4 text-[17px] font-medium tracking-[-0.01em] text-fg">Discord<Icon name="discord" size={16} class="text-subtle" /></a>
       </div>
       <div class="mt-6 grid grid-cols-2 gap-2">
-        <a href={LINKS.login} class="btn btn-ghost btn-lg">Log in</a>
-        <a href={LINKS.signup} class="btn btn-primary btn-lg">Start free</a>
+        <a href={appEntry('login', locale)} class="btn btn-ghost btn-lg">{t.logIn}</a>
+        <a href={appEntry('signup', locale)} class="btn btn-primary btn-lg">{t.startFree}</a>
       </div>
     </nav>
   </div>
@@ -152,7 +138,7 @@ const productActive = path.startsWith('/features/');
   const setOpen = (open: boolean) => {
     if (!button || !menu) return;
     button.setAttribute('aria-expanded', String(open));
-    button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    button.setAttribute('aria-label', (open ? button.dataset.closeLabel : button.dataset.openLabel) ?? '');
     menu.classList.toggle('is-open', open);
     document.documentElement.style.overflow = open ? 'hidden' : '';
   };

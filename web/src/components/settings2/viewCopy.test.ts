@@ -31,7 +31,7 @@ describe("copyView", () => {
   });
 
   it("leaves the id and place out and carries every other field", () => {
-    const withSection = { ...legal, section: "Escalations" } as View & { section: string };
+    const withSection: View = { ...legal, section: "Escalations", default_name_key: "unassigned" };
     const c = copyView(withSection, "Legal (copy)", admin);
     expect(c).toEqual({ name: "Legal (copy)", shared: false, team_id: "t-legal", filters: { priority: ["urgent"] }, section: "Escalations" });
     expect(c).not.toHaveProperty("id");

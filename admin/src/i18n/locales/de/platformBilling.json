@@ -1,0 +1,60 @@
+{
+  "title": "Tarife und Zahlungen",
+  "status": "Aktive Abrechnung",
+  "active": "Zahlungen über {{providers}} sind aktiv.",
+  "selfHosted": "Zahlungen sind deaktiviert. Arbeitsbereiche nutzen den Self-Hosting-Tarif.",
+  "pending": "Änderungen gespeichert. Starten Sie API und Worker gemeinsam neu, um sie anzuwenden.",
+  "restartHint": "Gespeicherte Änderungen gelten nach einem Neustart von API und Workern.",
+  "saved": "Abrechnungseinstellungen gespeichert.",
+  "plans": "Tarifkatalog",
+  "planHint": "Leere Felder nutzen den Standardwert. KI-Budget und Speicher gelten bei Abos pro Platz, bei Vorauszahlung pro Arbeitsbereich.",
+  "prepaid": "Vorauszahlungspreise in CNY",
+  "prepaidHint": "Geben Sie Beträge in Fen ein. Leere Optionen werden ausgeblendet. Bestehende Bestellungen behalten Betrag und Laufzeit.",
+  "webhook": "URL für Zahlungsbenachrichtigungen",
+  "credentialSaved": "Gespeichert. Leer lassen, um den Wert zu behalten.",
+  "enable": "{{provider}} aktivieren",
+  "provider": {
+    "stripe": "Stripe",
+    "wechat": "WeChat Pay",
+    "alipay": "Alipay"
+  },
+  "hint": {
+    "stripe": "Verwenden Sie Stripe-Preis-IDs für Abos pro Platz und eine optionale einmalige KI-Aufladung. Stripe prüft Schlüssel und Preise ohne Abbuchung.",
+    "wechat": "Einmalige Vorauszahlung. Die API-Benachrichtigungs-URL benötigt öffentliches HTTPS.",
+    "alipay": "Einmalige Vorauszahlung. Die API-Benachrichtigungs-URL benötigt öffentliches HTTPS."
+  },
+  "plan": {
+    "free": "Kostenlos",
+    "pro": "Pro",
+    "premium": "Premium"
+  },
+  "trialHint": "0 deaktiviert die Testphase. 1–730 Tage gelten für das erste Stripe-Abo eines berechtigten Arbeitsbereichs. Stripe erfasst die Zahlungsmethode vor Beginn.",
+  "field": {
+    "trial_days": "Tage für den kostenlosen Stripe-Test",
+    "name": "Anzeigename",
+    "description": "Beschreibung",
+    "max_mailboxes": "Postfachlimit",
+    "max_members": "Mitgliederlimit",
+    "monthly_ai_usd": "Monatliches KI-Budget (USD)",
+    "import_files_per_message": "Importierte Anhänge pro Nachricht",
+    "import_message_bytes": "Importbytes pro Nachricht",
+    "import_bytes": "Gesamte Importbytes",
+    "collab_storage_bytes": "Collab-Speicher (Bytes)",
+    "pro_month": "Pro monatlich",
+    "pro_year": "Pro jährlich",
+    "premium_month": "Premium monatlich",
+    "premium_year": "Premium jährlich",
+    "top_up": "Preis-ID für KI-Aufladung",
+    "secret_key": "Geheimer Stripe-Schlüssel",
+    "webhook_secret": "Webhook-Signaturschlüssel",
+    "app_id": "Anwendungs-ID",
+    "merchant_id": "Händler-ID",
+    "serial": "Seriennummer des Händlerzertifikats",
+    "private_key": "Privater Händlerschlüssel",
+    "api_v3_key": "API-v3-Schlüssel",
+    "public_key_id": "ID des öffentlichen WeChat-Pay-Schlüssels",
+    "public_key": "Öffentlicher Schlüssel der Zahlungsplattform",
+    "seller_id": "Verkäufer-ID",
+    "sandbox": "Sandbox-Modus"
+  }
+}

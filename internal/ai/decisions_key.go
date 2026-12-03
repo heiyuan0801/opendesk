@@ -260,9 +260,6 @@ func (s *Service) registerDecisionsKey(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			if !s.Enabled() {
-				return nil, errDisabled
-			}
 			if err := limited(p); err != nil {
 				return nil, err
 			}
@@ -280,9 +277,6 @@ func (s *Service) registerDecisionsKey(api huma.API) {
 			p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, auth.ScopeSettingsWrite)
 			if err != nil {
 				return nil, httpx.Wrap(err)
-			}
-			if !s.Enabled() {
-				return nil, errDisabled
 			}
 			if err := limited(p); err != nil {
 				return nil, err

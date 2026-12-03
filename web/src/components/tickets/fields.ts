@@ -124,7 +124,7 @@ export function fieldText(f: CustomField | undefined, v: unknown, memberName?: (
   const opt = (id: string) => f.options.find((o) => o.id === id)?.label ?? id;
   if (f.type === "select") return opt(String(v));
   if (f.type === "multi_select") return (Array.isArray(v) ? v : String(v).split(",")).map((x) => opt(String(x))).join(", ");
-  if (f.type === "checkbox") return v === true || v === "true" ? "Yes" : "No";
+  if (f.type === "checkbox") return i18n.t(v === true || v === "true" ? "inbox:fields.yes" : "inbox:fields.no");
   if (f.type === "user") return memberName?.(String(v)) ?? String(v);
   return String(v);
 }

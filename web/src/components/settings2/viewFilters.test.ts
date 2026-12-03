@@ -56,6 +56,15 @@ describe("lists", () => {
     expect(cleanFilters({ contact_not: "c1,c2", company_not: "co1" })).toEqual({ contact_not: "c1,c2", company_not: "co1" });
     expect(cleanFilters({ contact_not: joinList([]), company_not: "" })).toEqual({});
   });
+  it("keeps the brand, widget, and custom field filters when saving a view", () => {
+    const filters = {
+      brand_id: "b1",
+      widget_id: "w1",
+      fields: [{ key: "contract", op: "eq" as const, value: "true" }, { key: "notes", op: "not_set" as const, value: "" }],
+    };
+    expect(cleanFilters(filters)).toEqual(filters);
+    expect(cleanFilters({ fields: [] })).toEqual({});
+  });
 
   it("saves a single label exactly as before", () => {
     expect(cleanFilters({ tag: "vip", tag_not: "", untagged: false, channel_not: [] })).toEqual({ tag: "vip" });

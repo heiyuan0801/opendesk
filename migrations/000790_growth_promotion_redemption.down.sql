@@ -1,0 +1,1 @@
+ALTER TABLE growth_attributions DROP COLUMN stripe_promotion_used_at;

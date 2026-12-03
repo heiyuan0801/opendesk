@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
@@ -59,6 +59,34 @@ test("writes a config.json with the same keys and values as config.js", () => {
   const json = JSON.parse(readFileSync(files[1], "utf8"));
   assert.deepEqual(json, buildConfig(env));
   assert.equal(JSON.stringify(json), JSON.stringify(ctx.window.__OPENDESK__));
+});
+
+test("allows the deployed API and gateway origins in the Pages CSP", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "od-config-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const headers = join(dir, "_headers");
+  copyFileSync(new URL("./_headers", import.meta.url), headers);
+  const env = {
+    APP_API_URL: "https://api.heykefu.com/",
+    APP_GATEWAY_URL: "wss://gateway.heykefu.com/socket",
+  };
+  assert.ok(writeConfig(dir, env).includes(headers));
+  assert.equal(JSON.parse(readFileSync(join(dir, "config.json"), "utf8")).gatewayUrl, env.APP_GATEWAY_URL);
+  const rendered = readFileSync(headers, "utf8");
+  assert.deepEqual(rendered.match(/connect-src ([^;]+);/)?.[1].split(" "), [
+    "'self'",
+    "https://api.heykefu.com",
+    "wss://gateway.heykefu.com",
+    "https://gateway.heykefu.com",
+    "https://*.posthog.com",
+    "https://challenges.cloudflare.com",
+  ]);
+  assert.match(rendered, /(?:^|; )frame-ancestors 'none';/m);
+
+  writeConfig(dir, { ...env, APP_GATEWAY_URL: "wss://gateway.example.com/socket" });
+  const regenerated = readFileSync(headers, "utf8");
+  assert.match(regenerated, /wss:\/\/gateway\.example\.com https:\/\/gateway\.example\.com/);
+  assert.doesNotMatch(regenerated, /gateway\.heykefu\.com/);
 });
 
 test("writes no apple-app-site-association without APPLE_APP_IDS", () => {

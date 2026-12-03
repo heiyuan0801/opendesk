@@ -1,28 +1,28 @@
 ---
 /**
  * The closing frame on every page (Layout renders it): one more painting, the mark turning its
- * last tile now and then, a line, and the way in. With `command`, the install
- * command sits beside the button instead of a second link.
+ * last tile now and then, a line, and the way in.
  */
 import Icon from './Icon.astro';
-import CopyCommand from './CopyCommand.astro';
 import Backdrop from './home/Backdrop.astro';
-import { LINKS } from '../lib/site';
+import { appEntry } from '../lib/site';
+import { messages, type SiteLocale } from '../i18n';
 
 export interface Props {
   title?: string;
   body?: string;
   secondary?: { href: string; label: string };
-  command?: boolean;
+  locale?: SiteLocale;
   /** A warm painting: the words are ink. */
   painting?: string;
   focus?: string;
 }
+const { locale = 'en' } = Astro.props;
+const t = messages(locale);
 const {
-  title = 'Give every customer a calm, good answer.',
-  body = 'Start on the cloud in a minute, or self-host it tonight. It is the same code either way.',
+  title = t.ctaTitle,
+  body = t.ctaBody,
   secondary,
-  command = !secondary,
   painting = 'pampas-sun',
   focus = '50% 40%',
 } = Astro.props;
@@ -36,10 +36,8 @@ const {
       <h2 class="mt-8 max-w-[16ch] text-balance text-[38px] font-semibold leading-[1.02] tracking-[-0.045em] text-[#2a1a14] md:text-[64px]">{title}</h2>
       <p class="mt-5 max-w-[480px] text-[17px] leading-[1.55] text-[#2a1a14]/75 md:text-[18.5px]">{body}</p>
       <div class="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-        <a href={LINKS.signup} class="btn btn-lg bg-[#1a100c] text-white hover:bg-[#1a100c]/85">Start free<Icon name="arrowRight" size={15} /></a>
-        {command
-          ? <CopyCommand class="w-[min(470px,86vw)] !bg-white/45 !ring-[#2a1a14]/15 backdrop-blur-md [&_*]:!text-[#2a1a14]" />
-          : secondary && <a href={secondary.href} class="btn btn-lg bg-white/45 text-[#2a1a14] ring-1 ring-[#2a1a14]/15 backdrop-blur-md hover:bg-white/65">{secondary.label}</a>}
+        <a href={appEntry('signup', locale)} class="btn btn-lg bg-[#1a100c] text-white hover:bg-[#1a100c]/85">{t.startFree}<Icon name="arrowRight" size={15} /></a>
+        {secondary && <a href={secondary.href} class="btn btn-lg bg-white/45 text-[#2a1a14] ring-1 ring-[#2a1a14]/15 backdrop-blur-md hover:bg-white/65">{secondary.label}</a>}
       </div>
     </div>
   </div>

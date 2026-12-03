@@ -23,6 +23,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/helpdesk/wiki"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/products"
+	"github.com/useopendesk/opendesk/internal/rediscache"
 )
 
 type ReportDay struct {
@@ -243,9 +244,10 @@ func reportPeriod(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS s
 	return from, to, loc, nil
 }
 
-func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS string, rf reportFilter) (ReportOverview, error) {
-	o := ReportOverview{ByDay: []ReportDay{}, ByAgent: []ReportAgent{}, ByChannel: map[string]int{}, BySeverity: map[string]int{},
-		ByTeam: []ReportTeam{}, ByBrand: []ReportBrand{}}
+const overviewCacheTTL = 30 * time.Second
+
+func overview(ctx context.Context, q db.Querier, cache *rediscache.Cache, wid uuid.UUID, fromS, toS string, rf reportFilter) (ReportOverview, error) {
+	var o ReportOverview
 	rf, err := rf.validate()
 	if err != nil {
 		return o, err
@@ -259,10 +261,34 @@ func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS strin
 	}
 	tz := loc.String()
 
+	// Reusing a report with a rolling end would move the range, and a team
+	// counted by its people depends on the current roster.
+	var cacheKey string
+	if cache != nil && strings.TrimSpace(toS) != "" && !rf.byMembers() {
+		cacheKey = cache.Key("ticket-report-overview:v1", wid.String(), from.UTC().Format(time.RFC3339Nano), to.UTC().Format(time.RFC3339Nano),
+			tz, rf.Team, rf.Brand, rf.Mailbox, rf.Assignee)
+	}
+	if cacheKey == "" || !cache.Get(ctx, cacheKey, &o) {
+		o, err = overviewTotals(ctx, q, wid, from, to, tz, rf)
+		if err != nil {
+			return o, err
+		}
+		if cacheKey != "" {
+			cache.Put(ctx, cacheKey, o, overviewCacheTTL)
+		}
+	}
+	// Read the personal rows from Postgres with the caller's current scope.
+	o.ByAgent, err = overviewAgents(ctx, q, wid, from, to, rf)
+	return o, err
+}
+
+func overviewTotals(ctx context.Context, q db.Querier, wid uuid.UUID, from, to time.Time, tz string, rf reportFilter) (ReportOverview, error) {
+	o := ReportOverview{ByDay: []ReportDay{}, ByChannel: map[string]int{}, BySeverity: map[string]int{},
+		ByTeam: []ReportTeam{}, ByBrand: []ReportBrand{}}
 	// Reports count every ticket, private teams' included, without subjects or contacts.
 	base := `FROM tickets t WHERE t.workspace_id = $1 AND t.deleted_at IS NULL AND NOT t.spam` + rf.sql(4)
 	var frP50, resP50, csatAvg *float64
-	err = q.QueryRow(ctx, `SELECT
+	err := q.QueryRow(ctx, `SELECT
 		(SELECT count(*) `+base+` AND t.created_at >= $2 AND t.created_at < $3),
 		(SELECT count(*) `+base+` AND t.solved_at >= $2 AND t.solved_at < $3),
 		(SELECT count(*) `+base+` AND t.status IN ('open', 'pending', 'on_hold')),
@@ -346,39 +372,6 @@ func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS strin
 		return o, err
 	}
 
-	// A team counted by its people lists its people alone, as the agents report does.
-	agents := ""
-	if rf.byMembers() {
-		agents = ` AND ` + teamMemberSQL(4, "t.assignee_id", "t.workspace_id")
-	}
-	rows, err = q.Query(ctx, `SELECT u.id, u.name, u.email, u.avatar_url,
-			count(*) FILTER (WHERE t.solved_at >= $2 AND t.solved_at < $3),
-			percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM `+firstResponseSQL+` - t.created_at) / 60)
-				FILTER (WHERE t.first_responded_at IS NOT NULL AND t.created_at >= $2 AND t.created_at < $3)
-		FROM tickets t JOIN users u ON u.id = t.assignee_id
-		JOIN members m ON m.workspace_id = t.workspace_id AND m.user_id = u.id
-		WHERE t.workspace_id = $1 AND t.deleted_at IS NULL AND NOT t.spam`+rf.sql(4)+agents+`
-			AND ($6::uuid IS NULL OR t.assignee_id = $6)
-			AND ((t.solved_at >= $2 AND t.solved_at < $3) OR (t.created_at >= $2 AND t.created_at < $3))
-		GROUP BY u.id, u.name, u.email, u.avatar_url
-		ORDER BY 5 DESC, u.name LIMIT 100`, wid, from, to, rf.Team, rf.Brand, rf.AgentRow)
-	if err != nil {
-		return o, err
-	}
-	o.ByAgent, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (ReportAgent, error) {
-		var a ReportAgent
-		var p50 *float64
-		err := r.Scan(&a.User.ID, &a.User.Name, &a.User.Email, &a.User.AvatarURL, &a.Solved, &p50)
-		a.FirstResponseP50Minutes = round1(p50)
-		return a, err
-	})
-	if err != nil {
-		return o, err
-	}
-	if o.ByAgent == nil {
-		o.ByAgent = []ReportAgent{}
-	}
-
 	// By team and by brand: created, solved, open now and first response, per group.
 	group := func(col string) string {
 		return `SELECT ` + col + `,
@@ -423,6 +416,35 @@ func overview(ctx context.Context, q db.Querier, wid uuid.UUID, fromS, toS strin
 		o.ByBrand = []ReportBrand{}
 	}
 	return o, err
+}
+
+func overviewAgents(ctx context.Context, q db.Querier, wid uuid.UUID, from, to time.Time, rf reportFilter) ([]ReportAgent, error) {
+	// A team counted by its people lists its people alone, as the agents report does.
+	agents := ""
+	if rf.byMembers() {
+		agents = ` AND ` + teamMemberSQL(4, "t.assignee_id", "t.workspace_id")
+	}
+	rows, err := q.Query(ctx, `SELECT u.id, u.name, u.email, u.avatar_url,
+			count(*) FILTER (WHERE t.solved_at >= $2 AND t.solved_at < $3),
+			percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM `+firstResponseSQL+` - t.created_at) / 60)
+				FILTER (WHERE t.first_responded_at IS NOT NULL AND t.created_at >= $2 AND t.created_at < $3)
+		FROM tickets t JOIN users u ON u.id = t.assignee_id
+		JOIN members m ON m.workspace_id = t.workspace_id AND m.user_id = u.id
+		WHERE t.workspace_id = $1 AND t.deleted_at IS NULL AND NOT t.spam`+rf.sql(4)+agents+`
+			AND ($6::uuid IS NULL OR t.assignee_id = $6)
+			AND ((t.solved_at >= $2 AND t.solved_at < $3) OR (t.created_at >= $2 AND t.created_at < $3))
+		GROUP BY u.id, u.name, u.email, u.avatar_url
+		ORDER BY 5 DESC, u.name LIMIT 100`, wid, from, to, rf.Team, rf.Brand, rf.AgentRow)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.AppendRows([]ReportAgent{}, rows, func(r pgx.CollectableRow) (ReportAgent, error) {
+		var a ReportAgent
+		var p50 *float64
+		err := r.Scan(&a.User.ID, &a.User.Name, &a.User.Email, &a.User.AvatarURL, &a.Solved, &p50)
+		a.FirstResponseP50Minutes = round1(p50)
+		return a, err
+	})
 }
 
 // searchTickets is how many tickets GET /v1/search returns; the full list is GET /v1/tickets?q=.
@@ -574,7 +596,7 @@ func registerInsights(d *deps.Deps, api huma.API) {
 			if scope, self := onlineScope(ctx, p); scope == onlineSelf {
 				rf.AgentRow = self
 			}
-			o, err := overview(ctx, d.DB.Pool, p.WorkspaceID, in.From, in.To, rf)
+			o, err := overview(ctx, d.DB.Pool, d.Cache, p.WorkspaceID, in.From, in.To, rf)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}

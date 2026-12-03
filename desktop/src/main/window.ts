@@ -3,7 +3,7 @@
 
 import { app, BrowserWindow, clipboard, Menu, nativeTheme, screen, shell, type WebContents } from "electron";
 import { join } from "node:path";
-import { devArg, isDev, sandboxDir } from "./env";
+import { devArg, isDev, productName, sandboxDir } from "./env";
 import { appPath, externalUrl } from "./origins";
 import { type Bounds, type Instance, store, type ThemePref } from "./store";
 
@@ -18,6 +18,7 @@ export type InstanceWindow = {
   instance: Instance;
   /** Send an app path to the page (deep links, notification clicks); queued until the page loads. */
   navigate(path: string): void;
+  reconnect(): void;
 };
 
 function dark() {
@@ -112,14 +113,14 @@ function contextMenu(wc: WebContents, p: Electron.ContextMenuParams) {
   if (items.length) Menu.buildFromTemplate(items).popup();
 }
 
-export function createInstanceWindow(instance: Instance, opts: { onClosed: () => void }): InstanceWindow {
+export function createInstanceWindow(instance: Instance, opts: { entryPath?: string; onClosed: () => void }): InstanceWindow {
   const saved = restoreBounds(store.bounds(instance.appOrigin));
   const win = new BrowserWindow({
     ...saved,
     minWidth: 900,
     minHeight: 600,
     show: false,
-    title: "opendesk",
+    title: productName,
     ...chromeOptions(),
     webPreferences: {
       preload: join(__dirname, "preload.cjs"),
@@ -143,11 +144,18 @@ export function createInstanceWindow(instance: Instance, opts: { onClosed: () =>
   let loaded = false;
   let queued: string | null = null;
   let retry: NodeJS.Timeout | null = null;
+  const originPrefix = `${instance.appOrigin}/`;
+  const entry = appPath(opts.entryPath, instance.appOrigin) ?? "/";
+  const reconnect = () => {
+    if (retry) clearTimeout(retry);
+    retry = null;
+    if (!win.isDestroyed()) void win.loadURL(new URL(entry, originPrefix).href).catch(() => { /* did-fail-load shows the offline page */ });
+  };
 
   const navigate = (path: string) => {
     const p = appPath(path, instance.appOrigin);
     if (!p) return;
-    if (loaded && wc.getURL().startsWith(instance.appOrigin)) wc.send("od:navigate", p);
+    if (loaded && wc.getURL().startsWith(originPrefix)) wc.send("od:navigate", p);
     else queued = p;
   };
 
@@ -177,7 +185,7 @@ export function createInstanceWindow(instance: Instance, opts: { onClosed: () =>
   win.on("leave-full-screen", sendFullScreen);
 
   wc.on("did-finish-load", () => {
-    if (!wc.getURL().startsWith(instance.appOrigin)) return;
+    if (!wc.getURL().startsWith(originPrefix)) return;
     loaded = true;
     sendFullScreen();
     if (queued) {
@@ -187,11 +195,11 @@ export function createInstanceWindow(instance: Instance, opts: { onClosed: () =>
   });
   // Offline or the server is down: a quiet local page, and a retry until it is back.
   wc.on("did-fail-load", (_e, code, _desc, url, isMainFrame) => {
-    if (!isMainFrame || code === -3 || !url.startsWith(instance.appOrigin)) return;
+    if (!isMainFrame || code === -3 || !url.startsWith(originPrefix)) return;
     loaded = false;
-    void win.loadFile(join(__dirname, "picker", "offline.html"), { query: { host: new URL(instance.appOrigin).host } });
+    void win.loadFile(join(__dirname, "picker", "offline.html"), { query: { host: new URL(instance.appOrigin).host, app: productName } });
     if (retry) clearTimeout(retry);
-    retry = setTimeout(() => !win.isDestroyed() && void win.loadURL(`${instance.appOrigin}/`), 8000);
+    retry = setTimeout(reconnect, 8000);
   });
 
   win.once("ready-to-show", () => present(win));
@@ -223,8 +231,8 @@ export function createInstanceWindow(instance: Instance, opts: { onClosed: () =>
     });
   }
 
-  void win.loadURL(`${instance.appOrigin}/`);
-  return { win, instance, navigate };
+  reconnect();
+  return { win, instance, navigate, reconnect };
 }
 
 /** Shows a new window; in a sandbox run, without the person at the machine seeing or reaching it. */

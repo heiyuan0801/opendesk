@@ -9,6 +9,7 @@ import { RootLayout } from "./app/RootLayout";
 import { NotFound, RouteError, RoutePending } from "./app/RouteStates";
 import { Shell } from "./app/Shell";
 import { config, routerBasepath } from "./lib/config";
+import { ORDER_PROVIDERS, ORDER_STATUSES, type OrderFilters } from "./lib/api/types";
 import { queryClient } from "./lib/queryClient";
 import { q, type UserFilter, type WorkspaceFilter } from "./lib/queries";
 import { nextTarget, safeNext } from "./lib/next";
@@ -22,7 +23,7 @@ declare module "@tanstack/react-router" {
   }
   interface StaticDataRouteOption {
     /** Tab title, without the suffix: `titles.<title>` in the shell catalog. */
-    title?: "signIn" | "overview" | "workspaces" | "workspace" | "testWorkspaces" | "users" | "user" | "jobs" | "health" | "audit" | "admins";
+    title?: "signIn" | "overview" | "workspaces" | "workspace" | "testWorkspaces" | "users" | "user" | "jobs" | "health" | "audit" | "admins" | "campaigns" | "orders" | "siteSettings" | "sitePolicies" | "platformMail" | "platformSocialLogin" | "platformBilling" | "platformTranslation";
   }
 }
 
@@ -161,9 +162,89 @@ const adminsRoute = createRoute({
   staticData: { title: "admins" },
 });
 
+const campaignsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/campaigns",
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.campaigns()),
+  component: page(() => import("./pages/Campaigns")),
+  staticData: { title: "campaigns" },
+});
+
+const ordersRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/orders",
+  validateSearch: (s: Record<string, unknown>): OrderFilters => ({ status: oneOf(s.status, ORDER_STATUSES), provider: oneOf(s.provider, ORDER_PROVIDERS) }),
+  loaderDeps: ({ search }) => ({ status: search.status, provider: search.provider }),
+  loader: ({ context, deps }) => void context.queryClient.prefetchInfiniteQuery(q.orders(deps)),
+  component: page(() => import("./pages/Orders")),
+  staticData: { title: "orders" },
+});
+
+async function requirePlatformAdmin() {
+  const session = await bootSession();
+  if (session.status !== "authed" || !session.me.permissions.includes("admins.manage")) throw redirect({ to: "/" });
+}
+
+const siteSettingsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/site-settings",
+  beforeLoad: requirePlatformAdmin,
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.siteSettings()),
+  component: page(() => import("./pages/SiteSettings")),
+  staticData: { title: "siteSettings" },
+});
+
+const sitePoliciesRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/site-policies",
+  beforeLoad: requirePlatformAdmin,
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.sitePolicies()),
+  component: page(() => import("./pages/SitePolicies")),
+  staticData: { title: "sitePolicies" },
+});
+
+const platformMailRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/platform-mail",
+  beforeLoad: requirePlatformAdmin,
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.platformMail()),
+  component: page(() => import("./pages/PlatformMail")),
+  staticData: { title: "platformMail" },
+});
+
+const platformSocialLoginRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/platform-social-login",
+  beforeLoad: requirePlatformAdmin,
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.platformSocialLogin()),
+  component: page(() => import("./pages/PlatformSocialLogin")),
+  staticData: { title: "platformSocialLogin" },
+});
+
+const platformBillingRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/platform-billing",
+  beforeLoad: requirePlatformAdmin,
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.platformBilling()),
+  component: page(() => import("./pages/PlatformBilling")),
+  staticData: { title: "platformBilling" },
+});
+
+const platformTranslationRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/platform-translation",
+  beforeLoad: requirePlatformAdmin,
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.platformTranslation()),
+  component: page(() => import("./pages/PlatformTranslation")),
+  staticData: { title: "platformTranslation" },
+});
+
 export const routeTree = rootRoute.addChildren([
   loginRoute,
-  shellRoute.addChildren([overviewRoute, workspacesRoute, workspaceRoute, testWorkspacesRoute, usersRoute, userRoute, jobsRoute, healthRoute, auditRoute, adminsRoute]),
+  shellRoute.addChildren([
+    overviewRoute, workspacesRoute, workspaceRoute, testWorkspacesRoute, usersRoute, userRoute, jobsRoute, healthRoute, auditRoute,
+    adminsRoute, campaignsRoute, ordersRoute, siteSettingsRoute, sitePoliciesRoute, platformMailRoute, platformSocialLoginRoute, platformBillingRoute, platformTranslationRoute,
+  ]),
 ]);
 
 export const router = createRouter({

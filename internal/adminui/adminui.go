@@ -3,12 +3,15 @@
 package adminui
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/useopendesk/opendesk/internal/config"
 )
 
 //go:embed all:dist
@@ -19,18 +22,19 @@ const Base = "/admin/"
 
 // RuntimeConfig is exposed to the panel as window.__OPENDESK_ADMIN__ via config.js.
 type RuntimeConfig struct {
-	APIURL           string `json:"apiUrl"`
-	AppURL           string `json:"appUrl"`
-	TurnstileSiteKey string `json:"turnstileSiteKey,omitempty"`
-	EnvLabel         string `json:"envLabel,omitempty"`
+	Brand            *config.Brand                       `json:"brand,omitempty"`
+	ResolveBrand     func(context.Context) *config.Brand `json:"-"`
+	APIURL           string                              `json:"apiUrl"`
+	AppURL           string                              `json:"appUrl"`
+	TurnstileSiteKey string                              `json:"turnstileSiteKey,omitempty"`
+	EnvLabel         string                              `json:"envLabel,omitempty"`
 }
 
 // Handler serves /admin/: assets, config.js, and index.html for the panel's routes.
 func Handler(rc RuntimeConfig, csp string) http.Handler {
 	sub, _ := fs.Sub(dist, "dist")
 	files := http.StripPrefix(strings.TrimSuffix(Base, "/"), http.FileServer(http.FS(sub)))
-	cfg, _ := json.Marshal(rc)
-	configJS := []byte("window.__OPENDESK_ADMIN__=" + string(cfg) + ";")
+	staticConfig, _ := json.Marshal(rc)
 	index, err := fs.ReadFile(sub, "index.html")
 	if err != nil {
 		index = []byte(`<!doctype html><meta charset="utf-8"><title>opendesk admin</title><p>The admin panel is not built into this binary. Run <code>make admin-embed</code>.</p>`)
@@ -48,9 +52,17 @@ func Handler(rc RuntimeConfig, csp string) http.Handler {
 		p := strings.TrimPrefix(path.Clean(r.URL.Path), strings.TrimSuffix(Base, "/"))
 		p = strings.TrimPrefix(p, "/")
 		if p == "config.js" {
+			cfg := staticConfig
+			if rc.ResolveBrand != nil {
+				current := rc
+				current.Brand = rc.ResolveBrand(r.Context())
+				if value, err := json.Marshal(current); err == nil {
+					cfg = value
+				}
+			}
 			h.Set("Content-Type", "text/javascript; charset=utf-8")
 			h.Set("Cache-Control", "no-store")
-			_, _ = w.Write(configJS)
+			_, _ = w.Write([]byte("window.__OPENDESK_ADMIN__=" + string(cfg) + ";"))
 			return
 		}
 		if p != "" && p != "index.html" {

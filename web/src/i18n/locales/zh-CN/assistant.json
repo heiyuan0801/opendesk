@@ -89,7 +89,8 @@
     "answered_other": "根据 {{count}} 个会话作答",
     "declined": "已拒绝",
     "not_shared": "未与你共享",
-    "failed": "无法作答"
+    "failed": "无法作答",
+    "answered_zero": "已作答"
   },
   "tip": {
     "act": "询问 {{name}}",

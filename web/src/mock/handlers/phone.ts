@@ -3,6 +3,7 @@
 // else is refused like a wrong key. Manual connections wait for their first call.
 
 import type { PhoneProvider } from "@/lib/api/types";
+import { appOrigin, config } from "@/lib/config";
 import { phoneConnection } from "../phone";
 import { del, get, HttpError, invalid, notFound, patch, post, respond } from "../router";
 import { nowIso, uuid } from "../util";
@@ -31,7 +32,7 @@ const lines = [
 ];
 
 /** A manual webhook URL: the provider, connection id, then its secret. */
-const manualHook = (provider: string, id: string) => `https://api.opendesk.sh/v1/phone/hooks/${provider}/${id}/${uuid().replace(/-/g, "")}${uuid().replace(/-/g, "").slice(0, 11)}`;
+const manualHook = (provider: string, id: string) => `${config.apiUrl || appOrigin()}/v1/phone/hooks/${provider}/${id}/${uuid().replace(/-/g, "")}${uuid().replace(/-/g, "").slice(0, 11)}`;
 
 const waiting = {
   health_status: "action_required",

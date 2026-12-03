@@ -1,0 +1,44 @@
+---
+import Icon from './Icon.astro';
+import { LOCALES, LOCALE_NAMES, homeURL, messages, type SiteLocale } from '../i18n';
+
+interface Props { locale: SiteLocale }
+const { locale } = Astro.props;
+const t = messages(locale);
+---
+<details class="relative shrink-0" data-language-menu>
+  <summary class="flex size-8 cursor-pointer list-none items-center justify-center rounded-[5px] text-muted transition-colors hover:bg-surface hover:text-fg [&::-webkit-details-marker]:hidden"
+    aria-label={t.language} title={t.language}>
+    <Icon name="languages" size={16} />
+  </summary>
+  <ul class="absolute right-0 top-[calc(100%+10px)] z-10 min-w-36 space-y-0.5 rounded-xl bg-bg p-1.5 ring-1 ring-line shadow-lg">
+    {LOCALES.map((lang) => (
+      <li>
+        <a href={homeURL(lang)} hreflang={lang} lang={lang} aria-current={lang === locale ? 'true' : undefined}
+          class="block whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm text-muted hover:bg-surface hover:text-fg aria-current:bg-surface aria-current:text-fg">{LOCALE_NAMES[lang]}</a>
+      </li>
+    ))}
+  </ul>
+</details>
+
+<script>
+  import { matchSiteLocale, saveSiteLocalePreference } from '../i18n/locale';
+
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('[data-language-menu]')) {
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    });
+    menu.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[hreflang]') : null;
+      const locale = matchSiteLocale(link?.hreflang);
+      if (locale) saveSiteLocalePreference(locale);
+    });
+    menu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    });
+  }
+</script>

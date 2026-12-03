@@ -10,6 +10,7 @@ import { Field, TextInput } from "@/components/ui/input";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { leaveActiveAccount, runBeforeSignOut, useSession } from "@/lib/session";
+import { WORKSPACE_HOME } from "@/lib/products";
 
 /** Deletes the signed-in account after the password (and 2FA code when on). Used in Security and onboarding. */
 export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
@@ -31,7 +32,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       // The deleted account's cookie is gone; another account signed in here takes over.
       const next = await leaveActiveAccount();
       qc.clear();
-      if (next.status === "authed") void navigate({ to: next.workspaceId ? "/" : "/onboarding" });
+      if (next.status === "authed") void navigate({ to: next.workspaceId ? WORKSPACE_HOME : "/onboarding" });
       else void navigate({ to: "/login" });
     },
   });

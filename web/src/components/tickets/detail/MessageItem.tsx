@@ -603,6 +603,7 @@ export const MessageItem = memo(function MessageItem({
 
   return (
     <article
+      ref={tr.article}
       id={`m-${m.id}`}
       aria-label={t(note ? "message.noteFrom" : inThread ? "message.threadFrom" : "message.from", { name })}
       className={cn(

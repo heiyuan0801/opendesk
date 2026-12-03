@@ -145,15 +145,22 @@ defmodule Realtime.Nats.Consumer do
   end
 
   @doc """
-  TCP options for reaching `host`: IPv4 when it has an IPv4 address, else IPv6
-  when it has an IPv6 one, since `:gen_tcp` looks up one family only. Some
-  private networks are IPv6 only. Looked up on every connect, as the host's
-  addresses can change between attempts.
+  TCP options for reaching `host`. Address literals use their own family.
+  Hostnames are resolved on every connect, preferring IPv4 and falling back to
+  IPv6, since `:gen_tcp` looks up one family only.
   """
   @spec tcp_opts(String.t()) :: [atom()]
   def tcp_opts(host) do
     name = String.to_charlist(host)
 
+    case :inet.parse_address(name) do
+      {:ok, address} when tuple_size(address) == 8 -> [:binary, :inet6]
+      {:ok, _address} -> [:binary]
+      {:error, _reason} -> hostname_tcp_opts(name)
+    end
+  end
+
+  defp hostname_tcp_opts(name) do
     with {:error, _} <- :inet.getaddr(name, :inet),
          {:ok, _} <- :inet.getaddr(name, :inet6) do
       [:binary, :inet6]

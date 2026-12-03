@@ -1,5 +1,4 @@
-// Limits shown up front on Free: "1 of 1 mailboxes on Free" with an upgrade
-// prompt, where mailboxes are added and members invited.
+// Limits shown where mailboxes are added and members are invited.
 
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -11,9 +10,8 @@ import type { LimitKind } from "./model";
 import { Meter } from "./Meter";
 
 export function limitDetail(kind: LimitKind, max: number) {
-  return kind === "mailboxes"
-    ? `The Free plan includes ${max} mailbox. Upgrade to Pro for unlimited mailboxes.`
-    : `The Free plan includes ${max} member. Upgrade to Pro to invite your team.`;
+  const one = kind === "mailboxes" ? "mailbox" : "member";
+  return `Your plan includes ${max} ${max === 1 ? one : kind}.`;
 }
 
 /** Opens the shared upgrade dialog for this limit. */
@@ -30,13 +28,12 @@ export function PlanLimitHint({ kind, className, compact }: { kind: LimitKind; c
   const l = useLimit(kind);
   if (!l.limited) return null;
   const opts = { used: l.used, count: l.max };
-  const text = l.over
-    ? kind === "mailboxes"
-      ? t("limits.hintMailboxesOver", opts)
-      : t("limits.hintMembersOver", opts)
-    : kind === "mailboxes"
-      ? t("limits.hintMailboxes", opts)
-      : t("limits.hintMembers", opts);
+  const hint = kind === "mailboxes"
+    ? l.over ? "limits.hintMailboxesOver" : "limits.hintMailboxes"
+    : l.over ? "limits.hintMembersOver" : "limits.hintMembers";
+  const text = l.billing?.plan_catalog || l.billing?.plan !== "free"
+    ? t(l.over ? "limits.overOf" : "limits.of", { used: l.used, max: l.max })
+    : t(hint, opts);
   return (
     <div className={cn("flex items-center gap-3 rounded-md border border-line bg-sunken/60 px-3 py-2", className)}>
       {!compact && <Meter value={l.used} max={l.max} label={text} className="w-12 shrink-0" />}

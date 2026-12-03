@@ -4,16 +4,19 @@
  * and an optional link on the right.
  */
 import Icon from './Icon.astro';
+import { docsURL } from '../lib/site';
 
 interface Props {
   label: string;
   title: string;
   body?: string;
   href?: string;
+  docsPath?: string;
   link?: string;
   class?: string;
 }
-const { label, title, body, href, link = 'Read the guide', class: className = '' } = Astro.props;
+const { label, title, body, href, docsPath, link = 'Read the guide', class: className = '' } = Astro.props;
+const destination = docsPath === undefined ? href : docsURL(docsPath);
 ---
 <div class={`grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end lg:gap-16 ${className}`}>
   <div>
@@ -22,6 +25,6 @@ const { label, title, body, href, link = 'Read the guide', class: className = ''
   </div>
   <div class="lg:pb-2">
     {body && <p class="lede max-w-[440px]">{body}</p>}
-    {href && <a href={href} class="link-arrow mt-4">{link}<Icon name="arrowRight" size={14} /></a>}
+    {(destination || docsPath !== undefined) && <a href={destination} hidden={!destination} data-brand-docs={docsPath} class="link-arrow mt-4">{link}<Icon name="arrowRight" size={14} /></a>}
   </div>
 </div>

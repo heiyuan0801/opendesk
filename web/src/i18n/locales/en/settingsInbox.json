@@ -179,7 +179,9 @@
       "mailbox": "Any mailbox",
       "writtenTo": "Any address",
       "tag": "Any label",
-      "channel": "Any channel"
+      "channel": "Any channel",
+      "brand": "Any brand",
+      "widget": "Any chat widget"
     },
     "keywordPlaceholder": "Subject, contact or text",
     "noSeverity": "No severity",
@@ -225,6 +227,13 @@
     "emptyTips": {
       "sidebar": "Shared views sit in everyone's sidebar",
       "personal": "Personal views stay in your sidebar only"
+    },
+    "addFieldFilter": "Add field filter",
+    "incompleteFieldFilter": "Set a value for each field filter, or remove it to save the view.",
+    "starterNames": {
+      "unassigned": "Unassigned",
+      "mine": "My open tickets",
+      "open": "All open"
     }
   },
   "sla": {

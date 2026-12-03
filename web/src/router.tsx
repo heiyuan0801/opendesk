@@ -12,7 +12,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { isPublicPath, loadAgentCatalogs } from "./i18n";
+import { isPublicPath, loadAgentCatalogs, matchAuthLocale, type AuthLocale } from "./i18n";
 import { RootLayout } from "./app/RootLayout";
 import { AppLayout } from "./app/AppLayout";
 import { AuthLayout } from "./app/AuthLayout";
@@ -22,7 +22,7 @@ import { stripWorkspaceParam, workspaceParam } from "./lib/workspaceParam";
 import { queryClient } from "./lib/queryClient";
 import { q } from "./lib/queries";
 import { companyFilter, parseCompanySearch, parsePeopleSearch, peopleFilter } from "./lib/directorySort";
-import { productHome, productsOf, requireTickets, settingsProductAvailable } from "./lib/products";
+import { productHome, productsOf, requireTickets, settingsProductAvailable, WORKSPACE_HOME } from "./lib/products";
 import { folderById, listQuery, parseInboxSearch, teamQuery } from "./lib/folders";
 import { viewOrTicket } from "./lib/viewLink";
 import { withRememberedSort } from "./lib/listSort";
@@ -64,7 +64,7 @@ async function requireWorkspace(href: string) {
 /** Sign-in pages, except in add-account mode, where the signed-in accounts stay. */
 async function guestOnly({ search }: { search: { add?: string } }) {
   const s = await bootSession();
-  if (s.status === "authed" && search.add !== "1") throw redirect({ to: "/" });
+  if (s.status === "authed" && search.add !== "1") throw redirect({ to: WORKSPACE_HOME });
 }
 
 const addMode = (v: unknown) => (v === "1" || v === 1 || v === true ? "1" : undefined);
@@ -134,7 +134,12 @@ const portalTicketRoute = createRoute({ getParentRoute: () => rootRoute, path: "
 
 // ─── Auth ──────────────────────────────────────────────────────────────────
 
-const authLayout = createRoute({ getParentRoute: () => rootRoute, id: "auth", component: AuthLayout });
+const authLayout = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "auth",
+  validateSearch: (s: Record<string, unknown>): { lang?: AuthLocale } => ({ lang: matchAuthLocale(str(s.lang)) }),
+  component: AuthLayout,
+});
 
 const loginRoute = createRoute({
   getParentRoute: () => authLayout,
@@ -154,7 +159,10 @@ const loginRoute = createRoute({
 const registerRoute = createRoute({
   getParentRoute: () => authLayout,
   path: "/register",
-  validateSearch: (s: Record<string, unknown>): { next?: string; email?: string; add?: string } => ({ next: str(s.next), email: str(s.email), add: addMode(s.add) }),
+  validateSearch: (s: Record<string, unknown>): { next?: string; email?: string; add?: string; ref?: string } => ({
+    next: str(s.next), email: str(s.email), add: addMode(s.add),
+    ref: typeof s.ref === "string" && s.ref.length === 36 ? s.ref : undefined,
+  }),
   beforeLoad: guestOnly,
   loader: ({ context }) => context.queryClient.prefetchQuery(q.authConfig()),
   component: page(() => import("./pages/auth/Register")),
@@ -279,12 +287,20 @@ const appLayout = createRoute({
   component: AppLayout,
 });
 
+async function enterWorkspace({ context }: { context: RouterContext }) {
+  throw await productHome(context.queryClient);
+}
+
 const indexRoute = createRoute({
   getParentRoute: () => appLayout,
   path: "/",
-  beforeLoad: async ({ context }) => {
-    throw await productHome(context.queryClient);
-  },
+  beforeLoad: enterWorkspace,
+});
+
+const workspaceHomeRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: WORKSPACE_HOME,
+  beforeLoad: enterWorkspace,
 });
 
 const inboxRoute = createRoute({
@@ -1181,6 +1197,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   appLayout.addChildren([
     indexRoute,
+    workspaceHomeRoute,
     inboxRoute,
     everywhereRoute,
     viewRoute,

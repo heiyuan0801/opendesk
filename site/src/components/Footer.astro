@@ -1,52 +1,48 @@
 ---
-import Logo from './Logo.astro';
+import BrandLockup from './BrandLockup.astro';
 import Icon from './Icon.astro';
-import { LINKS, EMAIL, COMPANY } from '../lib/site';
+import { docsURL, LINKS, policyURL, SITE } from '../lib/site';
+import { messages, type SiteLocale } from '../i18n';
+
+interface Props { locale: SiteLocale }
+const { locale } = Astro.props;
+const t = messages(locale);
 
 const cols = [
   {
-    title: 'Product',
+    title: t.product,
     links: [
-      { href: '/features/#inbox', label: 'Shared inbox' },
-      { href: '/features/#chat', label: 'Live chat' },
-      { href: '/features/#collab', label: 'Collab' },
-      { href: '/features/#ai', label: 'AI' },
-      { href: '/features/#knowledge-base', label: 'Knowledge base' },
-      { href: '/features/#automations', label: 'Automations and SLAs' },
-      { href: '/features/#reports', label: 'Reports' },
-      { href: '/features/#api', label: 'API and webhooks' },
-      { href: '/pricing/', label: 'Pricing' },
-      { href: '/download/', label: 'Download' },
+      { href: '/features/#inbox', label: t.inbox },
+      { href: '/features/#chat', label: t.chat },
+      { href: '/features/#collab', label: t.collab },
+      { href: '/features/#ai', label: t.ai },
+      { href: '/features/#knowledge-base', label: t.kb },
+      { href: '/features/#automations', label: t.automations },
+      { href: '/features/#reports', label: t.reports },
+      { href: '/features/#api', label: t.api },
+      { href: '/pricing/', label: t.pricing },
+      { href: '/download/', label: t.download },
     ],
   },
   {
-    title: 'Open source',
+    title: t.developers,
     links: [
-      { href: LINKS.selfHosting, label: 'Self-hosting' },
-      { href: '/open-source/', label: 'Why open source' },
-      { href: LINKS.github, label: 'GitHub' },
-      { href: LINKS.discord, label: 'Discord' },
-      { href: `${LINKS.docs}/contributing/`, label: 'Contributing' },
+      { href: docsURL(), label: t.docs, docsPath: '' },
+      { href: docsURL('api/'), label: t.apiOverview, docsPath: 'api/' },
+      { href: LINKS.apiReference, label: t.apiReference },
+      { href: docsURL('api/webhooks/'), label: t.webhooks, docsPath: 'api/webhooks/' },
+      { href: docsURL('api/realtime/'), label: t.realtime, docsPath: 'api/realtime/' },
     ],
   },
   {
-    title: 'Developers',
+    title: t.company,
     links: [
-      { href: LINKS.docs, label: 'Documentation' },
-      { href: `${LINKS.docs}/api/`, label: 'API overview' },
-      { href: LINKS.apiReference, label: 'API reference' },
-      { href: `${LINKS.docs}/api/webhooks/`, label: 'Webhooks' },
-      { href: `${LINKS.docs}/api/realtime/`, label: 'Realtime' },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { href: '/blog/', label: 'Blog' },
-      { href: '/security/', label: 'Security' },
-      { href: '/contact/', label: 'Contact' },
-      { href: '/privacy/', label: 'Privacy' },
-      { href: '/terms/', label: 'Terms' },
+      { href: '/blog/', label: t.blog },
+      { href: '/security/', label: t.security },
+      { href: policyURL('contact', locale), label: t.contact },
+      { href: policyURL('privacy', locale), label: t.privacy },
+      { href: policyURL('terms', locale), label: t.terms },
+      { href: policyURL('refund', locale), label: t.refund },
     ],
   },
 ];
@@ -54,15 +50,15 @@ const year = new Date().getFullYear();
 ---
 <footer class="mt-auto">
   <div class="container-page pb-10 pt-20 md:pt-24">
-    <div class="grid gap-12 lg:grid-cols-[1.5fr_repeat(4,1fr)] lg:gap-8">
+    <div class="grid gap-12 lg:grid-cols-[1.5fr_repeat(3,1fr)] lg:gap-8">
       <div class="flex flex-col">
-        <a href="/" aria-label="opendesk home" class="inline-block w-fit text-fg"><Logo class="h-[20px] w-auto" /></a>
-        <p class="mt-5 max-w-[280px] text-[14px] leading-relaxed text-muted">The open-source helpdesk. Run it on our cloud or on your own servers. Same code either way.</p>
-        <div class="mt-8 flex w-fit items-center gap-0.5 rounded-full bg-surface-2 p-1 ring-1 ring-line lg:mt-auto" role="radiogroup" aria-label="Theme" data-theme-switch>
+        <BrandLockup {locale} class="inline-block w-fit text-fg" />
+        <p class="mt-5 max-w-[280px] text-[14px] leading-relaxed text-muted">{t.footerAbout}</p>
+        <div class="mt-8 flex w-fit items-center gap-0.5 rounded-full bg-surface-2 p-1 ring-1 ring-line lg:mt-auto" role="radiogroup" aria-label={t.theme} data-theme-switch>
           {[
-            { v: 'light', icon: 'sun', label: 'Light theme' },
-            { v: 'dark', icon: 'moon', label: 'Dark theme' },
-            { v: 'system', icon: 'monitor', label: 'System theme' },
+            { v: 'light', icon: 'sun', label: t.lightTheme },
+            { v: 'dark', icon: 'moon', label: t.darkTheme },
+            { v: 'system', icon: 'monitor', label: t.systemTheme },
           ].map((o) => (
             <button type="button" role="radio" aria-checked="false" data-value={o.v} aria-label={o.label}
               class="inline-flex size-7 items-center justify-center rounded-full text-subtle transition-colors hover:text-fg aria-checked:bg-bg aria-checked:text-fg aria-checked:shadow-[0_1px_2px_rgb(0_0_0/0.08)] aria-checked:ring-1 aria-checked:ring-line">
@@ -71,13 +67,15 @@ const year = new Date().getFullYear();
           ))}
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:contents">
+      <div class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:contents">
         {cols.map((c) => (
           <div>
             <div class="text-[13px] font-medium text-fg">{c.title}</div>
             <ul class="mt-4 space-y-2.5">
               {c.links.map((l) => (
-                <li><a href={l.href} class="text-[14px] text-muted transition-colors hover:text-fg">{l.label}</a></li>
+                <li hidden={!l.href} data-brand-docs-row={l.docsPath !== undefined ? '' : undefined}>
+                  <a href={l.href} data-brand-docs={l.docsPath} class="text-[14px] text-muted transition-colors hover:text-fg">{l.label}</a>
+                </li>
               ))}
             </ul>
           </div>
@@ -86,12 +84,9 @@ const year = new Date().getFullYear();
     </div>
     <div class="mt-16 flex flex-col gap-3 border-t border-line pt-6 text-[13px] text-subtle sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <div>© {year} opendesk · Apache-2.0</div>
-        <div class="mt-1 text-[12px]">{COMPANY.legalName} · registered in {COMPANY.registeredIn}, company no. {COMPANY.number} · {COMPANY.shortAddress}</div>
+        <div>© {year} <span data-brand-name>{SITE.name}</span></div>
       </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <a href={`mailto:${EMAIL}`} class="hover:text-fg">{EMAIL}</a>
-        <a href={LINKS.github} class="hover:text-fg">GitHub</a>
         <a href="/blog/rss.xml" class="hover:text-fg">RSS</a>
       </div>
     </div>

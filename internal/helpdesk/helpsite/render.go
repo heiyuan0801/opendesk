@@ -134,11 +134,13 @@ type notFoundData struct{ Title, Body string }
 
 // page is one rendered help center page.
 type page struct {
-	Kind      string // home | collection | article | search | changelog | entry | notfound
-	Lang, Dir string
-	T         translator
-	Site      siteInfo
-	Year      int
+	Kind         string // home | collection | article | search | changelog | entry | notfound
+	Lang, Dir    string
+	T            translator
+	Site         siteInfo
+	Year         int
+	WebsiteURL   string
+	PlatformName string
 
 	DocTitle, OGTitle, Description string
 	Canonical, XDefault            string

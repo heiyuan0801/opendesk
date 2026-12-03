@@ -1,63 +1,75 @@
-// URLs and copy shared across the site. Domains follow AGENTS.md.
+// A split deployment sets its public origins at build time. A bundled deployment
+// can leave the application and API origins empty to use the site origin.
+const origin = (name: string, value: string | undefined, fallback: string, allowPath = false): string => {
+  const address = value?.trim() || fallback;
+  if (!address) return '';
+  const url = new URL(address);
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || !allowPath && url.pathname !== '/' || url.search || url.hash) {
+    throw new Error(`${name} must be an HTTP or HTTPS ${allowPath ? 'base URL' : 'origin'}`);
+  }
+  return allowPath ? url.href.replace(/\/+$/, '') : url.origin;
+};
+const appOrigin = origin('PUBLIC_OPENDESK_APP_URL', import.meta.env.PUBLIC_OPENDESK_APP_URL, import.meta.env.DEV ? 'http://localhost:5173' : '');
+const apiOrigin = origin('PUBLIC_OPENDESK_API_URL', import.meta.env.PUBLIC_OPENDESK_API_URL, import.meta.env.DEV ? 'http://localhost:8080' : '');
+const siteOrigin = origin('PUBLIC_OPENDESK_SITE_URL', import.meta.env.PUBLIC_OPENDESK_SITE_URL, import.meta.env.DEV ? 'http://localhost:4321' : '');
+const docsOrigin = origin('PUBLIC_OPENDESK_DOCS_URL', import.meta.env.PUBLIC_OPENDESK_DOCS_URL, import.meta.env.DEV ? 'http://localhost:4322' : '', true);
+
+export function docsURL(path = '') {
+  return docsOrigin ? `${docsOrigin}/${path.replace(/^\/+/, '')}` : undefined;
+}
+
+export const DEFAULT_SITE_NAME = 'opendesk';
+
 export const SITE = {
-  name: 'opendesk',
-  url: 'https://opendesk.sh',
-  tagline: 'The open-source helpdesk and team inbox',
+  name: import.meta.env.PUBLIC_OPENDESK_SITE_NAME?.trim() || DEFAULT_SITE_NAME,
+  icon: import.meta.env.PUBLIC_OPENDESK_ICON_PATH?.trim(),
+  url: siteOrigin,
+  tagline: 'Online customer support and live chat',
   description:
-    'opendesk is the open-source helpdesk and team inbox: shared support inboxes, team mail with private and shared accounts, live chat in 15 languages, AI drafts and translation, a knowledge base, automations, SLAs, reports and a public API, all updating live across your team. Free to start, or self-host it in one command.',
+    'Manage website live chat and support email in one shared inbox, with AI translation, a help center, automation, and service reports.',
 } as const;
 
 export const LINKS = {
-  app: 'https://app.opendesk.sh',
-  signup: 'https://app.opendesk.sh/register',
-  login: 'https://app.opendesk.sh/login',
-  docs: 'https://docs.opendesk.sh',
-  api: 'https://api.opendesk.sh',
-  apiReference: 'https://api.opendesk.sh/docs',
-  openapi: 'https://api.opendesk.sh/v1/openapi.json',
+  app: appOrigin && appOrigin === siteOrigin ? `${appOrigin}/app/` : appOrigin || '/',
+  signup: `${appOrigin}/register`,
+  login: `${appOrigin}/login`,
+  api: apiOrigin,
+  apiReference: apiOrigin ? `${apiOrigin}/${docsOrigin === `${apiOrigin}/docs` ? 'v1/docs' : 'docs'}` : docsURL('api/openapi/') || '/docs',
+  openapi: `${apiOrigin}/v1/openapi.json`,
   github: 'https://github.com/useopendesk/opendesk',
   githubIssues: 'https://github.com/useopendesk/opendesk/issues',
   githubReleases: 'https://github.com/useopendesk/opendesk/releases',
-  discord: 'https://dc.opendesk.sh',
-  selfHosting: 'https://docs.opendesk.sh/self-hosting/',
-  selfHostQuickstart: 'https://docs.opendesk.sh/getting-started/quickstart-self-host/',
   license: 'https://github.com/useopendesk/opendesk/blob/main/LICENSE',
-  install: 'curl -fsSL https://opendesk.sh/install.sh | sh',
 } as const;
 
-// The one address people reach us on: sales, support, security, privacy and legal alike.
-export const EMAIL = 'team@opendesk.sh';
+export type PolicyKind = 'privacy' | 'terms' | 'refund' | 'contact';
 
-// The company that operates opendesk Cloud. UK law asks for the name, number, place of
-// registration and registered office on the site; the ICO reference goes with the
-// privacy policy. Shown in the footer, /privacy, /terms and /contact.
-export const COMPANY = {
-  legalName: 'Mindroot Ltd',
-  number: '16543299',
-  registeredIn: 'England and Wales',
-  address: '71-75 Shelton Street, London, England, WC2H 9JQ',
-  shortAddress: '71-75 Shelton Street, London WC2H 9JQ',
-  ico: 'ZB958997',
-  jurisdiction: 'England and Wales',
-} as const;
+export function policyURL(kind: PolicyKind, language?: string) {
+  const path = `${apiOrigin}/policies/${kind}`;
+  return language ? `${path}?lang=${encodeURIComponent(language)}` : path;
+}
+
+export function appEntry(kind: 'login' | 'signup', language: string) {
+  return `${LINKS[kind]}?lang=${encodeURIComponent(language)}`;
+}
 
 export const NAV = [
-  { href: '/pricing/', label: 'Pricing' },
-  { href: '/download/', label: 'Download' },
-  { href: LINKS.docs, label: 'Documentation' },
-  { href: '/blog/', label: 'Blog' },
+  { href: '/pricing/', label: 'pricing' },
+  { href: '/download/', label: 'download' },
+  { href: docsURL(), label: 'docs' },
+  { href: '/blog/', label: 'blog' },
 ] as const;
 
 // The Product menu in the header and the feature anchors on /features.
 export const PRODUCT_NAV = [
-  { icon: 'inbox', href: '/features/#inbox', title: 'Shared inbox', desc: 'Every mailbox and channel in one queue.' },
-  { icon: 'chat', href: '/features/#chat', title: 'Live chat', desc: 'A light widget that speaks 15 languages.' },
-  { icon: 'mail', href: '/features/#collab', title: 'Collab', desc: 'Your own mail accounts, private or shared.' },
-  { icon: 'sparkles', href: '/features/#ai', title: 'AI', desc: 'Drafts, summaries, triage and translation.' },
-  { icon: 'book', href: '/features/#knowledge-base', title: 'Knowledge base', desc: 'A help center customers search themselves.' },
-  { icon: 'zap', href: '/features/#automations', title: 'Automations and SLAs', desc: 'Rules and targets that run on arrival.' },
-  { icon: 'chart', href: '/features/#reports', title: 'Reports and CSAT', desc: 'Medians, breaches and satisfaction.' },
-  { icon: 'radio', href: '/features/#inbox', title: 'Realtime', desc: 'Presence, typing and live updates.' },
-  { icon: 'braces', href: '/features/#api', title: 'API and webhooks', desc: 'The same REST API the app uses.' },
-  { icon: 'shield', href: '/security/', title: 'Security', desc: 'CASA Tier 1 controls, written down.' },
+  { icon: 'chat', href: '/features/#chat', title: 'chat', desc: 'chatDesc' },
+  { icon: 'inbox', href: '/features/#inbox', title: 'inbox', desc: 'inboxDesc' },
+  { icon: 'mail', href: '/features/#collab', title: 'collab', desc: 'collabDesc' },
+  { icon: 'sparkles', href: '/features/#ai', title: 'ai', desc: 'aiDesc' },
+  { icon: 'book', href: '/features/#knowledge-base', title: 'kb', desc: 'kbDesc' },
+  { icon: 'zap', href: '/features/#automations', title: 'automations', desc: 'automationsDesc' },
+  { icon: 'chart', href: '/features/#reports', title: 'reports', desc: 'reportsDesc' },
+  { icon: 'radio', href: '/features/#inbox', title: 'realtime', desc: 'realtimeDesc' },
+  { icon: 'braces', href: '/features/#api', title: 'api', desc: 'apiDesc' },
+  { icon: 'shield', href: '/security/', title: 'security', desc: 'securityDesc' },
 ] as const;

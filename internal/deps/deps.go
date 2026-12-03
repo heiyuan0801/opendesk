@@ -19,6 +19,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/natsx"
 	"github.com/useopendesk/opendesk/internal/plan"
 	"github.com/useopendesk/opendesk/internal/push"
+	"github.com/useopendesk/opendesk/internal/rediscache"
 	"github.com/useopendesk/opendesk/internal/storage"
 )
 
@@ -38,6 +39,8 @@ type Deps struct {
 	Limiter   *httpx.Limiter
 	// Plan enforces plan limits and the AI balance; unlimited when billing is disabled.
 	Plan *plan.Service
+	// Cache holds short-lived results when Redis is configured.
+	Cache *rediscache.Cache
 	// APNs sends pushes to the iPhone app; nil unless APNS_KEY is set (push = direct).
 	APNs *push.APNs
 	// Overview holds the areas' sidebar numbers for GET /v1/me/overview; each area sets

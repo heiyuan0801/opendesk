@@ -1,0 +1,12 @@
+{
+  "title": "Anmeldung über Drittanbieter",
+  "description": "Registriere für jeden Anbieter eine OAuth-Web-App. Hinterlege die unten angezeigte Rückruf-URL exakt und trage die Zugangsdaten ein, um die Anmeldemethode zu aktivieren.",
+  "enabled": "Anmeldung mit {{provider}} aktivieren",
+  "callback": "Rückruf-URL",
+  "xHint": "Verwende in der Produktion eine vertrauliche OAuth-2.0-Web-App mit öffentlicher HTTPS-Rückruf-URL. Für die Kontoerstellung muss X den Zugriff auf die bestätigte E-Mail-Adresse erlauben.",
+  "clientId": "Client-ID",
+  "clientSecret": "Client-Geheimnis",
+  "keepSecret": "Ein Geheimnis ist gespeichert. Lass dieses Feld leer, um es beizubehalten.",
+  "credentialsHint": "Trage gültige Zugangsdaten ein. Wenn sich die Client-ID ändert, gib auch das neue Geheimnis ein.",
+  "saved": "Anmeldeeinstellungen für {{provider}} gespeichert."
+}

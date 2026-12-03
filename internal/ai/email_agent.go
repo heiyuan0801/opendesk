@@ -125,8 +125,8 @@ type emailConv struct {
 // open unassigned email ticket, spam, handed off, a teammate replied, or the sender is
 // one of the workspace's members or mailboxes.
 func (s *Service) loadEmailConv(ctx context.Context, wid, tid uuid.UUID) (*emailConv, error) {
-	if !s.Enabled() {
-		return nil, nil
+	if configured, err := s.llmConfigured(ctx, wid); err != nil || !configured {
+		return nil, err
 	}
 	st, err := hd.LoadSettings(ctx, s.d.DB.Pool, wid)
 	if err != nil {

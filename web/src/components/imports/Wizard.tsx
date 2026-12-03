@@ -218,9 +218,9 @@ export function ImportWizard({ source, onClose, onStarted }: { source: ImportSou
                         </li>
                       ))}
                     </ul>
-                    <a href={DOCS} target="_blank" rel="noopener noreferrer" className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg">
+                    {DOCS && <a href={DOCS} target="_blank" rel="noopener noreferrer" className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg">
                       {t("wizard.guide")}
-                    </a>
+                    </a>}
                   </aside>
                 </div>
               )}

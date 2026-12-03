@@ -14,6 +14,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
+	"github.com/useopendesk/opendesk/internal/events"
 	"github.com/useopendesk/opendesk/internal/httpx"
 )
 
@@ -93,6 +94,13 @@ func last4(key string) string {
 	return key[len(key)-4:]
 }
 
+func (s *Service) limitProviderProbe(workspace uuid.UUID) error {
+	if !s.d.Limiter.Allow("ai:provider_test:"+workspace.String(), 20, time.Minute) {
+		return httpx.E(http.StatusTooManyRequests, "rate_limited", "Too many tests. Try again in a minute.")
+	}
+	return nil
+}
+
 func (s *Service) registerProvider(api huma.API) {
 	tags := []string{"AI"}
 	s.registerDecisionsKey(api)
@@ -103,9 +111,6 @@ func (s *Service) registerProvider(api huma.API) {
 			p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, auth.ScopeSettingsRead)
 			if err != nil {
 				return nil, httpx.Wrap(err)
-			}
-			if !s.Enabled() {
-				return nil, errDisabled
 			}
 			out, err := s.providerView(ctx, s.d.DB.Pool, p.WorkspaceID)
 			if err != nil {
@@ -121,17 +126,32 @@ func (s *Service) registerProvider(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			if !s.Enabled() {
-				return nil, errDisabled
-			}
-			if !s.d.Limiter.Allow("ai:provider_test:"+p.WorkspaceID.String(), 20, time.Minute) {
-				return nil, httpx.E(http.StatusTooManyRequests, "rate_limited", "Too many tests. Try again in a minute.")
+			if err := s.limitProviderProbe(p.WorkspaceID); err != nil {
+				return nil, err
 			}
 			body := in.Body
 			if err := s.checkKeyInput(ctx, &body); err != nil {
 				return nil, err
 			}
 			return &struct{ Body ProviderTest }{*s.testKey(ctx, body)}, nil
+		})
+
+	huma.Register(api, huma.Operation{OperationID: "ai-list-provider-models", Method: http.MethodPost, Path: "/v1/ai/provider/models",
+		Summary: "List models for a workspace AI provider", Description: "Lists the models on the saved workspace provider, or on an OpenAI-compatible endpoint with the supplied credentials. No completion is generated and nothing is saved.", Tags: tags,
+		Metadata: map[string]any{httpx.HideValidationValues: true}},
+		func(ctx context.Context, in *struct{ Body *ProviderModelsInput }) (*struct{ Body ProviderTest }, error) {
+			p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, auth.ScopeSettingsWrite)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			if err := s.limitProviderProbe(p.WorkspaceID); err != nil {
+				return nil, err
+			}
+			result, err := s.providerModelList(ctx, p.WorkspaceID, in.Body)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			return &struct{ Body ProviderTest }{*result}, nil
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "ai-set-provider", Method: http.MethodPut, Path: "/v1/ai/provider",
@@ -142,11 +162,8 @@ func (s *Service) registerProvider(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			if !s.Enabled() {
-				return nil, errDisabled
-			}
-			if !s.d.Limiter.Allow("ai:provider_test:"+p.WorkspaceID.String(), 20, time.Minute) {
-				return nil, httpx.E(http.StatusTooManyRequests, "rate_limited", "Too many tests. Try again in a minute.")
+			if err := s.limitProviderProbe(p.WorkspaceID); err != nil {
+				return nil, err
 			}
 			body := in.Body
 			if err := s.checkKeyInput(ctx, &body); err != nil {
@@ -182,7 +199,11 @@ func (s *Service) registerProvider(api huma.API) {
 						data["base_url_host"] = u.Host
 					}
 				}
-				return audit.Log(ctx, tx, p, p.WorkspaceID, action, "workspace", &p.WorkspaceID, data)
+				if err := audit.Log(ctx, tx, p, p.WorkspaceID, action, "workspace", &p.WorkspaceID, data); err != nil {
+					return err
+				}
+				_, err := events.Publish(ctx, tx, events.Event{WorkspaceID: p.WorkspaceID, Type: "ai_settings.updated", Data: struct{}{}})
+				return err
 			})
 			if err != nil {
 				return nil, httpx.Wrap(err)
@@ -210,7 +231,11 @@ func (s *Service) registerProvider(api huma.API) {
 				if err != nil {
 					return err
 				}
-				return audit.Log(ctx, tx, p, p.WorkspaceID, "ai.provider_key_removed", "workspace", &p.WorkspaceID, map[string]any{"kind": kind})
+				if err := audit.Log(ctx, tx, p, p.WorkspaceID, "ai.provider_key_removed", "workspace", &p.WorkspaceID, map[string]any{"kind": kind}); err != nil {
+					return err
+				}
+				_, err = events.Publish(ctx, tx, events.Event{WorkspaceID: p.WorkspaceID, Type: "ai_settings.updated", Data: struct{}{}})
+				return err
 			})
 			if err != nil {
 				return nil, httpx.Wrap(err)

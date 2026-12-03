@@ -8,7 +8,7 @@ enum AuthRoute: Hashable {
 }
 
 /// Sign-in: the server, then every way the server offers (OAuth providers,
-/// passkeys on Cloud, email and password), then 2FA or account linking. The
+/// passkeys on associated servers, email and password), then 2FA or account linking. The
 /// signed-out screen runs the session's own flow; "Add another account" runs
 /// one of its own in a sheet (`flow.adding`), beside the accounts already in.
 struct AuthFlowView: View {
@@ -43,12 +43,20 @@ struct AuthFlowView: View {
         }
         .tint(Theme.fg)
         .environment(flow)
+        #if DEBUG
         .sheet(isPresented: $showServer) {
             ServerSheet()
                 .environment(flow)
                 .presentationDetents([.large])
                 .presentationCornerRadius(Theme.Radius.sheet)
         }
+        .task {
+            if !flow.instance.isConfigured {
+                path = []
+                showServer = true
+            }
+        }
+        #endif
     }
 }
 
@@ -70,7 +78,7 @@ struct SignInView: View {
 
     @State private var emailOpen = false
 
-    /// Ways in besides email: the server's providers, and passkeys on Cloud.
+    /// Ways in besides email: the server's providers and associated-domain passkeys.
     private func hasChoices(_ config: AuthConfig) -> Bool {
         !config.providers.isEmpty || (config.passkeys && flow.instance.passkeysSupported)
     }
@@ -93,17 +101,19 @@ struct SignInView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 26) {
-            HStack {
-                serverChip
-                Spacer(minLength: 8)
-                if let onClose { closeButton(onClose) }
+            if Instance.fixedHosted == nil || onClose != nil {
+                HStack {
+                    if Instance.fixedHosted == nil { serverChip }
+                    Spacer(minLength: 8)
+                    if let onClose { closeButton(onClose) }
+                }
             }
             VStack(alignment: .leading, spacing: 14) {
                 ODWordmark(size: 22, color: .white)
                 if flow.adding {
                     HeroTitle(
                         title: "Add another account.",
-                        subtitle: emailOpen ? nil : "Stay signed in to every account and switch between them from Account. Each one can be on its own server.",
+                        subtitle: emailOpen ? nil : "Stay signed in to your accounts and switch between them from Account.",
                         size: 31
                     )
                 } else {
@@ -167,6 +177,14 @@ struct SignInView: View {
                 .padding(.top, 2)
             }
             demoButton
+        } else if !flow.instance.isConfigured {
+            #if DEBUG
+            Button { showServer = true } label: { ButtonLabel(title: "Choose a server", symbol: "server.rack") }
+                .buttonStyle(InkButtonStyle())
+            demoButton
+            #else
+            Notice(text: "This build is missing its service settings.", tone: .amber, symbol: "exclamationmark.triangle")
+            #endif
         } else if let failure = flow.authConfigError {
             ErrorState(title: "Can't reach \(flow.instance.displayHost)", message: failure) {
                 Task { await flow.loadAuthConfig() }
@@ -262,11 +280,13 @@ struct SignInView: View {
         } label: {
             HStack(spacing: 8) {
                 ODLogoMark().fill(.white).frame(width: 15, height: 15)
-                Text(flow.instance.displayHost)
+                Text(flow.instance.isConfigured ? flow.instance.displayHost : "Choose a server")
                     .font(ODFont.sans(14, weight: .medium))
-                Text(flow.instance.isCloud ? "Cloud" : "Self-hosted")
-                    .font(ODFont.sans(11.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.78))
+                if flow.instance.isConfigured {
+                    Text(flow.instance.selfHosted ? "Self-hosted" : "Hosted")
+                        .font(ODFont.sans(11.5, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.78))
+                }
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.78))
             }
             .foregroundStyle(.white)
@@ -275,7 +295,7 @@ struct SignInView: View {
             .glassEffect(.clear.interactive(), in: Capsule())
         }
         .buttonStyle(TapScaleStyle())
-        .accessibilityLabel("Server: \(flow.instance.displayHost). Change server")
+        .accessibilityLabel(flow.instance.isConfigured ? "Server: \(flow.instance.displayHost). Change server" : "Choose a server")
     }
 
     @ViewBuilder
@@ -340,8 +360,9 @@ struct SignInView: View {
         error = nil
         defer { busy = nil }
         do {
+            guard let host = flow.instance.appOrigin.host() else { throw InstanceError.invalid }
             let begin = try await flow.beginPasskey()
-            let credential = try await passkey.assert(options: begin.options, fallbackRP: flow.instance.appOrigin.host() ?? "app.opendesk.sh")
+            let credential = try await passkey.assert(options: begin.options, fallbackRP: host)
             let outcome = try await flow.finishPasskey(token: begin.passkeyToken, credential: credential)
             route(outcome)
         } catch PasskeySignIn.Failure.cancelled {

@@ -23,6 +23,7 @@ import { cn } from "@/lib/cn";
 import { springs } from "@/lib/motion";
 import { q } from "@/lib/queries";
 import { useSession } from "@/lib/session";
+import { WORKSPACE_HOME } from "@/lib/products";
 
 const route = getRouteApi("/auth/oauth/consent");
 
@@ -209,7 +210,7 @@ function Ended({ title, body }: { title: string; body: string }) {
       </div>
       <AuthHeading title={title} subtitle={body} />
       <Button variant="secondary" size="lg" className="w-full" asChild>
-        <Link to="/">{t("consent.goHome")}</Link>
+        <Link to={WORKSPACE_HOME}>{t("consent.goHome")}</Link>
       </Button>
     </div>
   );

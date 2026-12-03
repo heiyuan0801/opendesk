@@ -6,8 +6,8 @@
 	<string>production</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>webcredentials:app.opendesk.sh</string>
-		<string>applinks:app.opendesk.sh</string>
+		<string>webcredentials:$(OPENDESK_IOS_ASSOCIATED_HOST)</string>
+		<string>applinks:$(OPENDESK_IOS_ASSOCIATED_HOST)</string>
 	</array>
 	<key>com.apple.developer.devicecheck.appattest-environment</key>
 	<string>production</string>

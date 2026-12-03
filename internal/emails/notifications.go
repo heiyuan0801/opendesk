@@ -396,7 +396,7 @@ func list(s Site, b Batch) mailer.Email {
 	if b.More > 0 {
 		e.More = fmt.Sprintf("And %d more in opendesk.", b.More)
 	}
-	e.Button = &mailer.Button{Label: "Open opendesk", URL: s.App("/", "ws", b.WorkspaceID.String())}
+	e.Button = &mailer.Button{Label: "Open opendesk", URL: s.App("/app/", "ws", b.WorkspaceID.String())}
 	return e
 }
 
@@ -678,7 +678,7 @@ func noteURL(s Site, wid uuid.UUID, n Note) string {
 		}
 		return s.App("/inbox/"+folder+"/"+n.TicketID.String(), "ws", ws)
 	}
-	return s.App("/", "ws", ws)
+	return s.App("/app/", "ws", ws)
 }
 
 func toneOf(n Note) string {

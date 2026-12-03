@@ -55,7 +55,7 @@ var mailCategoriesSchema = map[string]any{
 // CanDecide reports whether the workspace's typed decisions have an engine: the
 // instance's (Jev or the LLM adapter) or one on the workspace's own key (decisionsFor).
 func (s *Service) CanDecide(ctx context.Context, wid uuid.UUID) bool {
-	if s == nil || !s.Enabled() && s.decider == nil {
+	if s == nil {
 		return false
 	}
 	dr, err := s.decisionsFor(ctx, wid, nil)

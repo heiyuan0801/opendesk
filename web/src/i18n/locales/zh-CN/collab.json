@@ -222,7 +222,10 @@
     "copyForAgent": "复制给 AI 智能体",
     "copiedForAgent": "已复制，请粘贴到你的 AI 智能体中。",
     "copyFailed": "复制失败，请重试。",
-    "moveShort": "移动"
+    "moveShort": "移动",
+    "snoozeNeedsHandling": "共享账户开启「处理」后才能使用稍后处理。请在账户设置中开启。",
+    "snoozeNeedsSharing": "共享账户开启「处理」后才能使用稍后处理。请在账户设置中共享此账户并开启「处理」。",
+    "snoozeGmailNote": "请在这里设置稍后处理，团队成员都能看到。在 Gmail 中设置稍后处理的邮件会在这里显示为已归档，直到 Gmail 将其恢复。"
   },
   "drop": {
     "otherAccount": "这些会话属于另一个账户。",
@@ -348,7 +351,13 @@
     "saveFailed": "未保存",
     "discardFailed": "未能放弃草稿",
     "discardDraftTitle": "放弃草稿",
-    "discardDraftConfirm": "要放弃这个草稿吗？邮件账户里的草稿也会被删除。"
+    "discardDraftConfirm": "要放弃这个草稿吗？邮件账户里的草稿也会被删除。",
+    "sendAndSnooze": "发送并稍后处理",
+    "sendAndSnoozeUntil": "发送并稍后处理至",
+    "noMailSavedReplies": "还没有适用于整个工作区且不含变量的快捷回复。",
+    "savedRepliesFailed": "无法加载快捷回复。",
+    "manageSavedReplies": "管理快捷回复",
+    "savedRepliesTip": "打开快捷回复，或在正文中输入 /"
   },
   "comments": {
     "title": "团队评论",
@@ -370,7 +379,11 @@
     "replyingTo": "回复 {{name}}：",
     "cancelReply": "取消回复",
     "parentDeleted": "原评论已删除",
-    "showParent": "转到 {{name}} 的原评论"
+    "showParent": "转到 {{name}} 的原评论",
+    "aiNote": "AI 备注",
+    "aiNoteVia": "使用 {{name}} 创建的 API 密钥添加",
+    "aiSkipped": "{{name}} 查看了此会话，未生成草稿。原因是 {{reason}}。",
+    "aiSkippedNoReason": "{{name}} 查看了此会话，未生成草稿"
   },
   "share": {
     "title": "共享会话",
@@ -565,7 +578,8 @@
       "enabled": "跟踪需要处理的会话",
       "enabledHint": "新收到的邮件在有人标记完成前都算需要处理。这不会改变你服务商处的邮件。",
       "markInbox": "从当前收件箱开始",
-      "markInboxHint": "把最近 30 天收件箱里的会话放进“需处理”，但你最后回复的那些除外。否则只有从现在起收到的邮件才需要处理。"
+      "markInboxHint": "把最近 30 天收件箱里的会话放进“需处理”，但你最后回复的那些除外。否则只有从现在起收到的邮件才需要处理。",
+      "gmailSnoozeHint": "请在这里设置稍后处理。在 Gmail 中设置稍后处理的邮件会在这里显示为已归档，暂时移出「需处理」，直到 Gmail 将其恢复。"
     },
     "replying": {
       "title": "回复方式",
@@ -773,7 +787,8 @@
     "spoofedTitle": "请谨慎对待这封邮件",
     "spoofedBody": "它未通过发件人校验，所以可能并非真的来自 {{domain}}。请避开其中的链接和文件，也不要回复个人信息。",
     "unverifiedTitle": "无法验证此发件人",
-    "unverifiedBody": "没有任何信息能确认这封邮件来自 {{domain}}。请小心其中的链接和文件。"
+    "unverifiedBody": "没有任何信息能确认这封邮件来自 {{domain}}。请小心其中的链接和文件。",
+    "showSource": "查看原始邮件"
   },
   "addresses": {
     "title": "地址",

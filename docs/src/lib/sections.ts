@@ -60,6 +60,7 @@ export const SECTIONS: Section[] = [
 const withSlash = (path: string) => (path.endsWith('/') ? path : path + '/');
 
 export function sectionFor(pathname: string): Section | undefined {
-  const path = withSlash(pathname);
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const path = withSlash(base && pathname.startsWith(`${base}/`) ? pathname.slice(base.length) : pathname);
   return SECTIONS.find((s) => s.prefixes.some((p) => path.startsWith(p)));
 }

@@ -302,6 +302,8 @@ export type RequestOptions = {
   /** Send as this signed-in account (user id) rather than the active one. */
   as?: string;
   signal?: AbortSignal;
+  /** Background requests can leave plan-limit feedback to the control that retries them. */
+  silentPlanLimit?: boolean;
   /** Let the request outlive the page (sent while it unloads). Bodies over KEEPALIVE_MAX go without. */
   keepalive?: boolean;
   /** How much of the body has gone out, 0..1 (fetch can't tell, so the request goes by XMLHttpRequest); 1 once answered. */
@@ -422,7 +424,10 @@ async function raw(method: string, path: string, opts: RequestOptions = {}): Pro
     account ??= refreshed.user?.id ?? state.userId;
     res = await send();
   }
-  if (!res.ok) throw announce(await parseError(res));
+  if (!res.ok) {
+    const err = await parseError(res);
+    throw opts.silentPlanLimit ? err : announce(err);
+  }
   opts.onUploadProgress?.(1);
   return res;
 }

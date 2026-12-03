@@ -3,6 +3,8 @@ title: Desktop app
 description: Install opendesk on macOS, Windows or Linux, connect it to Cloud or your own server, get notifications and a badge, and keep it up to date.
 ---
 
+import { siteURL } from '../../../lib/links';
+
 import Screenshot from '../../../components/Screenshot.astro';
 import Steps from '../../../components/Steps.astro';
 import Step from '../../../components/Step.astro';
@@ -12,7 +14,7 @@ import Fold from '../../../components/Fold.astro';
 
 The desktop app is opendesk in its own window, with what a browser tab cannot give you: system notifications, an unread badge on the dock or taskbar, and links that open straight in the app. It shows your server's own web app, so everything you can do in the browser works the same way, and it stays in step with your server's version.
 
-It works with opendesk Cloud and with any self-hosted instance.
+It works with your team's configured server or an address you enter in the app.
 
 <Screenshot src="/guides/desktop/window" alt="The opendesk desktop window on macOS showing the inbox, with the update strip ringed as 1 and the notifications bell ringed as 2" />
 
@@ -28,7 +30,7 @@ It works with opendesk Cloud and with any self-hosted instance.
 <Steps>
 <Step title="Download and install">
 
-Download the newest version from [opendesk.sh/download](https://opendesk.sh/download). The page picks the file for your system, and lists the others.
+When your team has published installers, use {siteURL ? <a href={new URL("/download/", siteURL).href}>the download page</a> : 'your team’s download page'} to choose the file for your system.
 
 | System | File |
 | --- | --- |
@@ -39,10 +41,7 @@ Download the newest version from [opendesk.sh/download](https://opendesk.sh/down
 </Step>
 <Step title="Connect to a server">
 
-The first time it opens, the app asks which server to use.
-
-- **opendesk Cloud:** type `opendesk.sh`.
-- **Your own server:** type its address, such as `desk.example.com`. The app adds `https://` for you.
+The app opens the configured default server on first launch. If a default address is missing or unavailable, enter your team's address in the server picker. The app adds `https://` when you enter only a hostname.
 
 The app reads the server's `/config.json` to find its API and realtime addresses, then shows the usual sign-in page. A self-hosted server needs a release that serves `/config.json`; upgrade an older one first.
 
@@ -63,7 +62,7 @@ macOS and Windows ask for permission to show notifications the first time. If yo
 
 <Callout>
 
-Every version, with its release notes and a `SHA256SUMS` file to check your download against, is on [GitHub Releases](https://github.com/useopendesk/opendesk/releases) under the `desktop-v` tags.
+If your release includes `SHA256SUMS`, compare your installer's checksum with that file before opening it.
 
 </Callout>
 
@@ -75,7 +74,7 @@ Click your name at the bottom of the sidebar and choose **Switch server**. You c
 
 ## Updates
 
-The app keeps itself up to date. It checks for a new version when it starts and every six hours, and downloads it in the background while you work.
+If your installer has an update feed, it checks for a new version when it starts and every six hours, and downloads it in the background while you work.
 
 <Steps>
 <Step title="It downloads on its own">
@@ -98,7 +97,7 @@ When it is ready, the strip says **opendesk 1.3.0 is ready. Restart to update.**
 </Step>
 </Steps>
 
-To check by hand, choose **Check for updates** in the **opendesk** menu (macOS) or the **Help** menu (Windows and Linux). When an update is ready, the same item reads **Restart to update**. Updates come from GitHub Releases over HTTPS, and the app checks each download against the checksum published with it before installing. An update only ever moves to a newer version.
+When the updates menu is available, choose **Check for updates** in the **opendesk** menu (macOS) or the **Help** menu (Windows and Linux). When an update is ready, the same item reads **Restart to update**. The app checks each download against the checksum published on the update feed before installing and only moves to a newer version.
 
 <Fold>
 

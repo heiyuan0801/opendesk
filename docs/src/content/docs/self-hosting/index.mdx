@@ -7,7 +7,7 @@ import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 import Callout from '../../../components/Callout.astro';
 import Diagram from '../../../components/Diagram.astro';
 
-Self-hosted opendesk is free forever and runs exactly the same code as [opendesk.sh](https://opendesk.sh). You own the server, the database and every email in it.
+Self-hosted opendesk is free forever and runs exactly the same code as the hosted service. You own the server, the database and every email in it.
 
 ```sh
 curl -fsSL https://opendesk.sh/install.sh | sh
@@ -28,7 +28,7 @@ A self-hosted install is four containers on one machine, behind one domain:
 | `realtime` | The Elixir realtime gateway for live events, presence and typing. It holds no database connection. |
 | `postgres` | The only datastore. |
 
-There is no Redis and no message broker to run: background jobs live in Postgres, and NATS is built into the opendesk binary.
+Background jobs live in Postgres, and NATS is built into the opendesk binary. The [optional Redis cache](/self-hosting/docker-compose/#cache) can reuse some public help center, report and translation results.
 
 ## Day two
 

@@ -34,13 +34,15 @@ A panel session ends an hour after you last used it, and 12 hours after you sign
 | --- | --- |
 | Viewer | See every page |
 | Support | Also sign users out, resend the confirmation email, suspend and restore users and workspaces, change a workspace's limits, grant AI usage and give a complimentary plan, retry and cancel jobs |
-| Super | Also turn off a user's two-factor authentication, delete users and workspaces, and add, change and remove admins |
+| Super | Also turn off a user's two-factor authentication, delete users and workspaces, manage admins, and publish website policies |
 
 The role is checked on every request, so removing or downgrading an admin takes effect at once. There is always at least one super admin.
 
 ## Language
 
-The panel follows your browser's language: English, French or German. Any other language shows English. What the API itself writes, such as the names and details of the health checks, stays in English.
+Choose English, French, German or Simplified Chinese from the language menu in the top
+bar or on the sign-in page. The panel remembers the selection in that browser and uses
+the browser's language for the first visit. Server-supplied health details are in English.
 
 ## Suspending
 
@@ -59,6 +61,20 @@ On an instance without billing every workspace already has unlimited use, so lim
 On an instance that runs billing, you can give a workspace **Pro** or **Premium** without a subscription, until a date you choose or until you change it, with a note on why. While it lasts the workspace has that plan's limits, its AI allowance for each owner, admin and agent, and Collab. If the workspace also subscribes, it is on whichever plan is higher. You can end it early. When it ends, the workspace is on its own plan again, Free or its subscription's. The workspace list can be filtered to the workspaces that have one now.
 
 Without billing a complimentary plan is stored but changes nothing: every workspace already has every limit lifted and Collab, unless the instance sets `COLLAB=false`.
+
+## Website policies
+
+In **Website policies**, a super admin can enter privacy, terms, refund and cancellation,
+and contact information. Pick a document and a language, write or edit the text, and
+publish it when ready. Draft changes take effect only when you publish them.
+
+With an instance AI provider configured, **Generate translation** produces a preview
+for another language. Review the result before saving or publishing it. A public link
+uses the requested language when it has been published and otherwise falls back to
+English or another published version.
+
+Share published links from this page with customers or add them in the Stripe Dashboard.
+Your API origin must be publicly reachable for Stripe to read the document.
 
 ## Updates
 

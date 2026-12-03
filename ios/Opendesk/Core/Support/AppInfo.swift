@@ -1,6 +1,14 @@
 import UIKit
 
 enum AppInfo {
+    static func setting(_ name: String) -> String? {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: name) as? String else { return nil }
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty || value.hasPrefix("$(") ? nil : value
+    }
+
+    static var displayName: String { setting("CFBundleDisplayName") ?? "opendesk" }
+
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
     }

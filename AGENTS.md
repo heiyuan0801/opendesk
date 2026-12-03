@@ -33,7 +33,8 @@ in Terraform). Self-hosted = stock Postgres. Never use a provider-only feature.
 Events: the transactional outbox (`events` table) → relay → NATS `od.events.<wid>` →
 Elixir gateway → browsers; and → webhooks. NATS runs **embedded** in the Go binary for
 self-hosters (listening on `NATS_LISTEN` so the gateway can connect) and as a cluster in
-the cloud (`NATS_URL`). Background jobs: River on Postgres. No Redis, no Kafka.
+the cloud (`NATS_URL`). Background jobs run on River and Postgres. Redis optionally
+caches public help center homepages, eligible report aggregates and incoming translations.
 
 Self-hosted = `opendesk` + `realtime` + `postgres` behind Caddy on one domain: `/socket`
 → realtime, everything else → opendesk, which also serves the web app (`SERVE_WEB=true`).
@@ -43,7 +44,7 @@ Self-hosted = `opendesk` + `realtime` + `postgres` behind Caddy on one domain: `
 - Areas own packages: `internal/core` (auth, accounts, workspaces, members, API keys,
   webhooks, audit, notifications, events API, realtime tokens), `internal/email`
   (mailboxes, inbound, outbound), `internal/helpdesk` (tickets, contacts, KB, the
-  team's internal wiki (`contracts/wiki.md`), widget, SLA, automations, reports), `internal/billing` (Stripe, plans; Cloud only),
+  team's internal wiki (`contracts/wiki.md`), widget, SLA, automations, reports), `internal/billing` (Stripe subscriptions and domestic prepayments),
   `internal/ai` (AI features, providers, embeddings) and `internal/integrations`
   (connected products over MCP, ticket links; `contracts/integrations.md`), `internal/supportchannels`
   (Slack, Discord and Telegram threads where agents work tickets; `contracts/support-channels.md`), `internal/phone`
@@ -89,12 +90,13 @@ Self-hosted = `opendesk` + `realtime` + `postgres` behind Caddy on one domain: `
 
 ## Cloud and self-hosted
 
-The cloud is the self-host plus configuration. Billing is on only when `STRIPE_SECRET_KEY`
-is set; without it every workspace is `self_hosted` with no limits. AI is on when a provider
+The cloud is the self-host plus configuration. Billing is active with Stripe or at least one
+configured domestic payment method and CNY offer. A deployment without payment providers gives
+every workspace the unrestricted `self_hosted` plan. AI is on when a provider
 key is set (`ANTHROPIC_API_KEY`, or any OpenAI-compatible endpoint, including local models).
 Never gate a feature on plan: plans differ only in limits (`contracts/billing.md`). The one
 exception is Collab, which the paid plans (Pro, Premium) have and free does not (`plan.Entitlements.Collab`, `d.Plan.RequireCollab`);
-a self-hosted instance has it for every workspace unless `COLLAB=false`.
+an instance with billing disabled has it for every workspace unless `COLLAB=false`.
 Customer replies go out through each mailbox's own Google, Microsoft or SMTP connection; the
 platform mailer (SES on the cloud) sends only platform mail. Sending replies through it is an
 instance option (`MAILBOX_SYSTEM_SEND`), off on the cloud.

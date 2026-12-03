@@ -164,10 +164,10 @@ func runErr(err error) error {
 
 // startRun creates a run with a pending result per test and enqueues its job.
 func (s *Service) startRun(ctx context.Context, p *auth.Principal, in AgentTestRunInput) (AgentTestRun, error) {
-	if !s.Enabled() {
-		return AgentTestRun{}, errDisabled
-	}
 	wid := p.WorkspaceID
+	if err := s.requireLLM(ctx, wid); err != nil {
+		return AgentTestRun{}, err
+	}
 	st, err := hd.LoadSettings(ctx, s.d.DB.Pool, wid)
 	if err != nil {
 		return AgentTestRun{}, err
@@ -393,8 +393,11 @@ func (s *Service) RunAgentTests(ctx context.Context, wid, runID uuid.UUID) error
 	if err != nil || !claimed {
 		return err
 	}
-	if !s.Enabled() {
-		return s.finishRun(ctx, wid, runID, "AI is not enabled on this instance.")
+	if configured, err := s.llmConfigured(ctx, wid); err != nil || !configured {
+		if err != nil {
+			return err
+		}
+		return s.finishRun(ctx, wid, runID, "Configure an AI provider for the workspace first.")
 	}
 	rows, err := s.d.DB.Pool.Query(ctx, `SELECT t.id, t.messages, t.expectations, t.visitor FROM ai_agent_test_results x
 		JOIN ai_agent_tests t ON t.workspace_id = x.workspace_id AND t.id = x.test_id

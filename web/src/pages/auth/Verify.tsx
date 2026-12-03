@@ -10,6 +10,7 @@ import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import { bootSession, useSession } from "@/lib/session";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { cn } from "@/lib/cn";
 import { tone, type Tone } from "@/lib/tones";
 
@@ -89,7 +90,7 @@ export default function Verify() {
         <Glyph solid><Check className="size-[18px]" strokeWidth={2.5} /></Glyph>
         <AuthHeading title={a("emailVerified")} subtitle={a("thanksYourAddressIsConfirmed")} />
         <Button variant="primary" size="lg" className="w-full" asChild>
-          <Link to="/">{a("continue")}</Link>
+          <Link to={WORKSPACE_HOME}>{a("continue")}</Link>
         </Button>
       </div>
     );

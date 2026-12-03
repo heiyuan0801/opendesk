@@ -40,6 +40,11 @@ export function modelName(id: string, models: AIModel[] | undefined): string {
   return models?.find((m) => m.id === id)?.name || id;
 }
 
+export function modelsFromIds(ids: string[], known: AIModel[] = []): AIModel[] {
+  const byId = new Map(known.map((model) => [model.id, model]));
+  return ids.map((id) => byId.get(id) ?? { id, name: id, vendor: "", context_length: null, usd_per_mtok: null, typical_reply_usd: null });
+}
+
 /** "$3 / $15 per 1M" (input / output tokens), or null when the price is unknown (or on the workspace's own key). */
 export function useModelPrice() {
   const { t } = useTranslation("agent");
@@ -68,8 +73,8 @@ export function ModelPicker({
   value: string;
   onChange: (id: string) => void;
   models: AIModel[] | undefined;
-  /** The model "Default" resolves to right now. */
-  defaultId: string;
+  /** The model "Default" resolves to. Omit to require an explicit choice. */
+  defaultId?: string;
   /** The default row's label, e.g. "Default" or "Same as the main model". */
   defaultLabel?: string;
   disabled?: boolean;
@@ -82,10 +87,11 @@ export function ModelPicker({
   const price = useModelPrice();
   const typical = useTypicalReply();
   const list = models ?? [];
+  const hasDefault = defaultId !== undefined;
   const current = value ? list.find((m) => m.id === value) : undefined;
   const fallback = list.find((m) => m.id === defaultId);
   const shown = current ?? (value ? undefined : fallback);
-  const label = defaultLabel ?? t("model.default");
+  const label = defaultLabel ?? t(hasDefault ? "model.default" : "model.choose");
   const pick = (v: string) => {
     onChange(v);
     setOpen(false);
@@ -109,7 +115,7 @@ export function ModelPicker({
             {!value ? (
               <>
                 <span className="font-medium text-fg">{label}</span>
-                <span className="text-fg-3"> · {modelName(defaultId, list)}</span>
+                {defaultId && <span className="text-fg-3"> · {modelName(defaultId, list)}</span>}
               </>
             ) : (
               <span className="font-medium text-fg">{current?.name || value}</span>
@@ -131,7 +137,7 @@ export function ModelPicker({
           className={cn(floatingPanel, "w-[min(420px,calc(100vw-24px))] overflow-hidden p-0")}
           onClick={(e) => e.stopPropagation()}
         >
-          <Command loop value={value || "__default"} label={ariaLabel ?? t("model.choose")} className="flex flex-col">
+          <Command loop value={value ? `model:${value}` : hasDefault ? "__default" : ""} label={ariaLabel ?? t("model.choose")} className="flex flex-col">
             {list.length > 12 && (
               // A provider key can list hundreds of models: search by id, name or vendor.
               <div className={pickerSearch.row}>
@@ -140,22 +146,26 @@ export function ModelPicker({
             )}
             <Command.List className="max-h-[340px] overflow-y-auto p-1">
               <Command.Empty className="px-2 py-5 text-center text-xs text-fg-3">{t("model.none")}</Command.Empty>
-              <Row
-                value="__default"
-                selected={!value}
-                onSelect={() => pick("")}
-                icon={<VendorMark vendor={fallback ? vendorOf(fallback) : ""} />}
-                title={label}
-                meta={<span className="truncate">{modelName(defaultId, list)}</span>}
-                price={price(fallback)}
-                typical={typical(fallback)}
-              />
-              {list.length > 0 && <div className="mx-1 my-1 h-px bg-line-soft" />}
+              {hasDefault && (
+                <>
+                  <Row
+                    value="__default"
+                    selected={!value}
+                    onSelect={() => pick("")}
+                    icon={<VendorMark vendor={fallback ? vendorOf(fallback) : ""} />}
+                    title={label}
+                    meta={defaultId && <span className="truncate">{modelName(defaultId, list)}</span>}
+                    price={price(fallback)}
+                    typical={typical(fallback)}
+                  />
+                  {list.length > 0 && <div className="mx-1 my-1 h-px bg-line-soft" />}
+                </>
+              )}
               {list.map((m) => (
                 <Row
                   key={m.id}
-                  value={m.id}
-                  keywords={[m.name, vendorOf(m)]}
+                  value={`model:${m.id}`}
+                  keywords={[m.id, m.name, vendorOf(m)]}
                   selected={value === m.id}
                   onSelect={() => pick(m.id)}
                   icon={<VendorMark vendor={vendorOf(m)} />}
@@ -172,7 +182,7 @@ export function ModelPicker({
                 />
               ))}
               {value && !current && (
-                <Row value={value} selected onSelect={() => pick(value)} icon={<VendorMark vendor="" />} title={value} meta={<span>{t("model.unavailable")}</span>} price={null} />
+                <Row value={`model:${value}`} keywords={[value]} selected onSelect={() => pick(value)} icon={<VendorMark vendor="" />} title={value} meta={<span>{t("model.unavailable")}</span>} price={null} />
               )}
             </Command.List>
           </Command>

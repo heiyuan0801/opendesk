@@ -1,0 +1,5 @@
+---
+import { policyURL } from '../lib/site';
+const destination = policyURL('refund');
+return Astro.redirect(destination, 302);
+---

@@ -64,14 +64,21 @@ export function usePublicLocale(workspaceDefault: string | null | undefined, rea
 }
 
 /** A quiet footer control that rewrites `?lang=`. */
-export function LanguageSwitcher({ current, className }: { current: Locale; className?: string }) {
+export function LanguageSwitcher({
+  current, className, locales = SUPPORTED, rememberChoice = remember,
+}: {
+  current: Locale;
+  className?: string;
+  locales?: readonly Locale[];
+  rememberChoice?: (locale: Locale) => void;
+}) {
   const { t } = useTranslation("public");
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
   const choose = (l: Locale) => {
     setOpen(false);
-    remember(l);
+    rememberChoice(l);
     const url = new URL(window.location.href);
     url.searchParams.set("lang", l);
     router.history.replace(url.pathname + url.search + url.hash);
@@ -89,7 +96,7 @@ export function LanguageSwitcher({ current, className }: { current: Locale; clas
       <Popover.Portal>
         <Popover.Content side="top" align="end" sideOffset={6} className={cn(floatingPanel, "max-h-[320px] w-[188px] overflow-y-auto p-1")}>
           <ul role="listbox" aria-label={t("footer.language")}>
-            {SUPPORTED.map((l) => (
+            {locales.map((l) => (
               <li key={l}>
                 <button
                   type="button"

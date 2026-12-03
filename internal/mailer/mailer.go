@@ -65,6 +65,8 @@ type Options struct {
 	Region   string
 	// LogBodies: the log driver prints bodies, links included.
 	LogBodies bool
+	// DialContext optionally guards and pins the SMTP destination before connecting.
+	DialContext func(context.Context, string, string) (net.Conn, error)
 }
 
 func New(ctx context.Context, o Options, log *slog.Logger) (Mailer, error) {
@@ -158,33 +160,68 @@ func (s *sesMailer) Send(ctx context.Context, m Mail) error {
 
 type smtpMailer struct{ o Options }
 
+// These errors identify the failed SMTP phase without including provider text.
+var (
+	ErrSMTPConnect  = errors.New("could not establish the SMTP connection")
+	ErrSMTPAuth     = errors.New("could not authenticate to the SMTP server")
+	ErrSMTPDelivery = errors.New("the SMTP server did not accept the message")
+)
+
 func (s *smtpMailer) Send(ctx context.Context, m Mail) error {
 	from, _ := mail.ParseAddress(s.o.From)
 	msg := Build(s.o.From, m)
 	addr := net.JoinHostPort(s.o.Host, strconv.Itoa(s.o.Port))
+	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
+	defer cancel()
+	dial := s.o.DialContext
+	if dial == nil {
+		dial = (&net.Dialer{Timeout: 10 * time.Second}).DialContext
+	}
+	conn, err := dial(ctx, "tcp", addr)
+	if err != nil {
+		return ErrSMTPConnect
+	}
+	defer conn.Close()
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+
 	var c *smtp.Client
-	var err error
+	tlsConfig := &tls.Config{ServerName: s.o.Host, MinVersion: tls.VersionTLS12}
 	switch s.o.TLS {
 	case "tls":
-		c, err = smtp.DialTLS(addr, &tls.Config{ServerName: s.o.Host, MinVersion: tls.VersionTLS12})
+		secure := tls.Client(conn, tlsConfig)
+		if err := secure.HandshakeContext(ctx); err != nil {
+			return ErrSMTPConnect
+		}
+		c = smtp.NewClient(secure)
 	case "none":
-		c, err = smtp.Dial(addr)
+		c = smtp.NewClient(conn)
 	default:
-		c, err = smtp.DialStartTLS(addr, &tls.Config{ServerName: s.o.Host, MinVersion: tls.VersionTLS12})
-	}
-	if err != nil {
-		return fmt.Errorf("smtp dial: %w", err)
+		c, err = smtp.NewClientStartTLS(conn, tlsConfig)
+		if err != nil {
+			return ErrSMTPConnect
+		}
 	}
 	defer c.Close()
 	if s.o.Username != "" {
-		if err := c.Auth(sasl.NewPlainClient("", s.o.Username, s.o.Password)); err != nil {
-			return fmt.Errorf("smtp auth: %w", err)
+		var auth sasl.Client
+		switch {
+		case c.SupportsAuth(sasl.Plain):
+			auth = sasl.NewPlainClient("", s.o.Username, s.o.Password)
+		case c.SupportsAuth(sasl.Login):
+			auth = sasl.NewLoginClient(s.o.Username, s.o.Password)
+		default:
+			return ErrSMTPAuth
+		}
+		if err := c.Auth(auth); err != nil {
+			return ErrSMTPAuth
 		}
 	}
 	if err := c.SendMail(from.Address, []string{m.To}, strings.NewReader(msg)); err != nil {
-		return fmt.Errorf("smtp send: %w", err)
+		return ErrSMTPDelivery
 	}
-	return c.Quit()
+	_ = c.Quit()
+	return nil
 }
 
 // Build renders a multipart/alternative RFC 5322 message.

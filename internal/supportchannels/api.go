@@ -826,15 +826,27 @@ func (s *Service) webhook(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(500)
 		return
 	}
-	if e = a.Verify(r.Header, body, cr); e != nil {
-		s.recordWebhookRejection(r.Context(), c.ID)
-		w.WriteHeader(http.StatusUnauthorized)
+	var result channel.WebhookResult
+	switch adapter := a.(type) {
+	case channel.AuthenticatedDecoder:
+		result, e = adapter.DecodeWebhook(r.Header, body, cr)
+	case channel.WebhookAdapter:
+		if adapter.Verify(r.Header, body, cr) != nil {
+			e = channel.ErrWebhookUnauthorized
+		} else {
+			result, e = adapter.Parse(r.Header, body)
+		}
+	default:
+		http.NotFound(w, r)
 		return
 	}
-	result, e := a.Parse(r.Header, body)
 	if e != nil {
 		s.recordWebhookRejection(r.Context(), c.ID)
-		w.WriteHeader(http.StatusBadRequest)
+		if errors.Is(e, channel.ErrWebhookUnauthorized) {
+			w.WriteHeader(http.StatusUnauthorized)
+		} else {
+			w.WriteHeader(http.StatusBadRequest)
+		}
 		return
 	}
 	e = s.persistWebhook(r.Context(), c, result)

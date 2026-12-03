@@ -3,13 +3,14 @@
 // message isn't known to be in it already, and label answers the widget bot wrote.
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Message, Ticket } from "@/lib/api/types";
+import { inWorkspace, scopeWorkspace } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { useAI } from "@/lib/ai";
 import { q, qk } from "@/lib/queries";
-import { useRole, atLeast } from "@/lib/session";
+import { useRole, useSession, atLeast } from "@/lib/session";
 import { cn } from "@/lib/cn";
 import { AI_TONE, tone } from "@/lib/tones";
 import { Spinner } from "@/components/ui/spinner";
@@ -17,7 +18,40 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { AiIcon, AiTooltip } from "../bits";
 import { balanceSpent, reportAiError } from "./errors";
 import { uiLanguage } from "@/i18n";
-import { isAiMessage, isForeign, isLanguage, languageName, messageLanguage, streamTextToHtml } from "./text";
+import { detectedMessageLanguage, isAiMessage, isForeign, isLanguage, languageName, messageLanguage, streamTextToHtml } from "./text";
+
+// Keep a scroll through a long thread from issuing a burst of background requests.
+const queuedTranslations: (() => void)[] = [];
+let activeTranslations = 0;
+
+async function translateInBackground<T>(signal: AbortSignal, run: () => Promise<T>): Promise<T> {
+  signal.throwIfAborted();
+  if (activeTranslations >= 2) {
+    await new Promise<void>((resolve, reject) => {
+      const start = () => {
+        signal.removeEventListener("abort", cancel);
+        activeTranslations++;
+        resolve();
+      };
+      const cancel = () => {
+        const index = queuedTranslations.indexOf(start);
+        if (index !== -1) queuedTranslations.splice(index, 1);
+        reject(signal.reason);
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      queuedTranslations.push(start);
+    });
+  } else {
+    activeTranslations++;
+  }
+  try {
+    signal.throwIfAborted();
+    return await run();
+  } finally {
+    activeTranslations--;
+    queuedTranslations.shift()?.();
+  }
+}
 
 export type MessageTranslation = {
   /** Whether a translation is offered. */
@@ -30,55 +64,100 @@ export type MessageTranslation = {
   pending: boolean;
   html: string | null;
   toggle: () => void;
+  article: RefObject<HTMLElement | null>;
 };
 
 export function useMessageTranslation(m: Message): MessageTranslation {
   const { t } = useTranslation("aiTicket");
   const ai = useAI();
   const role = useRole();
+  const account = useSession((s) => s.user?.id);
+  const workspace = scopeWorkspace();
   const qc = useQueryClient();
   // The message list doesn't carry the ticket; read the cached one (subscribing, never fetching).
   const { data: byId } = useQuery({ ...q.ticket(m.ticket_id), enabled: false });
   const ticket = byId ?? qc.getQueriesData<Ticket>({ queryKey: qk.of("tickets", "detail") }).find(([, d]) => d?.id === m.ticket_id)?.[1];
-  const [requested, setRequested] = useState(false);
-  const [showing, setShowing] = useState(false);
+  const article = useRef<HTMLElement>(null);
+  const explicit = useRef(false);
+  const [seen, setSeen] = useState(false);
+  const [choice, setChoice] = useState<"original" | "translated" | null>(null);
+  const detected = detectedMessageLanguage(m);
   const lang = messageLanguage(m, ticket);
   const ours = uiLanguage();
+  const body = m.body_html || m.body_text;
+  const eligible = ai.translationEnabled && atLeast(role, "agent") && m.kind === "reply" && !m.thread_id && !m.deleted_at && !m.sent_as_reply_id && !!body?.trim();
+  const customerInbound = m.direction === "inbound" && m.author?.type === "contact" && !m.auth_failed;
+  const cacheableIncoming = ai.config?.translation?.incoming_cache === true &&
+    eligible && customerInbound && !m.purged_at && !!m.ticket_id && !!m.id;
+  // The language can change within a thread. Only skip a known same-language
+  // incoming message on the strength of that message's own detection.
+  const automatic = eligible && ai.features?.auto_translate_incoming === true && customerInbound &&
+    !!m.body_text?.trim() && (!isLanguage(detected) || isForeign(detected, ours));
   // Either side's reply: the team reads what the AI agent or a colleague wrote in the
-  // customer's language too. A note is left out, and so is a side conversation, stored as notes.
-  // Without a detected language (no triage), offer it anyway: the reader knows best.
-  const eligible = ai.enabled && atLeast(role, "agent") && m.kind === "reply" && (!isLanguage(lang) || isForeign(lang, ours));
+  // customer's language too. Without a detected language, offer it anyway.
+  const manualOffered = eligible && (!isLanguage(lang) || isForeign(lang, ours));
 
+  useEffect(() => {
+    const node = article.current;
+    if (!automatic || seen || !node || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      io.disconnect();
+      setSeen(true);
+    });
+    io.observe(node);
+    return () => io.disconnect();
+  }, [automatic, seen]);
+
+  const queryKey = qk.of("ai", "translate", m.id, ours, account, ai.config?.translation?.provider, m.body_html ? "html" : "text", body);
   const res = useQuery({
-    queryKey: qk.of("ai", "translate", m.id, ours),
-    queryFn: async () => {
-      try {
-        const r = await api.ai.translate({ html: m.body_html || undefined, text: m.body_html ? undefined : m.body_text, target: ours });
-        balanceSpent(qc);
-        return r.html ?? streamTextToHtml(r.text ?? "");
-      } catch (e) {
-        reportAiError(e, t("message.failed"));
-        setShowing(false);
-        setRequested(false);
-        throw e;
-      }
+    queryKey,
+    queryFn: ({ signal }) => {
+      const manual = explicit.current;
+      const run = async () => {
+        const r = await api.ai.translate(
+          {
+            html: m.body_html || undefined, text: m.body_html ? undefined : m.body_text, target: ours,
+            ...(cacheableIncoming ? { ticket_id: m.ticket_id, message_id: m.id } : {}),
+          },
+          { workspace: workspace ?? false, as: account, signal, silentPlanLimit: !manual },
+        );
+        inWorkspace(workspace, () => balanceSpent(qc));
+        const from = isLanguage(r.source_language) ? r.source_language : null;
+        const html = from && !isForeign(from, ours) ? null : (r.html ?? streamTextToHtml(r.text ?? ""));
+        return { from, html };
+      };
+      return manual ? run() : translateInBackground(signal, run);
     },
-    enabled: eligible && requested,
+    enabled: automatic && seen && qc.getQueryState(queryKey)?.status !== "error",
     staleTime: Infinity,
     gcTime: 30 * 60_000,
     retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
+  const html = res.data?.html ?? null;
+  const offered = (manualOffered || automatic) && res.data?.html !== null;
+  const showing = offered && !!html && (choice === "translated" || (choice === null && automatic && seen));
+  const source = res.data?.from ?? detected ?? (automatic ? null : lang);
   return {
-    offered: eligible,
-    from: eligible && isLanguage(lang) ? lang : null,
+    offered,
+    from: offered && isLanguage(source) ? source : null,
     to: ours,
-    showing: showing && !!res.data,
-    pending: requested && res.isFetching,
-    html: res.data ?? null,
+    showing,
+    pending: offered && res.isFetching,
+    html,
+    article,
     toggle: () => {
-      if (!requested) setRequested(true);
-      setShowing((v) => !v || !res.data);
+      if (!offered || res.isFetching || explicit.current) return;
+      setChoice(showing ? "original" : "translated");
+      if (html) return;
+      explicit.current = true;
+      void res.refetch({ throwOnError: true })
+        .catch((e: unknown) => reportAiError(e, t("message.failed")))
+        .finally(() => { explicit.current = false; });
     },
   };
 }

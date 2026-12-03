@@ -1,0 +1,70 @@
+{
+  "refresh": "刷新",
+  "allProviders": "全部支付方式",
+  "allStatuses": "全部状态",
+  "emptyTitle": "暂无订单",
+  "emptyDescription": "工作区的支付订单会显示在这里。",
+  "emptyFiltered": "没有符合筛选条件的订单。",
+  "copyOrderID": "复制订单号",
+  "col": {
+    "order": "订单号",
+    "workspace": "工作区",
+    "provider": "支付方式",
+    "status": "状态",
+    "amount": "金额",
+    "refunded": "已退款",
+    "created": "创建时间",
+    "actions": "操作"
+  },
+  "provider": {
+    "stripe": "Stripe",
+    "wechat_pay": "微信支付",
+    "alipay": "支付宝"
+  },
+  "kind": {
+    "subscription": "订阅",
+    "top_up": "AI 余额充值",
+    "auto_recharge": "自动充值",
+    "prepaid": "预付订阅"
+  },
+  "status": {
+    "pending": "待支付",
+    "paid": "已支付",
+    "failed": "失败",
+    "expired": "已过期",
+    "partially_refunded": "部分退款",
+    "refunded": "已退款",
+    "refund_pending": "退款处理中"
+  },
+  "refund": {
+    "open": "退款",
+    "title": "确认 Stripe 退款",
+    "description": "Stripe 会将退款退回原付款方式。",
+    "mode": "退款类型",
+    "input": "退款金额（{{currency}}）",
+    "available": "可退金额",
+    "full": "退回全部剩余金额",
+    "partial": "部分退款",
+    "max": "最多可退 {{amount}}",
+    "invalid": "请输入大于零且不超过 {{amount}} 的金额。",
+    "confirm": "确认退款 {{amount}}",
+    "completed": "退款已完成",
+    "pending": "退款已提交至 Stripe",
+    "errors": {
+      "refund_unavailable": "这笔订单无法在此处退款。",
+      "refund_in_progress": "这笔订单已有一笔退款正在处理。",
+      "refund_amount_invalid": "退款金额超过当前可退金额。请刷新订单查看可退金额。",
+      "refund_request_conflict": "此退款请求已用于其他订单或金额。",
+      "stripe_refund_failed": "Stripe 拒绝了退款。请先在 Stripe 中检查付款记录。",
+      "stripe_refund_unconfirmed": "Stripe 尚未确认退款。请重试此请求，或前往 Stripe 查看处理状态。",
+      "order_missing": "这笔订单不存在。"
+    }
+  },
+  "import": {
+    "viewOrders": "查看订单",
+    "title": "同步 Stripe 历史订单",
+    "description": "从 Stripe 读取 {{workspace}} 的已付款账单和支付记录，并同步到订单列表。",
+    "start": "同步订单",
+    "completed": "Stripe 同步完成，已添加或更新 {{total}} 笔订单。"
+  }
+}

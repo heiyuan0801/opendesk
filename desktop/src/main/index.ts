@@ -3,7 +3,7 @@
 
 import { app, BrowserWindow, ipcMain, session } from "electron";
 import { join, resolve } from "node:path";
-import { APP_ID, devArg, devInstanceUrl, isDev, PROTOCOL, sandboxDir } from "./env";
+import { APP_ID, canSwitchServer, defaultServer, devArg, devInstanceUrl, isDev, localPreview, productName, PROTOCOL, publicLinks, sandboxDir } from "./env";
 import { buildMenu } from "./menu";
 import { cancelOAuth, finishOAuth, startOAuth } from "./oauth";
 import { appPath, externalUrl, normalizeAddress, resolveInstance } from "./origins";
@@ -14,9 +14,10 @@ import { setupDevCapture } from "./devcapture";
 import { checkInBackground, checkNow, restartToUpdate, setUpdateChannel, startUpdater, updateChannel, type UpdateState, updateState } from "./updater";
 import { applyTheme, createInstanceWindow, type InstanceWindow, openOutside, reveal } from "./window";
 
-app.setName("opendesk");
+app.setName(productName);
 if (process.platform === "win32") app.setAppUserModelId(APP_ID);
-if (isDev) app.setPath("userData", sandboxDir ?? join(app.getPath("appData"), "opendesk-dev"));
+const profile = localPreview ? "OpenDesk Local" : isDev ? "opendesk-dev" : "opendesk";
+app.setPath("userData", sandboxDir ?? join(app.getPath("appData"), profile));
 if (sandboxDir) app.dock?.hide();
 
 // One running copy: a second launch (or an opendesk:// link on Windows and
@@ -26,8 +27,8 @@ if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
 
-if (sandboxDir) {
-  // A recording never takes opendesk:// links from the copy people use.
+if (sandboxDir || localPreview) {
+  // The local preview and recordings leave the usual protocol handler alone.
 } else if (isDev && process.platform !== "darwin") {
   app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [resolve(process.argv[1] ?? ".")]);
 } else {
@@ -98,7 +99,7 @@ const str = (v: unknown, max: number) => (typeof v === "string" && v.length > 0 
 
 function registerIpc() {
   ipcMain.on("od:info", (e) => {
-    e.returnValue = { version: app.getVersion(), platform: process.platform };
+    e.returnValue = { version: app.getVersion(), platform: process.platform, canSwitchServer };
   });
 
   ipcMain.on("od:notify", (e, n: unknown) => {
@@ -165,7 +166,7 @@ function registerIpc() {
     applyTheme(pref, c.win);
   });
 
-  registerPickerIpc();
+  if (canSwitchServer) registerPickerIpc();
 }
 
 // ─── Session hardening ───────────────────────────────────────────────────────
@@ -198,8 +199,14 @@ app.on("web-contents-created", (_e, wc) => {
 // ─── Instance window ─────────────────────────────────────────────────────────
 
 function rebuildMenu() {
+  const configured = defaultServer ? normalizeAddress(defaultServer) : undefined;
+  const ownServer = !current || (configured && "origin" in configured && current.instance.appOrigin === configured.origin);
+  const docsUrl = externalUrl(current?.instance.docsUrl) ?? (ownServer ? externalUrl(canSwitchServer ? "http://localhost:4322" : publicLinks.docs) : null);
+  const websiteUrl = externalUrl(current?.instance.websiteUrl) ?? (ownServer ? externalUrl(canSwitchServer ? "http://localhost:4321" : publicLinks.website) : null);
   buildMenu({
-    switchServer,
+    switchServer: canSwitchServer ? switchServer : undefined,
+    docsUrl,
+    websiteUrl,
     checkForUpdates: () => void checkNow(current?.win ?? null),
     restartToUpdate,
     updateState,
@@ -208,8 +215,8 @@ function rebuildMenu() {
     reload: () => {
       const c = current;
       if (!c || c.win.isDestroyed()) return void BrowserWindow.getFocusedWindow()?.webContents.reload();
-      if (c.win.webContents.getURL().startsWith(c.instance.appOrigin)) c.win.webContents.reload();
-      else void c.win.loadURL(`${c.instance.appOrigin}/`);
+      if (c.win.webContents.getURL().startsWith(`${c.instance.appOrigin}/`)) c.win.webContents.reload();
+      else c.reconnect();
     },
   });
 }
@@ -222,7 +229,7 @@ function onUpdateState(state: UpdateState, statusChanged: boolean) {
   if (statusChanged || state.status !== "downloading") rebuildMenu();
 }
 
-function open(instance: Instance) {
+function open(instance: Instance, entryPath?: string) {
   if (current && !current.win.isDestroyed()) {
     if (current.instance.appOrigin === instance.appOrigin) {
       reveal(current.win);
@@ -236,11 +243,13 @@ function open(instance: Instance) {
     old.win.destroy();
   }
   const opened: InstanceWindow = createInstanceWindow(instance, {
+    entryPath,
     onClosed: () => {
       if (current === opened) current = null;
     },
   });
   current = opened;
+  rebuildMenu();
   if (isDev) {
     // The CGWindowID on macOS, for `screencapture -l<id>` while developing.
     opened.win.once("ready-to-show", () => console.log(`window id: ${opened.win.getMediaSourceId()}`));
@@ -249,6 +258,7 @@ function open(instance: Instance) {
 }
 
 function switchServer() {
+  if (!canSwitchServer) return;
   showPicker({
     current: current?.instance,
     onChosen: (i) => {
@@ -259,20 +269,26 @@ function switchServer() {
 }
 
 async function start() {
-  const dev = devInstanceUrl();
-  if (dev) {
-    const n = normalizeAddress(dev);
-    if ("error" in n) {
-      console.error(`OPENDESK_DESKTOP_URL: ${n.error}`);
-    } else {
-      // A Vite dev server answers any path with the app, so a missing config.json is fine here.
-      const r = await resolveInstance(n.origin, { lenient: true });
-      if ("instance" in r) return open(r.instance);
-      console.error(`OPENDESK_DESKTOP_URL: ${r.error}`);
+  if (!canSwitchServer) {
+    if (!defaultServer || !publicLinks.api) throw new Error("The app and API origins must be bundled with the installer.");
+    return open({ appOrigin: defaultServer, apiOrigin: publicLinks.api }, publicLinks.entryPath);
+  }
+  if (devArg("picker") !== "1") {
+    const override = devInstanceUrl();
+    const saved = store.instance();
+    if (saved && !override) return open(saved);
+    const address = override || defaultServer;
+    if (address) {
+      const n = normalizeAddress(address);
+      if ("origin" in n) {
+        const r = await resolveInstance(n.origin, { lenient: !!override });
+        if ("instance" in r) return open(r.instance);
+        console.error(`Default server: ${r.error}`);
+      } else {
+        console.error(`Default server: ${n.error}`);
+      }
     }
   }
-  const saved = store.instance();
-  if (saved && devArg("picker") !== "1") return open(saved);
   showPicker({
     onChosen: (i) => {
       store.setInstance(i);
@@ -302,9 +318,7 @@ app.whenReady().then(async () => {
 app.on("activate", () => {
   if (current && !current.win.isDestroyed()) return reveal(current.win);
   if (pickerWindow()) return reveal(pickerWindow());
-  const saved = store.instance();
-  if (saved) open(saved);
-  else void start();
+  void start();
 });
 
 app.on("before-quit", () => {

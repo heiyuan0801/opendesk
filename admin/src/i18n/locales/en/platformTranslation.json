@@ -1,0 +1,20 @@
+{
+  "title": "Translation settings",
+  "defaultSection": "Platform default",
+  "defaultProvider": "Default translation channel",
+  "defaultHint": "Workspaces that follow the platform default use this channel.",
+  "workspaceAI": "Workspace AI provider",
+  "bilibili": "Bilibili Index-Translate",
+  "enabled": "Enable Index-Translate",
+  "enabledHint": "Workspaces can select this channel when enabled. Text to translate is sent to the configured endpoint.",
+  "baseURL": "Base URL",
+  "model": "Model",
+  "apiKey": "API key",
+  "keyHint": "The public endpoint works with this field blank. Enter a key if your self-hosted endpoint requires one.",
+  "keySaved": "A key is saved. Leave this field blank to keep it.",
+  "clearKey": "Remove saved key",
+  "clearPending": "Saving removes the key.",
+  "test": "Test connection",
+  "testResult": "Sample translation  {{translation}}",
+  "saved": "Translation settings saved."
+}

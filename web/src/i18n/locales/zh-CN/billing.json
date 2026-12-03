@@ -1,10 +1,50 @@
 {
+  "referrals": {
+    "title": "邀请返利",
+    "description": "分享活动链接，新工作区完成首笔符合条件的付费后可获得返利。",
+    "copied": "已复制链接",
+    "stats": "返利 {{rate}}% · {{invited}} 个工作区加入 · {{converted}} 个已付费",
+    "copy": "复制链接",
+    "create": "创建链接",
+    "earnings": "已获得 {{earned}} · 已冲回 {{reversed}}"
+  },
   "page": {
     "title": "套餐和账单",
     "description": "你的套餐、席位和 AI 余额。套餐之间的区别在于限额，Pro 和 Premium 包含 Collab。",
     "descriptionSelfHosted": "这个自托管实例的限额和 AI。"
   },
+  "domestic": {
+    "title": "人民币支付",
+    "stripeActive": "银行卡订阅结束后可使用人民币预付。",
+    "description": "以人民币为当前工作区预付套餐。",
+    "term": "{{plan}} 已预付至 {{date}}",
+    "wechat_pay": "微信支付",
+    "alipay": "支付宝",
+    "scan": "使用微信扫码支付",
+    "openAlipay": "打开支付宝",
+    "check": "查询支付结果",
+    "pending": "待支付",
+    "paid": "已支付",
+    "expired": "支付已超时",
+    "providerUnavailable": "暂时无法处理支付。"
+  },
   "retry": "重试",
+  "catalog": {
+    "pageDescription": "查看套餐、席位、额度和 AI 余额。",
+    "upgrade": "升级到 {{plan}}",
+    "subscribe": "订阅 {{plan}}",
+    "switch": "切换到 {{plan}}",
+    "switchTitle": "切换到 {{plan}}？",
+    "unavailable": "此工作区暂时无法购买 {{plan}}。",
+    "mailboxes_other": "{{count}} 个邮箱",
+    "members_other": "{{count}} 名成员",
+    "ai": "每席位每月 {{amount}} AI 用量，工作区共享",
+    "collabStorage": "每席位 Collab 邮件存储量为 {{limit}}",
+    "importStorage": "每席位导入文件额度为 {{limit}}",
+    "limits": "当前套餐包含的额度。",
+    "overLimit": "已达到套餐限制，仍可使用现有数据。",
+    "limitAction": "查看适合你工作区的套餐。"
+  },
   "plans": {
     "free": "免费",
     "pro": "Pro",
@@ -74,6 +114,11 @@
     "confirmInCheckout": "你的银行需要确认这笔付款。正在打开 Stripe Checkout。",
     "premium": "你已用上 Premium",
     "premiumBody": "每月更多 AI 用量，Collab 邮件和导入的空间也更大。"
+  },
+  "trial": {
+    "start": "开始 {{count}} 天免费试用",
+    "terms": "Stripe 会收集付款方式。若未在试用结束前取消，订阅将按上方所示价格续费。",
+    "ends": "试用结束"
   },
   "upgrade": {
     "title": "升级到 Pro",
@@ -173,7 +218,7 @@
   },
   "selfHosted": {
     "title": "自托管：不限",
-    "body": "这个实例没有账单。每个工作区的邮箱、成员和 AI 都不限，使用实例自己的 AI 服务商密钥。",
+    "body": "当前实例尚未启用收款。工作区的邮箱、成员和 AI 用量不限，AI 使用实例配置的服务商。实例管理员启用并应用收款配置后，这里会显示可购买的套餐。",
     "mailboxes": "邮箱不限",
     "members": "成员不限",
     "ai": "用自己的密钥，AI 不限量",

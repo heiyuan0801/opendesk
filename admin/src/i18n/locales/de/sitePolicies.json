@@ -1,0 +1,36 @@
+{
+  "title": "Website-Richtlinien",
+  "editor": "Richtlinien bearbeiten",
+  "documentType": "Dokumenttyp",
+  "language": "Sprache des Dokuments",
+  "documentTitle": "Titel",
+  "body": "Text der Richtlinie",
+  "bodyHint": "Verwenden Sie reinen Text. Trennen Sie Absätze durch eine Leerzeile.",
+  "lengthError": "Der Titel darf höchstens {{titleMax}} Zeichen und der Text höchstens {{bodyMax}} Zeichen enthalten.",
+  "published": "Veröffentlicht",
+  "unpublished": "Unveröffentlicht",
+  "changesToPublish": "Änderungen warten auf Veröffentlichung.",
+  "openPublished": "Öffentliche Seite öffnen",
+  "saveDraft": "Entwurf speichern",
+  "publish": "Veröffentlichen",
+  "unpublish": "Veröffentlichung aufheben",
+  "unpublishDescription": "Diese Sprachversion von der öffentlichen Website entfernen?",
+  "translation": "Automatische Übersetzung",
+  "sourceLanguage": "Ausgangssprache",
+  "sourceMissing": "Speichern Sie Titel und Text in einer anderen Sprache, um diese als Quelle zu verwenden.",
+  "translationUnavailable": "Richten Sie einen OpenAI-kompatiblen Anbieter ein, um Übersetzungen zu erstellen.",
+  "generate": "Übersetzung erstellen",
+  "translationPreview": "Übersetzung prüfen",
+  "applyTranslation": "In den Editor übernehmen",
+  "kinds": {
+    "privacy": "Datenschutzrichtlinie",
+    "terms": "Nutzungsbedingungen",
+    "refund": "Erstattungs- und Kündigungsrichtlinie",
+    "contact": "Kontakt und Support"
+  },
+  "saved": {
+    "draft": "Entwurf gespeichert",
+    "publish": "Richtlinie veröffentlicht",
+    "unpublish": "Veröffentlichung aufgehoben"
+  }
+}

@@ -77,6 +77,21 @@ func TestNotificationSubjects(t *testing.T) {
 	}
 }
 
+func TestNotificationWorkspaceEntry(t *testing.T) {
+	s := Site{AppURL: "https://app.example/"}
+	wid := uuid.New()
+	want := "https://app.example/app/?ws=" + wid.String()
+	digest := Notifications(s, Batch{WorkspaceID: wid, Workspace: "Margin", Notes: []Note{
+		{Type: "team_joined"}, {Type: "ai_cap_reached"},
+	}})
+	if !strings.Contains(digest.Text, want) || !strings.Contains(digest.HTML, want) {
+		t.Errorf("digest does not link to workspace entry %q", want)
+	}
+	if _, _, got := WebPush(s, wid, Note{Type: "workspace_notice"}); got != want {
+		t.Errorf("fallback notification link = %q, want %q", got, want)
+	}
+}
+
 // A web push reads like the notification's email: its heading, the ticket on one short
 // line, and the same link into its workspace.
 func TestWebPushText(t *testing.T) {

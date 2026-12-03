@@ -1,0 +1,181 @@
+name: HeyKefu release
+
+on:
+  push:
+    tags: ["heykefu-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heykefu-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12.10.1"
+
+jobs:
+  server:
+    name: Linux server and deployment bundle
+    if: github.repository == 'heiyuan0801/opendesk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.ref }}
+      - id: source
+        name: Verify tagged source
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^heykefu-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Use a release tag such as heykefu-v1.2.3 or heykefu-v1.2.3-rc.1."
+            exit 1
+          fi
+          commit=$(git rev-parse --verify "refs/tags/$GITHUB_REF_NAME^{commit}")
+          test "$commit" = "$(git rev-parse HEAD)"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: |
+            site/pnpm-lock.yaml
+            docs/pnpm-lock.yaml
+      - name: Build marketing and documentation
+        run: |
+          pnpm --dir site install --frozen-lockfile
+          pnpm --dir docs install --frozen-lockfile
+          node deploy/heykefu/build-static.mjs
+      - name: Build and smoke-test the server containers
+        env:
+          COMMIT: ${{ steps.source.outputs.commit }}
+          OPENDESK_IMAGE: heykefu/opendesk
+          REALTIME_IMAGE: heykefu/realtime
+          OPENDESK_VERSION: ${{ github.ref_name }}
+          HEYKEFU_DOMAIN: localhost
+          HEYKEFU_URL: https://localhost:18443
+          HEYKEFU_GATEWAY_URL: wss://localhost:18443/socket
+          HTTP_PORT: "18080"
+          HTTPS_PORT: "18443"
+          REDIS_URL: redis://redis:6379/0
+          COMPOSE_BAKE: "true"
+        run: |
+          sh deploy/self-host/gen-env.sh "$RUNNER_TEMP/server.env" localhost
+          compose=(docker compose --env-file "$RUNNER_TEMP/server.env" -p heykefu-release-smoke
+            -f docker-compose.yml -f deploy/heykefu/compose.yml --profile translation-cache)
+          trap '"${compose[@]}" down --volumes --remove-orphans' EXIT
+          "${compose[@]}" build --build-arg COMMIT="$COMMIT" opendesk realtime
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 120
+          fetch() { curl -kfSs --retry 12 --retry-all-errors --retry-delay 2 --max-time 8 "$HEYKEFU_URL$1"; }
+          fetch /readyz > /dev/null
+          contains() {
+            fetch "$1" > "$RUNNER_TEMP/page.html"
+            grep -Fq "$2" "$RUNNER_TEMP/page.html"
+          }
+          contains / 'HeyKefu'
+          contains /en/ 'lang="en"'
+          contains /zh-cn/ 'lang="zh-CN"'
+          for path in /docs/ /v1/docs; do
+            fetch "$path" > "$RUNNER_TEMP/page.html"
+            test -s "$RUNNER_TEMP/page.html"
+          done
+          contains /app/ 'id="root"'
+          contains /admin/ 'id="root"'
+          fetch /config.json | jq -e --arg api "$HEYKEFU_URL" --arg ws "$HEYKEFU_GATEWAY_URL" \
+            '.apiUrl == $api and .gatewayUrl == $ws'
+          "${compose[@]}" exec -T redis redis-cli --raw ping | grep -Fx PONG
+      - name: Package tagged deployment and Linux images
+        run: bash deploy/heykefu/package-server.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/heykefu-artifacts"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: heykefu-server
+          path: ${{ runner.temp }}/heykefu-artifacts/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  mac:
+    name: macOS Apple silicon preview
+    if: github.repository == 'heiyuan0801/opendesk'
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: desktop/pnpm-lock.yaml
+      - name: Test and package the desktop preview
+        run: |
+          pnpm install --frozen-lockfile
+          npm pkg set "version=${GITHUB_REF_NAME#heykefu-v}"
+          pnpm typecheck
+          pnpm test
+          pnpm package:heykefu-mac
+          hdiutil verify release/HeyKefu-*-mac-arm64.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: heykefu-macos
+          path: desktop/release/HeyKefu-*-mac-arm64.dmg
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub release
+    needs: [server, mac]
+    if: ${{ !cancelled() && needs.server.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: heykefu-server
+          path: assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.mac.result == 'success'
+        with:
+          name: heykefu-macos
+          path: assets
+      - name: Verify tag and publish checksummed assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.server.outputs.commit }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          version=${tag#heykefu-v}
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$COMMIT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::A release already exists for this tag."
+            exit 1
+          fi
+          test -s "assets/$tag-deployment.tar.gz"
+          test -s "assets/$tag-linux-amd64-images.tar.gz"
+          (cd assets && sha256sum -- * > SHA256SUMS)
+          cat > "$RUNNER_TEMP/release.md" <<'NOTES'
+          The deployment archive includes the tagged source, the built marketing site and documentation, and the one-domain Compose configuration. The Linux AMD64 image archive includes both the Go API/workspace and the Phoenix realtime gateway. See `deploy/heykefu/README.md` in the deployment archive for startup instructions.
+
+          Verify the downloads with `sha256sum -c SHA256SUMS`.
+          NOTES
+          if compgen -G 'assets/HeyKefu-*-mac-arm64.dmg' > /dev/null; then
+            printf '\nThe macOS Apple silicon DMG is an ad-hoc signed preview. Apple notarization and automatic updates require a separate signed release.\n' >> "$RUNNER_TEMP/release.md"
+          fi
+          flags=()
+          if [[ $version == *-* ]]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$tag" assets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "HeyKefu $version" --notes-file "$RUNNER_TEMP/release.md" "${flags[@]}"

@@ -62,9 +62,9 @@ enum DemoMode {
     /// Margin's time zone, so clock times and "Today" read the same on any Mac.
     static let timeZone = "Europe/Berlin"
 
-    /// The app origin is Cloud's (links on `app.opendesk.sh` open in the app); the API host never resolves.
+    /// Demo URLs are reserved names and never resolve.
     static let instance = Instance(
-        appOrigin: Instance.cloudAppOrigin,
+        appOrigin: URL(string: "https://demo.opendesk.invalid")!,
         apiURL: URL(string: "https://api.demo.opendesk.invalid")!,
         gatewayURL: nil,
         selfHosted: false

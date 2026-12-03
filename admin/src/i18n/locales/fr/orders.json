@@ -1,0 +1,70 @@
+{
+  "refresh": "Actualiser",
+  "allProviders": "Tous les moyens de paiement",
+  "allStatuses": "Tous les statuts",
+  "emptyTitle": "Aucune commande",
+  "emptyDescription": "Les commandes apparaissent ici quand un espace de travail effectue un paiement.",
+  "emptyFiltered": "Aucune commande ne correspond à ces filtres.",
+  "copyOrderID": "Copier l’identifiant de la commande",
+  "col": {
+    "order": "Identifiant",
+    "workspace": "Espace de travail",
+    "provider": "Moyen de paiement",
+    "status": "Statut",
+    "amount": "Montant",
+    "refunded": "Remboursé",
+    "created": "Création",
+    "actions": "Actions"
+  },
+  "provider": {
+    "stripe": "Stripe",
+    "wechat_pay": "WeChat Pay",
+    "alipay": "Alipay"
+  },
+  "kind": {
+    "subscription": "Abonnement",
+    "top_up": "Recharge de crédits IA",
+    "auto_recharge": "Recharge automatique",
+    "prepaid": "Abonnement prépayé"
+  },
+  "status": {
+    "pending": "En attente de paiement",
+    "paid": "Payée",
+    "failed": "Échouée",
+    "expired": "Expirée",
+    "partially_refunded": "Partiellement remboursée",
+    "refunded": "Remboursée",
+    "refund_pending": "Remboursement en cours"
+  },
+  "refund": {
+    "open": "Rembourser",
+    "title": "Confirmer le remboursement Stripe",
+    "description": "Stripe rembourse le montant sur le moyen de paiement d’origine.",
+    "mode": "Type de remboursement",
+    "input": "Montant ({{currency}})",
+    "available": "Montant remboursable",
+    "full": "Rembourser le montant restant",
+    "partial": "Remboursement partiel",
+    "max": "Jusqu’à {{amount}}",
+    "invalid": "Saisissez un montant supérieur à zéro et inférieur ou égal à {{amount}}.",
+    "confirm": "Rembourser {{amount}}",
+    "completed": "Remboursement effectué",
+    "pending": "Remboursement transmis à Stripe",
+    "errors": {
+      "refund_unavailable": "Ce paiement ne peut pas être remboursé ici.",
+      "refund_in_progress": "Un remboursement est déjà en cours pour cette commande.",
+      "refund_amount_invalid": "Le montant dépasse le solde remboursable. Actualisez la commande pour afficher le montant actuel.",
+      "refund_request_conflict": "Cette demande de remboursement a déjà été utilisée pour un autre paiement ou montant.",
+      "stripe_refund_failed": "Stripe a refusé le remboursement. Vérifiez le paiement dans Stripe avant de réessayer.",
+      "stripe_refund_unconfirmed": "Stripe n’a pas confirmé le remboursement. Réessayez cette demande ou vérifiez son statut dans Stripe.",
+      "order_missing": "Cette commande de paiement n’existe pas."
+    }
+  },
+  "import": {
+    "viewOrders": "Voir les commandes",
+    "title": "Synchroniser l’historique Stripe",
+    "description": "Lire les factures réglées et les paiements de {{workspace}} dans Stripe, puis les ajouter à la liste des commandes.",
+    "start": "Synchroniser les commandes",
+    "completed": "Synchronisation Stripe terminée. Commandes ajoutées ou mises à jour : {{total}}."
+  }
+}

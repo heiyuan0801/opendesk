@@ -1,0 +1,3 @@
+ALTER TABLE billing_checkout_reservations DROP COLUMN stripe_price_id;
+DROP TABLE platform_stripe_price_roles;
+DROP TABLE platform_billing_settings;

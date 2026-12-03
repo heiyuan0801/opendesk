@@ -11,7 +11,6 @@ import ReportsScreen from '../components/features/screens/ReportsScreen.astro';
 import ApiScreen from '../components/features/screens/ApiScreen.astro';
 import Icon from '../components/Icon.astro';
 import type { IconName } from '../lib/icons';
-import { LINKS } from '../lib/site';
 
 const stops: [string, string][] = [
   ['inbox', 'Inbox'],
@@ -23,7 +22,6 @@ const stops: [string, string][] = [
   ['reports', 'Reports'],
   ['api', 'API'],
 ];
-const guide = (path: string) => `${LINKS.docs}${path}`;
 
 // What Collab does, beside its screen (contracts/collab.md).
 const collab: [IconName, string, string][] = [
@@ -45,7 +43,7 @@ const collab: [IconName, string, string][] = [
     </nav>
   </section>
 
-  <Showcase id="inbox" label="Shared inbox" title="One queue for every mailbox." body="Email from every address you answer becomes a ticket with an owner and a status." painting="plains" focus="50% 40%" w={1280} h={804} alt="The opendesk inbox: tickets from every mailbox in one list, new ones arriving." href={guide('/guides/inbox-and-tickets/')}>
+  <Showcase id="inbox" label="Shared inbox" title="One queue for every mailbox." body="Email from every address you answer becomes a ticket with an owner and a status." painting="plains" focus="50% 40%" w={1280} h={804} alt="The opendesk inbox: tickets from every mailbox in one list, new ones arriving." docsPath="guides/inbox-and-tickets/">
     <InboxScreen />
   </Showcase>
 
@@ -69,23 +67,23 @@ const collab: [IconName, string, string][] = [
     <p class="mt-6 px-1 text-[14px] text-muted">Included on <a href="/pricing/#collab" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Pro and Premium</a> on opendesk Cloud, and in every self-hosted workspace. Collab mail never becomes tickets and is never sent to AI providers.</p>
   </section>
 
-  <Showcase id="ai" label="Ollie" title="AI that writes like your team." body="Drafts, summaries and translations, from your own replies and articles." painting="pink-valley" focus="50% 50%" w={1280} h={804} alt="A ticket with Ollie's drafted reply, ready to send." href={guide('/guides/ai/')}>
+  <Showcase id="ai" label="Ollie" title="AI that writes like your team." body="Drafts, summaries and translations, from your own replies and articles." painting="pink-valley" focus="50% 50%" w={1280} h={804} alt="A ticket with Ollie's drafted reply, ready to send." docsPath="guides/ai/">
     <OllieScreen />
   </Showcase>
 
-  <Showcase id="knowledge-base" label="Knowledge base" title="Answers customers find themselves." body="Write an article once. It powers your help center and Ollie." painting="lake" focus="50% 55%" w={1280} h={804} alt="The knowledge base: articles in collections, one open in the editor." href={guide('/guides/knowledge-base/')}>
+  <Showcase id="knowledge-base" label="Knowledge base" title="Answers customers find themselves." body="Write an article once. It powers your help center and Ollie." painting="lake" focus="50% 55%" w={1280} h={804} alt="The knowledge base: articles in collections, one open in the editor." docsPath="guides/knowledge-base/">
     <KbScreen />
   </Showcase>
 
-  <Showcase id="automations" label="Automations and SLAs" title="Rules that run before anyone looks." body="Route, tag and prioritise on arrival, with targets that warn before they break." painting="golden-field" focus="50% 55%" w={1280} h={804} alt="An automation rule: when a ticket arrives that mentions a refund, tag it, assign billing and raise the priority." href={guide('/guides/automations/')}>
+  <Showcase id="automations" label="Automations and SLAs" title="Rules that run before anyone looks." body="Route, tag and prioritise on arrival, with targets that warn before they break." painting="golden-field" focus="50% 55%" w={1280} h={804} alt="An automation rule: when a ticket arrives that mentions a refund, tag it, assign billing and raise the priority." docsPath="guides/automations/">
     <AutomationsScreen />
   </Showcase>
 
-  <Showcase id="reports" label="Reports" title="The numbers support runs on." body="Volume, reply times, SLAs and satisfaction, by channel and by agent." painting="savanna" focus="50% 60%" w={1280} h={804} alt="The reports overview: tickets, first reply time, SLA and satisfaction over the last 30 days." href={guide('/guides/reports/')}>
+  <Showcase id="reports" label="Reports" title="The numbers support runs on." body="Volume, reply times, SLAs and satisfaction, by channel and by agent." painting="savanna" focus="50% 60%" w={1280} h={804} alt="The reports overview: tickets, first reply time, SLA and satisfaction over the last 30 days." docsPath="guides/reports/">
     <ReportsScreen />
   </Showcase>
 
-  <Showcase id="api" label="API and webhooks" title="The API is the product." body="Everything the app does, over REST, with signed webhooks for every event." painting="blue-ridges" focus="50% 60%" w={1280} h={804} alt="API keys and webhook deliveries in opendesk settings." href={`${LINKS.docs}/api/`}>
+  <Showcase id="api" label="API and webhooks" title="The API is the product." body="Everything the app does, over REST, with signed webhooks for every event." painting="blue-ridges" focus="50% 60%" w={1280} h={804} alt="API keys and webhook deliveries in opendesk settings." docsPath="api/">
     <ApiScreen />
   </Showcase>
 </Layout>

@@ -1,36 +1,41 @@
 import SwiftUI
 
-/// Choose the server: opendesk Cloud, a self-hosted address, or (debug
-/// builds) this Mac's dev stack or the demo workspace. Checks `/config.json` and `/v1/auth/config`
+#if DEBUG
+/// Choose the build's server, a custom address or the debug demo.
+/// Checks `/config.json` and `/v1/auth/config`
 /// and says plainly when push or App Attest isn't available there.
 struct ServerSheet: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(SignInFlow.self) private var flow
     @Environment(\.dismiss) private var dismiss
 
-    enum Choice: Hashable { case cloud, selfHosted, local, demo }
+    enum Choice: Hashable { case bundled, selfHosted, demo }
 
-    @State private var choice: Choice = .cloud
+    @State private var choice: Choice = .selfHosted
     @State private var address = ""
     @State private var checking = false
     @State private var error: String?
     @State private var found: (Instance, AuthConfig)?
 
+    private var bundled: Instance? { Instance.bundledDefault }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Use opendesk Cloud, or the address your team's server runs at.")
+                    Text("Enter the address your team's server runs at.")
                         .font(ODFont.callout)
                         .foregroundStyle(Theme.fg3)
 
                     Panel {
-                        option(.cloud, title: "opendesk Cloud", subtitle: "opendesk.sh", symbol: "cloud")
-                        Hairline(inset: 50)
-                        option(.selfHosted, title: "Self-hosted", subtitle: "Your own opendesk server", symbol: "server.rack")
+                        if let bundled {
+                            let local = InstanceResolver.isLocalOrPrivate(bundled.appOrigin.host() ?? "")
+                            option(.bundled, title: local ? "Local development" : AppInfo.displayName,
+                                subtitle: bundled.displayHost, symbol: local ? "hammer" : "cloud")
+                            Hairline(inset: 50)
+                        }
+                        option(.selfHosted, title: "Custom server", subtitle: "Your team's server address", symbol: "server.rack")
                         #if DEBUG
-                        Hairline(inset: 50)
-                        option(.local, title: "Local development", subtitle: "localhost:8080 on this Mac", symbol: "hammer")
                         if !flow.adding {
                             Hairline(inset: 50)
                             option(.demo, title: "Demo workspace", subtitle: "Sample data on this phone, nothing sent", symbol: "play.rectangle")
@@ -85,17 +90,11 @@ struct ServerSheet: View {
         }
         .onAppear {
             let current = flow.instance
-            #if DEBUG
-            if current == Instance.localDev {
-                choice = .local
-                return
-            }
-            #endif
-            if current.isCloud {
-                choice = .cloud
+            if current.appOrigin == bundled?.appOrigin || (!current.isConfigured && bundled != nil) {
+                choice = .bundled
             } else {
                 choice = .selfHosted
-                address = current.displayHost
+                address = current.isConfigured ? current.appOrigin.absoluteString : ""
             }
         }
         .onChange(of: choice) { _, _ in
@@ -126,14 +125,11 @@ struct ServerSheet: View {
         defer { checking = false }
         do {
             switch choice {
-            case .cloud:
-                found = (Instance.cloud, try await InstanceResolver().authConfig(for: Instance.cloud.apiURL))
+            case .bundled:
+                guard let bundled else { throw InstanceError.empty }
+                found = try await InstanceResolver().check(bundled)
             case .selfHosted:
                 found = try await InstanceResolver().resolve(address)
-            case .local:
-                #if DEBUG
-                found = (Instance.localDev, try await InstanceResolver().authConfig(for: Instance.localDev.apiURL))
-                #endif
             case .demo:
                 break
             }
@@ -205,3 +201,4 @@ struct ServerReport: View {
         }
     }
 }
+#endif

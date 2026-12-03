@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
 import { configureClient, noteActivity } from "./lib/api/client";
-import { config } from "./lib/config";
+import { config, loadSiteBrand } from "./lib/config";
 import { initTheme } from "./lib/theme";
 import { router } from "./router";
 
@@ -16,6 +16,8 @@ initTheme();
 if (import.meta.env.VITE_MOCK === "1") {
   const { installMock } = await import("./mock");
   installMock();
+} else {
+  await loadSiteBrand();
 }
 
 // The session is kept alive while the operator works; an idle panel lets it lapse.

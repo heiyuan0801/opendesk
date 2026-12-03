@@ -1,6 +1,6 @@
 // Typed wrappers for every endpoint in contracts/api.md.
 
-import { download, downloadPost, http, stream, streamEvents, type StreamHandlers } from "./client";
+import { download, downloadPost, http, stream, streamEvents, type RequestOptions, type StreamHandlers } from "./client";
 import type * as T from "./types";
 import { creatingTicket } from "../ownTickets";
 import { uiLanguage } from "@/i18n";
@@ -301,7 +301,7 @@ function pictureRoutes<R>(base: string) {
 export const api = {
   auth: {
     config: () => http.get<T.AuthConfig>("/v1/auth/config", pub),
-    register: (b: { email: string; password: string; name: string; turnstile_token?: string; invite_token?: string }) =>
+    register: (b: { email: string; password: string; name: string; turnstile_token?: string; invite_token?: string; referral_code?: string }) =>
       http.post<T.TokenResponse>("/v1/auth/register", b, pub),
     login: (b: { email: string; password: string; turnstile_token?: string }) =>
       http.post<T.LoginResponse>("/v1/auth/login", b, pub),
@@ -459,6 +459,7 @@ export const api = {
   },
   widgets: {
     ...crud<T.Widget, WidgetBody>("/v1/widgets"),
+    summaries: () => http.get<T.Page<Pick<T.Widget, "id" | "name" | "brand_id">>>("/v1/widgets/summary"),
     /** The first secret comes back once, with the new widget, when the caller passes the owner-level gate (secret_available). */
     create: (b: WidgetBody & { brand_id: string; name: string }) => http.create<T.Widget & { secret?: string; secret_available: boolean }>("/v1/widgets", b),
     rotateSecret: (id: string) => http.post<{ secret: string }>(`/v1/widgets/${id}/secret/rotate`),
@@ -950,7 +951,12 @@ export const api = {
   },
   billing: {
     get: () => http.get<T.Billing>("/v1/billing"),
-    checkout: (interval: "month" | "year", plan?: T.PaidPlan) => http.post<{ url: string }>("/v1/billing/checkout", plan ? { interval, plan } : { interval }),
+    domestic: (workspace: string) => http.get<T.DomesticPayments>("/v1/billing/domestic", { workspace }),
+    domesticCreate: (workspace: string, offer: { provider: T.DomesticProvider; plan: T.PaidPlan; interval: "month" | "year" }) =>
+      http.post<T.DomesticOrder>("/v1/billing/domestic/orders", offer, { workspace, idempotent: true }),
+    domesticCheck: (workspace: string, id: string) =>
+      http.post<T.DomesticOrder>(`/v1/billing/domestic/orders/${id}/check`, {}, { workspace }),
+    checkout: (interval: "month" | "year", plan?: T.PaidPlan, trial?: true) => http.post<{ url: string }>("/v1/billing/checkout", { interval, plan, trial }),
     changePlan: (plan: T.PaidPlan) => http.post<T.Billing>("/v1/billing/change-plan", { plan }),
     portal: () => http.post<{ url: string }>("/v1/billing/portal"),
     /** Stripe Checkout for `usd` of AI usage. */
@@ -980,7 +986,12 @@ export const api = {
     /** Dismisses Ollie's suggestion for one field; accepting is setting the field. */
     dismissSuggestion: (ticketId: string, field: T.SuggestionField) => http.del(`/v1/tickets/${ticketId}/ai/suggestions/${field}`),
     rewrite: (b: { html: string; mode: T.RewriteMode; instructions?: string }, h?: StreamHandlers) => stream<{ html: string }>("/v1/ai/rewrite", b, h),
-    translate: (b: { html?: string; text?: string; target: string }) => http.post<T.TranslateResult>("/v1/ai/translate", b),
+    translate: (
+      b: { html?: string; text?: string; target: string; ticket_id?: string; message_id?: string },
+      opts?: Pick<RequestOptions, "signal" | "silentPlanLimit" | "workspace" | "as">,
+    ) => http.post<T.TranslateResult>("/v1/ai/translate", b, opts),
+    translateReply: (ticketId: string, b: { html: string; target?: string }, signal?: AbortSignal) =>
+      http.post<{ html: string; target_language: string }>(`/v1/ai/tickets/${ticketId}/translate-reply`, b, { signal }),
     kbDraft: (b: { ticket_ids?: string[]; topic?: string }) => http.post<T.KBArticleDraft>("/v1/kb/articles/ai/draft", b),
     search: (q: string) => http.get<T.SearchResults>("/v1/ai/search", { query: { q } }),
     /** A few sentences on doing something in opendesk, from the app places and docs the app's own search found. */
@@ -991,6 +1002,7 @@ export const api = {
     provider: {
       get: () => http.get<T.AIProvider>("/v1/ai/provider"),
       test: (b: T.AIProviderKeyInput) => http.post<T.AIProviderTest>("/v1/ai/provider/test", b),
+      models: (b: T.AIProviderModelsInput = {}) => http.post<T.AIProviderTest>("/v1/ai/provider/models", b),
       set: (b: T.AIProviderKeyInput) => http.put<T.AIProvider>("/v1/ai/provider", b),
       remove: () => http.del("/v1/ai/provider"),
       /** The workspace's own TypeSafe key, for decisions only. */
@@ -1173,6 +1185,7 @@ export const api = {
     },
   },
   public: {
+    sitePolicies: (lang: string) => http.get<T.SitePolicies>("/v1/public/site-policies", { ...pub, query: { lang } }),
     csat: (token: string) =>
       http.post<T.CsatSurvey>("/v1/public/csat/survey", { token }, pub),
     submitCsat: (token: string, b: { score: number; comment?: string }) => http.post<void>("/v1/public/csat/rating", { token, ...b }, pub),

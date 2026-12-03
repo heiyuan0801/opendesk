@@ -175,7 +175,11 @@ func loadTriageOptions(ctx context.Context, q db.Querier, wid uuid.UUID) (triage
 // else, or when Jev fails, with the AI model's structured output. q reads the ticket
 // (a pool, or the caller's transaction).
 func (s *Service) triage(ctx context.Context, q db.Querier, wid uuid.UUID, userID *uuid.UUID, tid uuid.UUID) (*Triage, *call, error) {
-	if !s.canTriage() {
+	configured, err := s.canTriage(ctx, wid)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !configured {
 		return nil, nil, errDisabled
 	}
 	if _, err := s.workspaceOn(ctx, wid); err != nil {
@@ -192,7 +196,10 @@ func (s *Service) triage(ctx context.Context, q db.Querier, wid uuid.UUID, userI
 	if s.jevFor(ctx, wid) {
 		t, c, err := s.triageJev(ctx, wid, userID, tid, tc, o)
 		// Out of AI balance for Jev, a workspace on its own key still triages on its LLM.
-		if err == nil || s.provider == nil || !skippable(err) || (isNoBalance(err) && !s.usesOwnKey(ctx, wid)) {
+		if err == nil || !skippable(err) || (isNoBalance(err) && !s.usesOwnKey(ctx, wid)) {
+			return t, c, err
+		}
+		if available, checkErr := s.llmConfigured(ctx, wid); checkErr != nil || !available {
 			return t, c, err
 		}
 		s.d.Log.Warn("jev triage failed, using the AI model", "ticket_id", tid, "reason", errReason(err))

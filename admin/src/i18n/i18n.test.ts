@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { i18n, inSentence, intlLocale, listOf, LOCALES, matchLocale, pickLocale } from "./index";
+import { i18n, inSentence, intlLocale, listOf, LOCALES, matchLocale, pickLocale, preferredLocale, setAdminLocale } from "./index";
 import { NAMESPACES } from "./resources";
 
 const files = import.meta.glob<Record<string, unknown>>("./locales/*/*.json", { eager: true, import: "default" });
@@ -30,6 +30,7 @@ const tags = (t: string) => (t.match(/<\/?[A-Za-z0-9]+\s*\/?>/g) ?? []).map((v) 
 describe("language", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    localStorage.removeItem("od-admin-language");
     void i18n.changeLanguage("en");
   });
 
@@ -37,10 +38,20 @@ describe("language", () => {
     expect(pickLocale(["fr-BE", "en-US"])).toBe("fr");
     expect(pickLocale(["de-CH"])).toBe("de");
     expect(pickLocale(["nl-BE", "fr-FR"])).toBe("fr");
+    expect(pickLocale(["zh-Hans-SG", "en-US"])).toBe("zh-CN");
     expect(pickLocale(["it-IT"])).toBe("en");
     expect(pickLocale([])).toBe("en");
     expect(matchLocale("DE_at")).toBe("de");
     expect(matchLocale("")).toBeNull();
+  });
+
+  it("keeps the chosen language ahead of the browser preference", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+    expect(preferredLocale()).toBe("en");
+    await setAdminLocale("zh-CN");
+    expect(preferredLocale()).toBe("zh-CN");
+    expect(document.documentElement.lang).toBe("zh-CN");
+    expect(i18n.t("shell:nav.sitePolicies")).toBe("网站政策");
   });
 
   it("formats in the browser's region when it speaks the panel's language", async () => {

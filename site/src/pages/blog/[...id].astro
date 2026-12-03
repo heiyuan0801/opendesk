@@ -5,7 +5,7 @@ import Icon from '../../components/Icon.astro';
 import PaintedThumb from '../../components/pages/PaintedThumb.astro';
 import { postPainting, readingMinutes } from '../../components/pages/paint';
 import { getPublishedPosts, formatDate, type Post } from '../../lib/blog';
-import { LINKS, SITE } from '../../lib/site';
+import { LINKS, policyURL, SITE } from '../../lib/site';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -14,7 +14,7 @@ export async function getStaticPaths() {
 
 const { post, others } = Astro.props as { post: Post; others: Post[] };
 const { Content } = await render(post);
-const url = new URL(`/blog/${post.id}/`, SITE.url).toString();
+const url = `${SITE.url}/blog/${post.id}/`;
 const minutes = readingMinutes(post.body ?? '');
 const mark = 'M11 4h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M47 4a13 13 0 1 1 0 26a13 13 0 1 1 0-26Z M11 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M41 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z';
 const jsonLd = [{
@@ -99,19 +99,19 @@ const jsonLd = [{
           <div class="mt-1.5 text-[20px] font-semibold leading-[1.15] tracking-[-0.03em] text-fg group-hover:underline group-hover:decoration-line-strong group-hover:underline-offset-4">{p.data.title}</div>
         </a>
       ))}
-      <a href={LINKS.discord} class="group flex flex-col justify-between rounded-[18px] bg-surface-2 p-6 ring-1 ring-line transition-colors hover:ring-line-strong">
+      <a href={policyURL('contact')} class="group flex flex-col justify-between rounded-[18px] bg-surface-2 p-6 ring-1 ring-line transition-colors hover:ring-line-strong">
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">Talk to us</div>
         <div class="mt-8">
-          <Icon name="discord" size={28} class="text-fg" />
-          <p class="mt-4 text-[20px] font-semibold leading-[1.2] tracking-[-0.03em] text-fg">Questions and ideas, on our Discord.</p>
-          <span class="link-arrow mt-4">Join the Discord<Icon name="arrowRight" size={14} /></span>
+          <Icon name="mail" size={28} class="text-fg" />
+          <p class="mt-4 text-[20px] font-semibold leading-[1.2] tracking-[-0.03em] text-fg">Share a question or idea with us.</p>
+          <span class="link-arrow mt-4">Contact us<Icon name="arrowRight" size={14} /></span>
         </div>
       </a>
       <div class="flex flex-col justify-between rounded-[18px] p-6 ring-1 ring-line">
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">Try it</div>
         <div class="mt-8">
           <p class="text-[20px] font-semibold leading-[1.2] tracking-[-0.03em] text-fg">The helpdesk this blog is about, free to start.</p>
-          <div class="mt-5 flex flex-wrap gap-x-5 gap-y-2"><a href={LINKS.signup} class="link-arrow">Start free<Icon name="arrowRight" size={14} /></a><a href={LINKS.selfHostQuickstart} class="link-arrow">Self-host it<Icon name="arrowRight" size={14} /></a></div>
+          <div class="mt-5 flex flex-wrap gap-x-5 gap-y-2"><a href={LINKS.signup} class="link-arrow">Start free<Icon name="arrowRight" size={14} /></a></div>
         </div>
       </div>
     </div>

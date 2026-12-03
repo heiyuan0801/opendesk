@@ -234,12 +234,23 @@ type WebhookResult struct {
 type Adapter interface {
 	Describe() Descriptor
 	Validate(context.Context, *http.Client, map[string]string) (Account, error)
-	Verify(http.Header, []byte, map[string]string) error
-	Parse(http.Header, []byte) (WebhookResult, error)
 	CreateThread(context.Context, *http.Client, map[string]string, string, Ticket) (Thread, error)
 	Post(context.Context, *http.Client, map[string]string, string, string) error
 	Update(context.Context, *http.Client, map[string]string, string, Ticket) error
 }
+
+// WebhookAdapter separates verification and parsing for providers with cleartext events.
+type WebhookAdapter interface {
+	Verify(http.Header, []byte, map[string]string) error
+	Parse(http.Header, []byte) (WebhookResult, error)
+}
+
+// AuthenticatedDecoder handles protocols where event parsing needs decryption credentials.
+type AuthenticatedDecoder interface {
+	DecodeWebhook(http.Header, []byte, map[string]string) (WebhookResult, error)
+}
+
+var ErrWebhookUnauthorized = errors.New("provider webhook was not authenticated")
 
 // InteractiveAdapter is implemented by providers with native buttons or
 // selects. The base Adapter remains text-compatible for future providers.

@@ -21,6 +21,8 @@ describe("the settings index", () => {
     expect(settingsIndex.entries.filter((e) => e.k === "r").length).toBeGreaterThan(200);
     const security = settingsIndex.entries.filter((e) => e.r === "/settings/security").map((e) => e.t);
     expect(security).toEqual(expect.arrayContaining(["auth:password", "auth:twofactorAuthentication", "auth:passkeys", "auth:sessions"]));
+    const ai = settingsIndex.entries.filter((e) => e.r === "/settings/ai").map((e) => e.t);
+    expect(ai).toContain("ai:settings.reply_language");
   });
 
   it("has every labelled section and row a settings page writes with a literal t(…)", () => {
@@ -148,14 +150,14 @@ describe("the docs index", () => {
 
   it("answers a how-to question with a docs section", () => {
     const hits = search(items, "how do I customize my sidebar", { mode: "most", limit: 4 });
-    expect(hits.some((h) => h.kind === "doc" && h.href.startsWith("https://docs.opendesk.sh/guides/sidebar/"))).toBe(true);
+    expect(hits.some((h) => h.kind === "doc" && h.href?.startsWith("http://localhost:4322/guides/sidebar/"))).toBe(true);
   });
 
   it("makes a hit an excerpt for an answer, within the API's limits", () => {
     const [hit] = search(items, "edit your sidebar", { limit: 1 });
     const src = asSource(hit);
     expect(src.title).toMatch(/Edit your sidebar$/);
-    expect(src.url).toBe("https://docs.opendesk.sh/guides/sidebar/#edit-your-sidebar");
+    expect(src.url).toBe("http://localhost:4322/guides/sidebar/#edit-your-sidebar");
     expect(src.text.length).toBeGreaterThan(20);
     expect(src.text.length).toBeLessThanOrEqual(2000);
   });

@@ -115,7 +115,7 @@
       "preview": "在侧边栏中",
       "none": "无",
       "tabs": {
-        "emoji": "Emoji",
+        "emoji": "表情符号",
         "icon": "图标",
         "text": "文字"
       },
@@ -176,7 +176,9 @@
       "mailbox": "任意邮箱",
       "writtenTo": "任意地址",
       "tag": "任意标签",
-      "channel": "任意渠道"
+      "channel": "任意渠道",
+      "brand": "任意品牌",
+      "widget": "任意聊天组件"
     },
     "keywordPlaceholder": "主题、联系人或正文",
     "noSeverity": "无严重程度",
@@ -222,6 +224,13 @@
     "emptyTips": {
       "sidebar": "共享视图会出现在每个人的侧边栏中",
       "personal": "个人视图只出现在你的侧边栏中"
+    },
+    "addFieldFilter": "添加字段筛选",
+    "incompleteFieldFilter": "请为每项字段筛选设置值，或移除未完成的筛选后保存。",
+    "starterNames": {
+      "unassigned": "未分配",
+      "mine": "我的未结工单",
+      "open": "全部待处理"
     }
   },
   "sla": {

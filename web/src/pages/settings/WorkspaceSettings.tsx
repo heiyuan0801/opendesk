@@ -33,6 +33,7 @@ import { api } from "@/lib/api/endpoints";
 import type { Priority, TicketStatus, Workspace, WorkspaceSettings as WS } from "@/lib/api/types";
 import { q, qk } from "@/lib/queries";
 import { atLeast, reloadSession, updateWorkspace, useRole, useSession } from "@/lib/session";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { LOCALE_NAMES, matchLocale, SUPPORTED } from "@/i18n";
 import { sameJSON } from "@/lib/sameJSON";
 
@@ -533,7 +534,7 @@ function DangerZone({ ws }: { ws: Workspace }) {
                 }
                 qc.clear();
                 const s = await reloadSession();
-                void navigate(s.workspaceId ? { to: "/" } : { to: "/onboarding" });
+                void navigate(s.workspaceId ? { to: WORKSPACE_HOME } : { to: "/onboarding" });
               },
               { title: t("danger.deleteTitle"), confirmLabel: t("danger.delete"), danger: true, typeToConfirm: ws.name },
             );

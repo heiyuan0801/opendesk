@@ -4,7 +4,9 @@ import Icon from '../components/Icon.astro';
 import RepoView from '../components/open-source/RepoView.astro';
 import OsHead from '../components/open-source/OsHead.astro';
 import SameCode from '../components/open-source/SameCode.astro';
-import { LINKS, SITE } from '../lib/site';
+import { docsURL, LINKS, SITE } from '../lib/site';
+const contributing = docsURL('contributing/');
+const cloudArchitecture = docsURL('cloud/architecture/');
 import { getRepoStars } from '../lib/github';
 import type { IconName } from '../lib/icons';
 
@@ -27,7 +29,7 @@ const parts: { path: string; icon: IconName; title: string; body: string; tech: 
   { path: 'contracts/', icon: 'fileText', title: 'Contracts', body: 'The API, events, realtime protocol and tokens, written down before they are built.', tech: 'Markdown' },
   { path: 'migrations/', icon: 'database', title: 'Migrations', body: 'SQL migrations embedded in the binary and applied at boot.', tech: 'SQL' },
   { path: 'deploy/', icon: 'cloud', title: 'Deploy', body: 'Dockerfiles, the self-host bundle with Caddy, Terraform and the Cloudflare Email Worker.', tech: 'Docker and Terraform' },
-  { path: 'docs/, site/', icon: 'book', title: 'Docs and this site', body: 'docs.opendesk.sh and opendesk.sh, in the same repository as the code.', tech: 'Astro' },
+  { path: 'docs/, site/', icon: 'book', title: 'Docs and this site', body: 'Documentation and this website, in the same repository as the code.', tech: 'Astro' },
 ];
 
 const stack = [
@@ -79,7 +81,7 @@ const sourceJsonLd = {
           <p class="max-w-[460px] text-[16.5px] leading-relaxed text-muted md:text-[18px]">opendesk is developed in public. The code that runs opendesk Cloud is the code in the repository, and you can run, change and ship it under a permissive license.</p>
           <div class="mt-6 flex flex-wrap gap-3">
             <a href={LINKS.github} class="btn btn-lg btn-primary"><Icon name="github" size={16} />useopendesk/opendesk{stars && <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 font-mono text-[12px] dark:bg-black/10"><Icon name="star" size={11} />{stars}</span>}</a>
-            <a href={`${LINKS.docs}/contributing/`} class="btn btn-lg btn-ghost"><Icon name="gitPullRequest" size={15} />How to contribute</a>
+            <a href={contributing} hidden={!contributing} data-brand-docs="contributing/" class="btn btn-lg btn-ghost"><Icon name="gitPullRequest" size={15} />How to contribute</a>
           </div>
         </div>
       </div>
@@ -106,7 +108,7 @@ const sourceJsonLd = {
   <!-- 02 Same code -->
   <section id="same-code" class="container-page mt-24 scroll-mt-24 md:mt-32">
     <OsHead n="02" title="The cloud is the self&#8209;host, plus configuration" lede="opendesk Cloud and your server run the same build. What differs is a handful of settings: billing turns on with a Stripe key, AI with a provider key. Without them, every workspace is self-hosted with no limits.">
-      <a href={`${LINKS.docs}/cloud/architecture/`} class="link-arrow shrink-0">How the cloud is laid out<Icon name="arrowUpRight" size={14} /></a>
+      <a href={cloudArchitecture} hidden={!cloudArchitecture} data-brand-docs="cloud/architecture/" class="link-arrow shrink-0">How the cloud is laid out<Icon name="arrowUpRight" size={14} /></a>
     </OsHead>
     <div class="mt-10 md:mt-12"><SameCode /></div>
   </section>
@@ -177,7 +179,7 @@ const sourceJsonLd = {
   <!-- 05 Contributing -->
   <section id="contributing" class="container-page mt-24 scroll-mt-24 md:mt-32">
     <OsHead n="05" title="Contributing" lede="Issues, discussions and pull requests are welcome. Read AGENTS.md and the files in contracts/ before changing an interface between parts.">
-      <a href={`${LINKS.docs}/contributing/`} class="link-arrow shrink-0">Read the contributing guide<Icon name="arrowUpRight" size={14} /></a>
+      <a href={contributing} hidden={!contributing} data-brand-docs="contributing/" class="link-arrow shrink-0">Read the contributing guide<Icon name="arrowUpRight" size={14} /></a>
     </OsHead>
     <div class="mt-10 grid gap-3 md:mt-12 lg:grid-cols-12">
       <div class="flex flex-col overflow-hidden rounded-[14px] bg-[#0a0a0a] ring-1 ring-white/10 lg:col-span-7">
@@ -197,8 +199,8 @@ const sourceJsonLd = {
       <div class="grid overflow-hidden rounded-[14px] bg-bg ring-1 ring-line lg:col-span-5">
         {[
           ['bug', 'Report a bug', 'Open an issue with steps to reproduce and your version.', LINKS.githubIssues],
-          ['gitPullRequest', 'Send a change', 'Read the contributing guide, then open a pull request.', `${LINKS.docs}/contributing/`],
-          ['shield', 'Report a vulnerability', 'Privately, to team@opendesk.sh. Never in a public issue.', '/security/#disclosure'],
+          ['gitPullRequest', 'Send a change', 'Read the contributing guide, then open a pull request.', contributing ?? LINKS.github],
+          ['shield', 'Report a vulnerability', 'Use the private disclosure channel. Never post a report in a public issue.', '/security/#disclosure'],
         ].map(([icon, t, d, href], i) => (
           <a href={href} class={`group flex items-start gap-4 p-6 transition-colors hover:bg-surface-2 ${i ? 'border-t border-line' : ''}`}>
             <span class="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-surface text-fg ring-1 ring-line"><Icon name={icon as IconName} size={16} /></span>

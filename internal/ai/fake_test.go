@@ -92,6 +92,8 @@ func feature(system string) string {
 		return "rewrite"
 	case strings.Contains(system, "write their internal wiki"):
 		return "wiki_write"
+	case strings.Contains(system, "Translate an agent's support reply"):
+		return "translate_reply"
 	case strings.Contains(system, "You translate"):
 		return "translate"
 	case strings.Contains(system, "company's website chat"):

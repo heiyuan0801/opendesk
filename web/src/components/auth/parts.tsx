@@ -11,6 +11,7 @@ import { config } from "@/lib/config";
 import { desktop, setOAuthHandoff } from "@/lib/desktop";
 import { newPopupId, openSignInPopup, waitForPopup } from "@/lib/oauthPopup";
 import { cn } from "@/lib/cn";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { q } from "@/lib/queries";
 import { signIn } from "@/lib/session";
 import { Button } from "@/components/ui/button";
@@ -32,12 +33,19 @@ export function safeNext(v: string | null | undefined): string | null {
   }
 }
 
-/** Sign in, then return the path to land on: redirect_to, then next, then "/". */
+/** Pick the next app route after sign-in, including links that used the old root. */
+export function signInDestination(workspaceId: string | null, ...candidates: (string | null | undefined)[]): string {
+  for (const candidate of candidates) {
+    const path = safeNext(candidate);
+    if (path) return /^\/(?:[?#]|$)/.test(path) ? WORKSPACE_HOME + path.slice(1) : path;
+  }
+  return workspaceId ? WORKSPACE_HOME : "/onboarding";
+}
+
+/** Sign in, giving the server's redirect precedence over the client's next path. */
 export async function completeSignIn(tok: TokenResponse, next?: string | null): Promise<string> {
   const s = await signIn(tok);
-  const target = safeNext(tok.redirect_to) ?? safeNext(next);
-  if (target) return target;
-  return s.workspaceId ? "/" : "/onboarding";
+  return signInDestination(s.workspaceId, tok.redirect_to, next);
 }
 
 /** Full-page navigation to a path the router may not know statically (invite links with tokens). */
@@ -197,6 +205,12 @@ function ProviderGlyph({ id }: { id: AuthProvider["id"] }) {
           <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.58 9.58 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
         </svg>
       );
+    case "x":
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden fill="currentColor">
+          <path d="M18.9 2.5h3.2l-7 8 8.2 11h-6.4l-5-6.5-5.8 6.5H2.9l7.5-8.6L2.5 2.5h6.6l4.5 6zm-1.1 17.1h1.8L8 4.3H6.1z" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 24 24" className={cls} aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -208,23 +222,24 @@ function ProviderGlyph({ id }: { id: AuthProvider["id"] }) {
   }
 }
 
-function oauthStartUrl(provider: AuthProvider["id"], next?: string | null, popup?: string) {
+function oauthStartUrl(provider: AuthProvider["id"], next?: string | null, popup?: string, referral?: string) {
   // redirect_to is where to land after sign-in; the API always returns to /auth/callback
   // first, or to /auth/popup for a sign-in running in a popup window.
   const n = safeNext(next);
   const p = new URLSearchParams();
   if (n) p.set("redirect_to", n);
   if (popup) p.set("popup", popup);
+  if (referral) p.set("ref", referral);
   const q = p.size ? `?${p}` : "";
   return new URL(`${config.apiUrl}/v1/auth/oauth/${provider}/start${q}`, location.href).toString();
 }
 
-export function startOAuth(provider: AuthProvider["id"], next?: string | null) {
+export function startOAuth(provider: AuthProvider["id"], next?: string | null, referral?: string) {
   if (import.meta.env.VITE_MOCK === "1") {
     location.assign(`/auth/callback?code=mock-${provider}`);
     return;
   }
-  location.assign(oauthStartUrl(provider, next));
+  location.assign(oauthStartUrl(provider, next, undefined, referral));
 }
 
 /**
@@ -232,14 +247,14 @@ export function startOAuth(provider: AuthProvider["id"], next?: string | null) {
  * shell returns a one-time code and its PKCE verifier, and /auth/callback
  * finishes exactly as it does for the web flow.
  */
-async function desktopOAuth(provider: AuthProvider["id"], next: string | null | undefined): Promise<{ code: string } | { error: string }> {
-  const r = await desktop!.oauth(oauthStartUrl(provider, next));
+async function desktopOAuth(provider: AuthProvider["id"], next: string | null | undefined, referral?: string): Promise<{ code: string } | { error: string }> {
+  const r = await desktop!.oauth(oauthStartUrl(provider, next, undefined, referral));
   if ("error" in r) return r;
   setOAuthHandoff(r);
   return { code: r.code };
 }
 
-export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "Sign up" }) {
+export function ProviderButtons({ next, verb, referral }: { next?: string | null; verb?: "Sign up"; referral?: string }) {
   const { t: a } = useTranslation("auth");
   const { data, isLoading } = useQuery(q.authConfig());
   const { t } = useTranslation("shell");
@@ -273,7 +288,7 @@ export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "
         toCallback(r.code);
       } else setError(oauthErrorMessage(r.error));
     });
-    const win = openSignInPopup(oauthStartUrl(id, next, popupId));
+    const win = openSignInPopup(oauthStartUrl(id, next, popupId, referral));
     setPending(null);
     setPopup({ provider: id, blocked: !win });
   };
@@ -285,17 +300,17 @@ export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "
   const inThisTab = (id: AuthProvider["id"]) => {
     cancelPopup();
     setPending(id);
-    startOAuth(id, next);
+    startOAuth(id, next, referral);
   };
 
   const start = async (id: AuthProvider["id"]) => {
     setError(null);
     if (!desktop && import.meta.env.VITE_MOCK !== "1") return startPopup(id);
     setPending(id);
-    if (!desktop || import.meta.env.VITE_MOCK === "1") return startOAuth(id, next);
+    if (!desktop || import.meta.env.VITE_MOCK === "1") return startOAuth(id, next, referral);
     const mine = ++flow.current;
     setWaiting(true);
-    const r = await desktopOAuth(id, next);
+    const r = await desktopOAuth(id, next, referral);
     if (mine !== flow.current) return;
     setWaiting(false);
     setPending(null);
@@ -382,7 +397,7 @@ export function ProviderButtons({ next, verb }: { next?: string | null; verb?: "
 }
 
 export function providerName(id: string | undefined): string {
-  return { google: "Google", microsoft: "Microsoft", github: "GitHub", oidc: "SSO" }[id ?? ""] ?? i18n.t("auth:yourProvider");
+  return { google: "Google", microsoft: "Microsoft", github: "GitHub", x: "X", oidc: "SSO" }[id ?? ""] ?? i18n.t("auth:yourProvider");
 }
 
 const oauthErrors = {

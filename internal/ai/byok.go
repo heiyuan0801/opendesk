@@ -83,10 +83,11 @@ type ownEntry struct {
 	jevOnce sync.Once
 	jev     *decide.TypeSafe
 
-	catMu      sync.Mutex
-	catFetched time.Time
-	cat        map[string]ModelInfo
-	catIDs     []string
+	catMu            sync.Mutex
+	catFetched       time.Time
+	catMissRefreshed time.Time
+	cat              map[string]ModelInfo
+	catIDs           []string
 }
 
 // ownKeys is the per-workspace provider cache.
@@ -164,21 +165,37 @@ func (s *Service) buildOwn(kind, baseURL, key string) Provider {
 	case KeyAnthropic:
 		return NewAnthropic(key, s.anthropicBase)
 	}
-	return NewOpenAI(baseURL, key).withClient(s.guardedClient())
+	return NewOpenAI(baseURL, key).withClient(s.guardedClient(baseURL))
 }
 
-// guard is the SSRF guard for user-chosen endpoints; development instances also allow
-// loopback http.
-func (s *Service) guard() netsafe.Guard { return netsafe.Guard{Dev: s.guardDev} }
+// guard is shared by input validation, provider probes, and saved workspace keys.
+func (s *Service) guard(baseURL string) netsafe.Guard {
+	g := netsafe.Guard{Dev: s.guardDev}
+	cfg := s.d.Cfg
+	if !g.Dev || cfg.Env != "development" || len(cfg.AIByOKDevTunnelHosts) == 0 {
+		return g
+	}
+	u, err := url.Parse(strings.TrimSpace(baseURL))
+	if err != nil || u.Scheme != "https" || u.User != nil || (u.Port() != "" && u.Port() != "443") {
+		return g
+	}
+	for _, host := range cfg.AIByOKDevTunnelHosts {
+		if strings.EqualFold(u.Hostname(), host) {
+			g.DevelopmentTunnelHost = host
+			break
+		}
+	}
+	return g
+}
 
 // guardedClient is an HTTP client whose dialer refuses non-public addresses at connect
 // time, with no proxy and no redirects.
-func (s *Service) guardedClient() *http.Client {
+func (s *Service) guardedClient(baseURL string) *http.Client {
 	d := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
 	return &http.Client{
 		Transport: &http.Transport{
 			Proxy:                 nil,
-			DialContext:           s.guard().DialContext(d),
+			DialContext:           s.guard(baseURL).DialContext(d),
 			TLSHandshakeTimeout:   10 * time.Second,
 			ResponseHeaderTimeout: 120 * time.Second,
 			IdleConnTimeout:       90 * time.Second,
@@ -274,18 +291,43 @@ func (s *Service) markKey(ctx context.Context, wid uuid.UUID, table, kind, statu
 // fetch retries after a minute). ids are the defaults first, then the curated models the
 // provider lists, then the rest by id.
 func (s *Service) ownCatalog(ctx context.Context, rt *route) (map[string]ModelInfo, []string) {
+	return s.ownCatalogForModel(ctx, rt, "")
+}
+
+// A persisted model can have been validated by a different API process. Look it up
+// on a fresh-cache miss, with at most one refresh per minute for each saved key.
+func (s *Service) ownCatalogForModel(ctx context.Context, rt *route, persisted string) (map[string]ModelInfo, []string) {
 	e := rt.entry
 	e.catMu.Lock()
 	defer e.catMu.Unlock()
-	if e.cat != nil && time.Since(e.catFetched) < catalogTTL {
+	now := time.Now()
+	_, known := e.cat[persisted]
+	if e.cat != nil && now.Sub(e.catFetched) < catalogTTL && (persisted == "" || known) {
 		return e.cat, e.catIDs
 	}
+	if persisted != "" {
+		if now.Sub(e.catMissRefreshed) < time.Minute {
+			return e.cat, e.catIDs
+		}
+		e.catMissRefreshed = now
+	}
+	s.refreshModelCatalog(ctx, e)
+	return e.cat, e.catIDs
+}
+
+// refreshModelCatalog updates a route's catalog while the caller holds catMu.
+func (s *Service) refreshModelCatalog(ctx context.Context, e *ownEntry) {
 	info, err := s.listModels(ctx, e.kind, e.baseURL, e.key)
 	if err != nil {
 		s.d.Log.Warn("ai: workspace model list unavailable", "kind", e.kind, "reason", errReason(err))
 		e.catFetched = time.Now().Add(-catalogTTL + time.Minute)
-		return e.cat, e.catIDs
+		return
 	}
+	e.setCatalog(info)
+}
+
+// setCatalog installs a successful model list while the caller holds catMu.
+func (e *ownEntry) setCatalog(info map[string]ModelInfo) {
 	ids := make([]string, 0, len(info))
 	add := func(id string) {
 		if _, ok := info[id]; ok && !slices.Contains(ids, id) {
@@ -307,7 +349,6 @@ func (s *Service) ownCatalog(ctx context.Context, rt *route) (map[string]ModelIn
 	}
 	sort.Strings(rest)
 	e.cat, e.catIDs, e.catFetched = info, append(ids, rest...), time.Now()
-	return e.cat, e.catIDs
 }
 
 // ownModelOK reports whether id is a model of the workspace's provider: one it lists,
@@ -352,7 +393,30 @@ func (s *Service) modelCheck(ctx context.Context, wid uuid.UUID) func(string) bo
 	if !rt.own {
 		return s.allowedModel
 	}
-	return func(id string) bool { return s.ownModelOK(ctx, rt, id) }
+	// A lookup on another API process can reveal models newer than this process's
+	// catalog. Refresh on a miss at most once per settings request.
+	fetched := false
+	return func(id string) bool {
+		if id == "" {
+			return false
+		}
+		if id == rt.models.Default || id == rt.models.Fast {
+			return true
+		}
+		e := rt.entry
+		e.catMu.Lock()
+		defer e.catMu.Unlock()
+		_, known := e.cat[id]
+		fresh := e.cat != nil && time.Since(e.catFetched) < catalogTTL
+		if !fetched && (!fresh || !known) {
+			fetched = true
+			if !fresh || s.limitProviderProbe(wid) == nil {
+				s.refreshModelCatalog(ctx, e)
+			}
+		}
+		_, known = e.cat[id]
+		return known
+	}
 }
 
 // tierModelOn picks the model of a tier on a route.
@@ -361,7 +425,14 @@ func (s *Service) tierModelOn(ctx context.Context, rt *route, set hd.AISettings,
 		return s.tierModel(set, tier)
 	}
 	pick := func(choice, fallback string) string {
-		if choice != "" && s.ownModelOK(ctx, rt, choice) {
+		if choice == "" {
+			return fallback
+		}
+		if choice == rt.models.Default || choice == rt.models.Fast {
+			return choice
+		}
+		info, _ := s.ownCatalogForModel(ctx, rt, choice)
+		if _, listed := info[choice]; listed {
 			return choice
 		}
 		return fallback
@@ -389,11 +460,23 @@ func (s *Service) listModels(ctx context.Context, kind, baseURL, key string) (ma
 		base := strings.TrimRight(firstNonEmpty(s.anthropicBase, "https://api.anthropic.com"), "/")
 		return fetchModelIDs(ctx, newHTTPClient(), base+"/v1/models?limit=1000", map[string]string{"x-api-key": key, "anthropic-version": "2023-06-01"})
 	}
-	return fetchModelIDs(ctx, s.guardedClient(), strings.TrimRight(baseURL, "/")+"/models", map[string]string{"Authorization": "Bearer " + key})
+	return fetchModelIDs(ctx, s.guardedClient(baseURL), strings.TrimRight(baseURL, "/")+"/models", map[string]string{"Authorization": "Bearer " + key})
 }
 
-// errNoModelList means an OpenAI-compatible endpoint does not list its models.
+// errNoModelList indicates that the upstream does not implement model listing.
 var errNoModelList = errors.New("endpoint has no model list")
+
+// A completion can still test an OpenAI-compatible endpoint with an incompatible model response.
+var errInvalidModelList = errors.New("endpoint returned an invalid model list")
+
+func modelListStatusError(status int) error {
+	switch status {
+	case http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusNotImplemented:
+		return errors.Join(ErrUnavailable, errNoModelList)
+	default:
+		return statusError(status)
+	}
+}
 
 // fetchModelIDs reads an OpenAI- or Anthropic-style model list ({data: [{id, display_name?}]}).
 func fetchModelIDs(ctx context.Context, c *http.Client, u string, headers map[string]string) (map[string]ModelInfo, error) {
@@ -411,11 +494,8 @@ func fetchModelIDs(ctx context.Context, c *http.Client, u string, headers map[st
 		return nil, ErrUnavailable
 	}
 	defer res.Body.Close()
-	switch {
-	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusMethodNotAllowed:
-		return nil, errNoModelList
-	case res.StatusCode != http.StatusOK:
-		return nil, statusError(res.StatusCode)
+	if res.StatusCode != http.StatusOK {
+		return nil, modelListStatusError(res.StatusCode)
 	}
 	var body struct {
 		Data []struct {
@@ -425,7 +505,7 @@ func fetchModelIDs(ctx context.Context, c *http.Client, u string, headers map[st
 		} `json:"data"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&body); err != nil {
-		return nil, errNoModelList
+		return nil, errInvalidModelList
 	}
 	out := make(map[string]ModelInfo, len(body.Data))
 	for _, m := range body.Data {
@@ -475,10 +555,16 @@ type ProviderKeyInput struct {
 	FastModel string `json:"fast_model,omitempty" maxLength:"200" doc:"Fast model (rewrite, translate, LLM triage); defaults to model"`
 }
 
-// ProviderTest is the result of POST /v1/ai/provider/test.
+// ProviderModelsInput selects the saved workspace key or supplies a new endpoint and key.
+type ProviderModelsInput struct {
+	BaseURL *string `json:"base_url,omitempty" maxLength:"2000" doc:"OpenAI-compatible API root. Set together with api_key to look up a draft endpoint"`
+	APIKey  *string `json:"api_key,omitempty" maxLength:"500" doc:"Write only; never returned. Omit both fields to use the saved workspace provider"`
+}
+
+// ProviderTest is the result of testing a key or listing its models.
 type ProviderTest struct {
 	OK      bool     `json:"ok"`
-	Reason  string   `json:"reason,omitempty" enum:"invalid_key,no_funds,unreachable,busy,model_unavailable"`
+	Reason  string   `json:"reason,omitempty" enum:"invalid_key,no_funds,unreachable,busy,model_unavailable,model_list_unavailable"`
 	Message string   `json:"message,omitempty"`
 	Models  []string `json:"models" doc:"Model ids the provider lists (at most 1,000)"`
 }
@@ -493,31 +579,49 @@ func providerLabel(kind string) string {
 	return "The endpoint"
 }
 
+func (s *Service) checkProviderBaseURL(ctx context.Context, raw string) (string, error) {
+	u, err := s.guard(raw).ValidateURL(ctx, raw)
+	if err != nil {
+		return "", httpx.Validation(err.Error())
+	}
+	pu, _ := url.Parse(u)
+	pu.RawQuery = ""
+	pu.ForceQuery = false
+	return strings.TrimRight(pu.String(), "/"), nil
+}
+
+func normalizeProviderAPIKey(raw string) (string, error) {
+	key := strings.TrimSpace(raw)
+	if len(key) < 8 || len(key) > 500 || strings.IndexFunc(key, func(r rune) bool { return r <= ' ' || r == 0x7f || r > unicode.MaxASCII }) >= 0 {
+		return "", httpx.Validation("Enter the API key exactly as the provider shows it.")
+	}
+	return key, nil
+}
+
 // checkKeyInput normalizes and validates a candidate key. The base URL must be https
 // and resolve only to public addresses, except on a development instance.
 func (s *Service) checkKeyInput(ctx context.Context, in *ProviderKeyInput) error {
-	in.APIKey = strings.TrimSpace(in.APIKey)
 	in.Model, in.FastModel = strings.TrimSpace(in.Model), strings.TrimSpace(in.FastModel)
 	switch in.Kind {
 	case KeyOpenRouter, KeyAnthropic:
 		in.BaseURL = ""
 	case KeyOpenAI:
-		u, err := s.guard().ValidateURL(ctx, in.BaseURL)
+		baseURL, err := s.checkProviderBaseURL(ctx, in.BaseURL)
 		if err != nil {
-			return httpx.Validation(err.Error())
+			return err
 		}
-		pu, _ := url.Parse(u)
-		pu.RawQuery = ""
-		in.BaseURL = strings.TrimRight(pu.String(), "/")
+		in.BaseURL = baseURL
 		if in.Model == "" {
 			return httpx.Validation("Enter the model to use on this endpoint.")
 		}
 	default:
 		return httpx.Validation("kind must be openrouter, openai or anthropic.")
 	}
-	if len(in.APIKey) < 8 || len(in.APIKey) > 500 || strings.IndexFunc(in.APIKey, func(r rune) bool { return r <= ' ' || r == 0x7f || r > unicode.MaxASCII }) >= 0 {
-		return httpx.Validation("Enter the API key exactly as the provider shows it.")
+	key, err := normalizeProviderAPIKey(in.APIKey)
+	if err != nil {
+		return err
 	}
+	in.APIKey = key
 	for _, m := range []string{in.Model, in.FastModel} {
 		if m != "" && !validModelID(m) {
 			return httpx.Validation("Model ids are up to 200 characters, without spaces.")
@@ -530,56 +634,108 @@ func testFailure(reason, msg string) *ProviderTest {
 	return &ProviderTest{Reason: reason, Message: msg, Models: []string{}}
 }
 
-// testKey checks a validated candidate key with a tiny call: the model list (and, on
-// OpenRouter, the key's remaining limit), or a one-line completion on an endpoint that
-// lists no models. It never echoes provider responses.
-func (s *Service) testKey(ctx context.Context, in ProviderKeyInput) *ProviderTest {
-	label := providerLabel(in.Kind)
-	fail := func(err error) *ProviderTest {
-		switch {
-		case errors.Is(err, ErrKeyRejected):
-			return testFailure("invalid_key", label+" rejected this key. Check that it's correct and still active.")
-		case errors.Is(err, ErrNoFunds):
-			if in.Kind == KeyOpenAI {
-				return testFailure("no_funds", "The account behind this key is out of funds or quota.")
-			}
-			return testFailure("no_funds", "The "+label+" account behind this key is out of credits.")
-		case errors.Is(err, ErrBusy):
-			return testFailure("busy", label+" is rate limiting this key. Try again in a moment.")
+func providerFailure(kind string, err error) *ProviderTest {
+	label := providerLabel(kind)
+	switch {
+	case errors.Is(err, ErrKeyRejected):
+		return testFailure("invalid_key", label+" rejected this key. Check that it's correct and still active.")
+	case errors.Is(err, ErrNoFunds):
+		if kind == KeyOpenAI {
+			return testFailure("no_funds", "The account behind this key is out of funds or quota.")
 		}
-		if in.Kind == KeyOpenAI {
-			return testFailure("unreachable", "Couldn't reach the endpoint. Check the base URL and try again.")
-		}
-		return testFailure("unreachable", "Couldn't reach "+label+". Try again in a moment.")
+		return testFailure("no_funds", "The "+label+" account behind this key is out of credits.")
+	case errors.Is(err, ErrBusy):
+		return testFailure("busy", label+" is rate limiting this key. Try again in a moment.")
 	}
-	if in.Kind == KeyOpenRouter {
-		if err := s.openRouterKeyCheck(ctx, in.APIKey); err != nil {
-			return fail(err)
-		}
+	if kind == KeyOpenAI {
+		return testFailure("unreachable", "Couldn't reach the endpoint. Check the base URL and try again.")
 	}
-	info, err := s.listModels(ctx, in.Kind, in.BaseURL, in.APIKey)
-	if errors.Is(err, errNoModelList) && in.Kind == KeyOpenAI {
-		// No model list: a one-line completion proves the key and the model.
-		p := s.buildOwn(in.Kind, in.BaseURL, in.APIKey)
-		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		defer cancel()
-		if _, err := p.Complete(cctx, Request{Model: in.Model, MaxTokens: 16, Messages: []Message{UserText("Reply with OK.")}}); err != nil {
-			return fail(err)
-		}
-		return &ProviderTest{OK: true, Models: []string{}}
-	}
-	if err != nil {
-		return fail(err)
-	}
+	return testFailure("unreachable", "Couldn't reach "+label+". Try again in a moment.")
+}
+
+func sortedModelIDs(info map[string]ModelInfo) []string {
 	ids := make([]string, 0, len(info))
 	for id := range info {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
+	return ids
+}
+
+// providerModelList reads model ids with the draft credential or the workspace's saved
+// provider. Only a successful saved-credential lookup refreshes the model catalog.
+func (s *Service) providerModelList(ctx context.Context, wid uuid.UUID, in *ProviderModelsInput) (*ProviderTest, error) {
+	var kind, baseURL, key string
+	var entry *ownEntry
+	if in == nil || (in.BaseURL == nil && in.APIKey == nil) {
+		rt, err := s.routeFor(ctx, wid)
+		if err != nil {
+			return nil, err
+		}
+		if !rt.own {
+			return nil, httpx.E(http.StatusNotFound, "provider_key_missing", "Save a workspace AI provider before loading its models.")
+		}
+		entry = rt.entry
+		entry.catMu.Lock()
+		defer entry.catMu.Unlock()
+		kind, baseURL, key = entry.kind, entry.baseURL, entry.key
+	} else {
+		if in.BaseURL == nil || in.APIKey == nil {
+			return nil, httpx.Validation("Enter both the base URL and API key to load models from a new endpoint.")
+		}
+		var err error
+		baseURL, err = s.checkProviderBaseURL(ctx, *in.BaseURL)
+		if err != nil {
+			return nil, err
+		}
+		key, err = normalizeProviderAPIKey(*in.APIKey)
+		if err != nil {
+			return nil, err
+		}
+		kind = KeyOpenAI
+	}
+	info, err := s.listModels(ctx, kind, baseURL, key)
+	if errors.Is(err, errNoModelList) {
+		return testFailure("model_list_unavailable", "This provider does not publish a model list. Enter the model ID manually."), nil
+	}
+	if err != nil {
+		return providerFailure(kind, err), nil
+	}
+	if entry != nil {
+		entry.setCatalog(info)
+	}
+	ids := sortedModelIDs(info)
+	return &ProviderTest{OK: true, Models: ids[:min(len(ids), maxListedModels)]}, nil
+}
+
+// testKey checks a validated candidate key with a tiny call: the model list (and, on
+// OpenRouter, the key's remaining limit), or a one-line completion on an endpoint that
+// lists no models. It never echoes provider responses.
+func (s *Service) testKey(ctx context.Context, in ProviderKeyInput) *ProviderTest {
+	if in.Kind == KeyOpenRouter {
+		if err := s.openRouterKeyCheck(ctx, in.APIKey); err != nil {
+			return providerFailure(in.Kind, err)
+		}
+	}
+	info, err := s.listModels(ctx, in.Kind, in.BaseURL, in.APIKey)
+	if in.Kind == KeyOpenAI && (errors.Is(err, errNoModelList) || errors.Is(err, errInvalidModelList)) {
+		// No model list: a one-line completion proves the key and the model.
+		p := s.buildOwn(in.Kind, in.BaseURL, in.APIKey)
+		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		if _, err := p.Complete(cctx, Request{Model: in.Model, MaxTokens: 16, Messages: []Message{UserText("Reply with OK.")}}); err != nil {
+			return providerFailure(in.Kind, err)
+		}
+		return &ProviderTest{OK: true, Models: []string{}}
+	}
+	if err != nil {
+		return providerFailure(in.Kind, err)
+	}
+	ids := sortedModelIDs(info)
 	for _, m := range []string{in.Model, in.FastModel} {
 		if m != "" && len(info) > 0 {
 			if _, ok := info[m]; !ok {
-				t := testFailure("model_unavailable", label+" doesn't list the model "+m+".")
+				t := testFailure("model_unavailable", providerLabel(in.Kind)+" doesn't list the model "+m+".")
 				t.Models = ids
 				return t
 			}

@@ -122,6 +122,8 @@ function requestUser(ctx: Ctx): string | null {
 }
 
 export function registerAuth() {
+  get("/v1/public/site-policies", () => ({ documents: [] }));
+
   get("/v1/auth/config", () => ({
     providers: [
       { id: "google", name: "Google" },

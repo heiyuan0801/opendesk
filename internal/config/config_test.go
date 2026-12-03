@@ -14,6 +14,25 @@ func productionEnv(t *testing.T) {
 	t.Setenv("NATS_LISTEN", "127.0.0.1:4222")
 }
 
+func TestPublicDocsURL(t *testing.T) {
+	c := Config{AppURL: "https://support.example.com", DocsURL: "https://docs.example.com/guide/"}
+	if got := c.PublicDocsURL(); got != "https://docs.example.com/guide" {
+		t.Fatalf("configured docs URL: %q", got)
+	}
+	c.Brand = &Brand{DocsURL: "/manual/"}
+	if got := c.PublicDocsURL(); got != "https://support.example.com/manual" {
+		t.Fatalf("brand docs URL: %q", got)
+	}
+	c.Brand.DocsURL = "//outside.example.com"
+	if got := c.PublicDocsURL(); got != "https://docs.example.com/guide" {
+		t.Fatalf("fallback after invalid brand URL: %q", got)
+	}
+	c.DocsURL = ""
+	if got := c.PublicDocsURL(); got != "" {
+		t.Fatalf("docs URL with no valid configuration: %q", got)
+	}
+}
+
 func TestStripeAPIURLIsDevelopmentOnly(t *testing.T) {
 	productionEnv(t)
 	if _, err := Load(); err != nil {

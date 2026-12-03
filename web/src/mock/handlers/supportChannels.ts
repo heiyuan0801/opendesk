@@ -53,6 +53,18 @@ const providers: SupportChannelProvider[] = [
       { name: "webhook_token", label: "Button token", secret: true, generated: true },
     ],
   },
+  {
+    key: "feishu",
+    name: "飞书 (Feishu)",
+    description: "Mirror email tickets into Feishu group threads.",
+    configures: false,
+    fields: [
+      { name: "app_id", label: "App ID", secret: false },
+      { name: "app_secret", label: "App Secret", secret: true },
+      { name: "encrypt_key", label: "Encrypt Key", secret: true },
+      { name: "verification_token", label: "Verification Token", secret: true },
+    ],
+  },
 ];
 
 const connections: SupportChannelConnection[] = [];
@@ -74,12 +86,17 @@ const discovered: Record<string, { id: string; name: string; kind: string; avail
     { id: "mmchan0000000000000000000support", name: "Support", kind: "channel", available: true },
     { id: "mmchan000000000000000000private", name: "Escalations", kind: "private", available: true },
   ],
+  feishu: [{ id: "oc_demo_support", name: "Support", kind: "group", available: true }],
 };
 
-const health = (provider: string) =>
-  provider === "slack" || provider === "google_chat"
+const health = (provider: string) => {
+  if (provider === "feishu") {
+    return { health_status: "action_required" as const, health_detail: "Set the Feishu event subscription URL to the webhook address." };
+  }
+  return provider === "slack" || provider === "google_chat"
     ? { health_status: "action_required" as const, health_detail: provider === "slack" ? "Credentials work. Verify the Events API, interactivity and /opendesk request URLs in Slack." : "Set the Chat app's connection URL and authentication audience to the webhook address." }
     : { health_status: "healthy" as const, health_detail: provider === "discord" ? "Discord's interactions endpoint and commands are configured." : "Telegram's webhook is configured and accepting updates." };
+};
 const destinations: SupportChannelDestination[] = [];
 const ollieActions: SupportChannelOllieAction[] = ["reply", "note", "assign_self", "status", "priority", "create_ticket"];
 const ollieLengths: SupportChannelOllieLength[] = ["brief", "standard", "detailed"];

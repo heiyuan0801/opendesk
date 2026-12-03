@@ -17,6 +17,8 @@ export function Select<V extends string>({
   id,
   disabled,
   "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
 }: {
   value: V | undefined;
   onChange: (v: V) => void;
@@ -27,12 +29,16 @@ export function Select<V extends string>({
   id?: string;
   disabled?: boolean;
   "aria-label"?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
   return (
     <S.Root value={value} onValueChange={(v) => onChange(v as V)} disabled={disabled}>
       <S.Trigger
         id={id}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
         className={cn(
           "group inline-flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-line bg-surface px-2.5 text-left text-fg shadow-[0_1px_1px_rgb(0_0_0/0.02)] outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-fg-3 focus-visible:shadow-[0_0_0_3px_var(--focus)] disabled:opacity-60 data-[placeholder]:text-fg-4 [&_svg]:size-3.5",
           size === "sm" ? "h-7 text-[12.5px]" : "h-8 text-sm",

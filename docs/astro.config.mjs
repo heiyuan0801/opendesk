@@ -3,8 +3,14 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { opendeskDark, opendeskLight } from './src/lib/code-themes.mjs';
 
+const docsURL = process.env.PUBLIC_OPENDESK_DOCS_URL ? new URL(process.env.PUBLIC_OPENDESK_DOCS_URL) : undefined;
+const base = docsURL?.pathname.replace(/\/+$/, '') || '';
+const icon = process.env.PUBLIC_OPENDESK_ICON_PATH;
+const ogImage = docsURL ? new URL(`${base}/og.jpg`, docsURL).href : '/og.jpg';
+
 export default defineConfig({
-  site: 'https://docs.opendesk.sh',
+  site: docsURL?.origin,
+  base: base || undefined,
   trailingSlash: 'always',
   integrations: [
     starlight({
@@ -16,17 +22,17 @@ export default defineConfig({
         replacesTitle: true,
         alt: 'opendesk',
       },
-      favicon: '/favicon.svg',
+      favicon: icon || '/favicon.svg',
       head: [
-        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base}${icon || '/apple-touch-icon.png'}` } },
         // The site's card, copied here by `pnpm og` in site/.
-        { tag: 'meta', attrs: { property: 'og:image', content: 'https://docs.opendesk.sh/og.jpg' } },
+        { tag: 'meta', attrs: { property: 'og:image', content: ogImage } },
         { tag: 'meta', attrs: { property: 'og:image:type', content: 'image/jpeg' } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1920' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '1008' } },
         { tag: 'meta', attrs: { property: 'og:image:alt', content: 'The opendesk inbox: live chats and email tickets in one queue, with a ticket open beside it.' } },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
-        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://docs.opendesk.sh/og.jpg' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: ogImage } },
       ],
       editLink: { baseUrl: 'https://github.com/useopendesk/opendesk/edit/main/docs/' },
       lastUpdated: false,

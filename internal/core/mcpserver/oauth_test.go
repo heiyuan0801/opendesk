@@ -330,7 +330,7 @@ func TestOAuthFullFlow(t *testing.T) {
 		t.Fatalf("admin connections: %+v", list)
 	}
 	e.Do("GET", "/v1/ai-clients/connections", e.WS.Viewer.As(e.WS), nil).Want(t, 200).JSON(t, &list)
-	if len(list.Data) != 0 {
+	if list.Data == nil || len(list.Data) != 0 {
 		t.Fatalf("viewer connections: %+v", list)
 	}
 	var audits int
@@ -350,6 +350,11 @@ func TestOAuthFullFlow(t *testing.T) {
 	e.Do("GET", "/v1/ai-clients/server", e.WS.Viewer.As(e.WS), nil).Want(t, 200).JSON(t, &srv)
 	if srv.URL != "http://api.test/mcp" || len(srv.Tools) != len(tools()) || len(srv.Scopes) != len(oauthgrant.Scopes) {
 		t.Fatalf("server: %+v", srv)
+	}
+	for _, tool := range srv.Tools {
+		if tool.Scopes == nil {
+			t.Fatalf("tool %s returned null scopes", tool.Name)
+		}
 	}
 }
 

@@ -198,8 +198,8 @@ func (s *Service) streamPlayground(w http.ResponseWriter, r *http.Request, _ str
 
 // Playground runs the agent on a made-up conversation.
 func (s *Service) Playground(ctx context.Context, p *auth.Principal, in PlaygroundInput, ev agentEvents) (*PlaygroundOutput, error) {
-	if !s.Enabled() {
-		return nil, errDisabled
+	if err := s.requireLLM(ctx, p.WorkspaceID); err != nil {
+		return nil, err
 	}
 	if n := len(in.Messages); n < 1 || n > 40 || in.Messages[n-1].Role != "visitor" {
 		return nil, httpx.Validation("messages must be 1 to 40, the last from the visitor")

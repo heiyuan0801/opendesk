@@ -26,14 +26,17 @@ export default function UpgradeDialog() {
   const topUp = b?.prices.ai_top_up ?? null;
   const onFree = !b || b.plan === "free";
   const price = month ? formatPrice(month, fmt.locale) : null;
+  const custom = b?.plan_catalog;
+  const offer = custom?.pro;
+  const canCheckout = onFree && !!month;
 
   const body = balance
     ? b?.ai.period_end
       ? t("dialog.balanceBody", { date: fmt.date(b.ai.period_end), remaining: fmt.usd(b.ai.remaining_usd, { tiny: true }) })
       : t("dialog.balanceBodyNoDate")
-    : price
-      ? t("dialog.limitBody", { price })
-      : t("dialog.limitBodyNoPrice");
+    : custom || !price
+      ? t("catalog.limitAction")
+      : t("dialog.limitBody", { price });
 
   const close = () => upgrade.close();
   const busy = checkout.isPending || buy.isPending || pay.isPending;
@@ -59,9 +62,9 @@ export default function UpgradeDialog() {
                 {pm ? t("dialog.buyTopUpCard", { usd, card: paymentMethodLabel(pm) }) : t("dialog.buyTopUp", { usd })}
               </Button>
             )}
-            {onFree && (
+            {canCheckout && (
               <Button variant="primary" loading={checkout.isPending} disabled={busy} onClick={() => checkout.mutate("month")}>
-                {t("upgrade.cta")}
+                {offer?.name ? t("catalog.upgrade", { plan: offer.name }) : t("upgrade.cta")}
               </Button>
             )}
           </>
@@ -76,7 +79,7 @@ export default function UpgradeDialog() {
         {!balance && reason.detail && <p className="text-[13px] leading-5 text-fg">{reason.detail}</p>}
         <p className="text-[12.5px] leading-[19px] text-fg-3">{body}</p>
         {balance && !onFree && <p className="text-[12.5px] text-fg-3">{t("dialog.balancePro")}</p>}
-        {onFree && (
+        {canCheckout && !custom && (
           <ul className="flex flex-col gap-1.5 rounded-md border border-line bg-sunken/50 px-3 py-2.5">
             {(["mailboxes", "members", "ai"] as const).map((k) => (
               <li key={k} className="flex items-center gap-2 text-[12.5px] text-fg-2">

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/useopendesk/opendesk/internal/core"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
 	"github.com/useopendesk/opendesk/internal/helpdesk/resources"
 	"github.com/useopendesk/opendesk/internal/ids"
@@ -347,20 +348,54 @@ func TestSavedReplies(t *testing.T) {
 }
 
 type view struct {
-	ID          string         `json:"id"`
-	Name        string         `json:"name"`
-	Shared      bool           `json:"shared"`
-	Filters     map[string]any `json:"filters"`
-	Position    int            `json:"position"`
-	Section     *string        `json:"section"`
-	Icon        *viewIcon      `json:"icon"`
-	SectionIcon *viewIcon      `json:"section_icon"`
+	ID             string         `json:"id"`
+	Name           string         `json:"name"`
+	DefaultNameKey string         `json:"default_name_key"`
+	Shared         bool           `json:"shared"`
+	Filters        map[string]any `json:"filters"`
+	Position       int            `json:"position"`
+	Section        *string        `json:"section"`
+	Icon           *viewIcon      `json:"icon"`
+	SectionIcon    *viewIcon      `json:"section_icon"`
 }
 
 type viewIcon struct {
 	Kind  string  `json:"kind"`
 	Value string  `json:"value"`
 	Color *string `json:"color"`
+}
+
+func TestStarterViewNames(t *testing.T) {
+	e := hdtest.New(t, core.Register, resources.Register)
+	ws := e.NewWorkspace()
+	var created core.CoreWorkspace
+	e.Do("POST", "/v1/workspaces", hdtest.Auth{Bearer: ws.Owner.Token}, map[string]any{"name": "Starter views"}).Want(t, 201).JSON(t, &created)
+	a := hdtest.Auth{Bearer: ws.Owner.Token, Workspace: created.ID}
+
+	var views page[view]
+	e.Do("GET", "/v1/views", a, nil).Want(t, 200).JSON(t, &views)
+	if len(views.Data) != 3 {
+		t.Fatalf("starter views %+v", views.Data)
+	}
+	for i, key := range []string{"unassigned", "mine", "open"} {
+		if views.Data[i].DefaultNameKey != key {
+			t.Fatalf("starter view %d: got %+v, want key %s", i, views.Data[i], key)
+		}
+	}
+
+	starter := views.Data[0]
+	var custom view
+	e.Do("POST", "/v1/views", a, map[string]any{"name": starter.Name, "shared": true, "filters": starter.Filters}).Want(t, 201).JSON(t, &custom)
+	e.Do("GET", "/v1/views/"+custom.ID, a, nil).Want(t, 200).JSON(t, &custom)
+	if custom.DefaultNameKey != "" {
+		t.Fatalf("author-chosen name got starter key: %+v", custom)
+	}
+
+	var renamed view
+	e.Do("PATCH", "/v1/views/"+starter.ID, a, map[string]any{"name": "Needs assignment"}).Want(t, 200).JSON(t, &renamed)
+	if renamed.Name != "Needs assignment" || renamed.DefaultNameKey != "" {
+		t.Fatalf("renamed starter view: %+v", renamed)
+	}
 }
 
 func TestViewIcons(t *testing.T) {

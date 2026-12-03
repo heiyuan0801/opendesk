@@ -10,7 +10,7 @@ const dialogGlobals = [
   { name: "prompt", message: "Use a dialog." },
 ];
 const storageGlobals = [
-  { name: "localStorage", message: "Only src/lib/theme.ts keeps anything in storage." },
+  { name: "localStorage", message: "Only the language and theme preferences use local storage." },
   { name: "sessionStorage", message: "Keep tokens in memory." },
 ];
 
@@ -26,11 +26,11 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "warn",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "@typescript-eslint/no-explicit-any": "error",
-      // The access token lives in memory only (contracts/admin.md); the theme is the one thing kept in storage.
+      // The access token lives in memory only (contracts/admin.md).
       "no-restricted-globals": ["error", ...dialogGlobals, ...storageGlobals],
       "no-restricted-properties": [
         "error",
-        { object: "window", property: "localStorage", message: "Only src/lib/theme.ts keeps anything in storage." },
+        { object: "window", property: "localStorage", message: "Only the language and theme preferences use local storage." },
         { object: "window", property: "sessionStorage", message: "Keep tokens in memory." },
       ],
     },
@@ -38,6 +38,10 @@ export default tseslint.config(
   {
     files: ["src/lib/theme.ts", "src/app/RouteStates.tsx"],
     rules: { "no-restricted-globals": ["error", ...dialogGlobals] },
+  },
+  {
+    files: ["src/i18n/index.ts", "src/i18n/i18n.test.ts"],
+    rules: { "no-restricted-globals": ["error", ...dialogGlobals, { name: "sessionStorage", message: "Keep tokens in memory." }] },
   },
   {
     files: ["*.config.{js,ts}"],

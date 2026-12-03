@@ -16,9 +16,11 @@ import (
 
 	"github.com/useopendesk/opendesk/internal/audit"
 	"github.com/useopendesk/opendesk/internal/auth"
+	"github.com/useopendesk/opendesk/internal/events"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/plan"
+	"github.com/useopendesk/opendesk/internal/platformtranslation"
 )
 
 // AIConfig is GET /v1/ai/config.
@@ -44,7 +46,8 @@ type AIConfig struct {
 	OwnKey bool `json:"own_key"`
 	// DecisionsOwnKey reports that its decisions run on its own TypeSafe or provider key
 	// and charge nothing to the AI balance (GET /v1/ai/provider "decisions").
-	DecisionsOwnKey bool `json:"decisions_own_key"`
+	DecisionsOwnKey bool                `json:"decisions_own_key"`
+	Translation     AITranslationConfig `json:"translation"`
 }
 
 // ModelList is GET /v1/ai/models.
@@ -61,6 +64,7 @@ func (s *Service) register(api huma.API) {
 	s.registerSetup(api)
 	s.registerSuggested(api)
 	s.registerProvider(api)
+	s.registerReplyTranslation(api, tags)
 
 	huma.Register(api, huma.Operation{OperationID: "ai-config", Method: http.MethodGet, Path: "/v1/ai/config",
 		Summary: "AI configuration", Description: "Whether AI is available, the models, and the workspace's AI settings.", Tags: tags},
@@ -73,16 +77,22 @@ func (s *Service) register(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			out := AIConfig{Enabled: s.Enabled(), Provider: "none", Features: st.AI(), Costs: map[string]float64{}, AssistantName: AssistantName,
+			rt, err := s.routeFor(ctx, p.WorkspaceID)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			out := AIConfig{Enabled: rt.p != nil, Provider: "none", Features: st.AI(), Costs: map[string]float64{}, AssistantName: AssistantName,
 				Decisions: hd.Engine(s.d.Cfg), Metered: true}
+			platform, err := platformtranslation.Current(ctx, s.d)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			out.Translation = translationConfig(out.Features, platform, out.Enabled)
+			out.Translation.IncomingCache = s.d.Cache != nil
 			for k, v := range plan.Typical {
 				out.Costs[k] = v.USD()
 			}
-			if s.Enabled() {
-				rt, err := s.routeFor(ctx, p.WorkspaceID)
-				if err != nil {
-					return nil, httpx.Wrap(err)
-				}
+			if out.Enabled {
 				out.Provider, out.OwnKey = rt.p.Name(), rt.own
 				out.Models.Default, out.Models.Fast = s.tierModelOn(ctx, rt, out.Features, tierDefault), s.tierModelOn(ctx, rt, out.Features, tierFast)
 				out.Embeddings = s.semantic()
@@ -99,6 +109,9 @@ func (s *Service) register(api huma.API) {
 					}
 				}
 			}
+			if out.Translation.Provider == hd.TranslationBilibili {
+				out.Costs["translate"] = 0
+			}
 			return &struct{ Body AIConfig }{out}, nil
 		})
 
@@ -110,12 +123,12 @@ func (s *Service) register(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			if !s.Enabled() {
-				return nil, errDisabled
-			}
 			rt, err := s.routeFor(ctx, p.WorkspaceID)
 			if err != nil {
 				return nil, httpx.Wrap(err)
+			}
+			if rt.p == nil {
+				return nil, errDisabled
 			}
 			if rt.own {
 				return &struct{ Body ModelList }{ModelList{Data: s.ownModelList(ctx, rt), Default: rt.models.Default, Fast: rt.models.Fast}}, nil
@@ -130,11 +143,19 @@ func (s *Service) register(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			if !s.Enabled() {
-				return nil, errDisabled
-			}
 			patch, err := hd.ValidateAIPatch(in.Body, s.modelCheck(ctx, p.WorkspaceID))
 			if err != nil {
+				return nil, err
+			}
+			workspaceAI, err := s.llmConfigured(ctx, p.WorkspaceID)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			platform, err := platformtranslation.Current(ctx, s.d)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			if err := validateTranslationSettingsAvailability(patch, workspaceAI, platform.Enabled); err != nil {
 				return nil, err
 			}
 			var out hd.AISettings
@@ -144,6 +165,21 @@ func (s *Service) register(api huma.API) {
 						updated_at = now() WHERE id = $1`, p.WorkspaceID, patch); err != nil {
 						return err
 					}
+				}
+				st, err := hd.LoadSettings(ctx, tx, p.WorkspaceID)
+				if err != nil {
+					return err
+				}
+				out = st.AI()
+				if patch["auto_translate_incoming"] == true || patch["auto_translate_outgoing"] == true {
+					// The master switch may be off while configuring features for later use.
+					selected := out
+					selected.Enabled = true
+					if !translationConfig(selected, platform, workspaceAI).Enabled {
+						return errTranslationUnavailable
+					}
+				}
+				if len(patch) > 0 {
 					keys := make([]string, 0, len(patch))
 					for k := range patch {
 						keys = append(keys, k)
@@ -152,10 +188,11 @@ func (s *Service) register(api huma.API) {
 						map[string]any{"changes": keys}); err != nil {
 						return err
 					}
+					if _, err := events.Publish(ctx, tx, events.Event{WorkspaceID: p.WorkspaceID, Type: "ai_settings.updated", Data: struct{}{}}); err != nil {
+						return err
+					}
 				}
-				st, err := hd.LoadSettings(ctx, tx, p.WorkspaceID)
-				out = st.AI()
-				return err
+				return nil
 			})
 			if err != nil {
 				return nil, httpx.Wrap(err)
@@ -195,9 +232,6 @@ func (s *Service) register(api huma.API) {
 			p, err := auth.RequireWorkspace(ctx, auth.RoleAgent, auth.ScopeTicketsWrite)
 			if err != nil {
 				return nil, httpx.Wrap(err)
-			}
-			if !s.Enabled() {
-				return nil, errDisabled
 			}
 			tid, err := resolveVisibleTicket(ctx, s.d.DB.Pool, p, in.ID)
 			if err != nil {
@@ -348,9 +382,6 @@ func (s *Service) register(api huma.API) {
 				if p == nil || !(p.HasScope(auth.ScopeTicketsRead) || p.HasScope(auth.ScopeContactsRead) || p.HasScope(auth.ScopeKBRead)) {
 					return nil, httpx.Forbidden()
 				}
-			}
-			if !s.Enabled() {
-				return nil, errDisabled
 			}
 			q := strings.TrimSpace(in.Q)
 			if q == "" {

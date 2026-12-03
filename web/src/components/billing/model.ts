@@ -232,7 +232,7 @@ export function planPrice(b: Billing, plan: PaidPlan, interval: "month" | "year"
 
 /** The workspace may start a subscription: it has none, and no complimentary plan without an end. */
 export function canSubscribe(b: Billing): boolean {
-  return b.billing_enabled && !hasSubscription(b) && (!b.complimentary || !!b.complimentary.until);
+  return b.billing_enabled && !b.prepaid_active && !hasSubscription(b) && (!b.complimentary || !!b.complimentary.until);
 }
 
 /** The Premium card shows: Premium can be bought, or the workspace is on it. */

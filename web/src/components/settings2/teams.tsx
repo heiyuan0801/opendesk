@@ -152,7 +152,7 @@ export function BrandMark({ brand, size = "md", className }: { brand: Pick<Brand
 }
 
 export function brandItems(brands: Brand[]): PickerItem[] {
-  return brands.map((b) => ({ value: b.id, label: b.name, icon: <BrandMark brand={b} size="xs" />, hint: b.is_default ? "Default" : undefined }));
+  return brands.map((b) => ({ value: b.id, label: b.name, icon: <BrandMark brand={b} size="xs" />, hint: b.is_default ? i18n.t("settingsTeams:brands.default") : undefined }));
 }
 
 /** One brand, as a builder-style value button. */

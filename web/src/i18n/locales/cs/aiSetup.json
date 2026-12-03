@@ -77,6 +77,8 @@
       "vscode": "Přidejte tento obsah jako .vscode/mcp.json do svého workspace. VS Code si při prvním použití vyžádá klíč a bezpečně ho uloží.",
       "other": "Funguje každý klient podporující Streamable HTTP: přes OAuth, pokud podporuje specifikaci autorizace MCP, jinak s klíčem API v hlavičce Authorization."
     },
+    "keyLocation": "Pokud klient používá klíč API, otevřete <keys>Nastavení → Klíče API</keys> a zvolte „Nový klíč“. Níže můžete také vytvořit klíč pro konkrétního klienta.",
+    "keyLocationAsk": "Pokud klient používá klíč API, požádejte správce pracovního prostoru o jeho vytvoření v části „Nastavení → Klíče API“.",
     "keyNeeded": "Tento klient odesílá klíč API v hlavičce.",
     "keyCreate": "Vytvořit pro něj klíč",
     "keyAskAdmin": "Požádejte administrátora, aby pro něj vytvořil klíč API.",

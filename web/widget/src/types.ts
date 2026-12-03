@@ -37,6 +37,9 @@ export type WidgetConfig = {
   brand_color: string | null;
   greeting: string;
   help_center_url: string | null;
+  /** The instance's public website, used by the attribution link. */
+  site_url?: string | null;
+  site_name?: string;
   require_email: boolean;
   /** Workspace default language (BCP 47) for visitors whose browser language isn't supported. */
   locale?: string | null;

@@ -43,7 +43,7 @@ export function decisionsOnOwnKey(ws: WsData): boolean {
 const m = (id: string, name: string, vendor: string, context_length: number | null = null): AIModel => ({ id, name, vendor, context_length, usd_per_mtok: null, typical_reply_usd: null });
 
 /** The models each provider lists for a key (no prices: the workspace pays its provider). */
-export const OWN_MODELS: Record<AIKeyKind, AIModel[]> = {
+const OWN_MODELS: Record<AIKeyKind, AIModel[]> = {
   openrouter: [
     m("anthropic/claude-sonnet-5.5", "Claude Sonnet 5.5", "Anthropic", 1_000_000),
     m("anthropic/claude-haiku-5.5", "Claude Haiku 5.5", "Anthropic", 200_000),
@@ -65,6 +65,14 @@ export const OWN_MODELS: Record<AIKeyKind, AIModel[]> = {
   openai: [m("llama-4.1-70b-instruct", "llama-4.1-70b-instruct", ""), m("qwen-3.5-32b", "qwen-3.5-32b", ""), m("mistral-large-3", "mistral-large-3", "")],
 };
 
+const WEILAI_MODELS = [m("deepseek-v4.1-flash", "DeepSeek V4.1 Flash", "DeepSeek")];
+
+export function providerModels(kind: AIKeyKind, host = ""): AIModel[] {
+  if (kind === "openai" && host === "weilai.chat") return WEILAI_MODELS;
+  if (kind === "openai" && host === "no-model-list.example.test") return [];
+  return OWN_MODELS[kind];
+}
+
 /** A provider's usual default and fast models; an OpenAI-compatible endpoint has none. */
 export const OWN_DEFAULTS: Partial<Record<AIKeyKind, [string, string]>> = {
   openrouter: ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5"],
@@ -73,7 +81,7 @@ export const OWN_DEFAULTS: Partial<Record<AIKeyKind, [string, string]>> = {
 
 /** The models a key may use: the provider's list plus the key's own defaults. */
 export function keyModels(k: MockAIKey): AIModel[] {
-  const list = [...OWN_MODELS[k.kind]];
+  const list = [...providerModels(k.kind, k.base_url_host)];
   for (const id of [k.model, k.fast_model]) if (id && !list.some((x) => x.id === id)) list.unshift(m(id, id, ""));
   return list;
 }

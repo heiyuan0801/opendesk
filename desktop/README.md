@@ -1,4 +1,4 @@
-# opendesk desktop
+# HeyKefu desktop
 
 The desktop app for macOS, Windows and Linux: an Electron shell around an
 instance's own web app, adding what a browser can't: OS notifications, a dock or
@@ -14,8 +14,8 @@ scripts/       build.mjs (esbuild), icons.cjs (renders build/ icons from brand/)
 build/         icons and macOS entitlements for electron-builder
 ```
 
-It works with opendesk Cloud and any self-hosted instance; the server is chosen
-at runtime and remembered. The web app does the rest when it sees
+The installed app opens the HeyKefu workspace directly. The web app does the
+rest when it sees
 `window.opendeskDesktop` (`web/src/lib/desktop.ts`): it sets
 `<html data-desktop>`, lays itself out for the window chrome, mirrors
 notifications, keeps the badge in step and runs OAuth sign-in through the shell.
@@ -28,10 +28,11 @@ it from `desktop/` (or with `pnpm -C desktop …` from the root).
 ```sh
 cd desktop
 pnpm install
-pnpm dev                    # builds dist/ and opens the app: the server picker on first launch
+pnpm dev                    # builds dist/ and opens the local app on port 5173
 ```
 
-Point it at a local instance without the picker:
+The development default is `http://localhost:5173`. Start the web app and API
+first. Point the desktop at another development instance with:
 
 ```sh
 cd web && pnpm dev:mock     # or `pnpm dev` against a running API
@@ -50,8 +51,26 @@ add a few switches after `pnpm dev --`:
 | `OPENDESK_DESKTOP_SANDBOX=<dir>` | a throwaway run for automated testing: settings in `<dir>`, no `opendesk://` handler, no OS notifications, badge or Dock icon, an invisible click-through window |
 | `--capture=<dir>` | save screenshots after load (`--capture-paths=/a;;/b\|script`, `--capture-name`, `--capture-quit=1`); each is also composited over a stand-in for the macOS material with the traffic lights drawn in, since a page capture has neither |
 
-`pnpm typecheck` checks main, preloads and picker. `pnpm icons` re-renders
-`build/icon.png` (macOS grid) and copies the Windows and Linux icons from `brand/icons`.
+`pnpm typecheck` checks main, preloads and picker. `pnpm icons` exports the macOS,
+Windows, and Linux icons from `brand/heykefu/app-icon.png`.
+
+Installed builds open `https://heykefu.com/app/` with the API on the same origin.
+The workspace uses `/config.js` and `/config.json` on `https://heykefu.com`, and
+`wss://heykefu.com/socket` for realtime. The Help menu links to `https://heykefu.com/`
+and `https://heykefu.com/docs/`. The server picker is for
+unpackaged development. If the service cannot be reached, the app retries it.
+
+| Variable | Purpose |
+| --- | --- |
+| `OPENDESK_UPDATE_URL` | HTTPS update feed for the release. Builds from a fork in GitHub Actions default to that fork's feed. |
+| `OPENDESK_RELEASE_NOTES_URL` | HTTPS base for release notes, before the `desktop-v<version>` path. A fork's GitHub Actions builds default to its release tags. |
+
+On Apple silicon, `pnpm run package:local-mac` creates an ad-hoc signed **HeyKefu Local**
+DMG in `release/`. Start the local web app and API before opening it. It uses the local
+app at `http://localhost:5173` and a separate app profile. HTTP is limited to the packaged
+local development services. Use the regular packaging commands for an HTTPS deployment.
+`pnpm run package:heykefu-mac` creates an ad-hoc signed Apple silicon DMG for
+testing the hosted app. The ordinary release workflow handles distribution signing.
 
 ## Package
 
@@ -66,7 +85,7 @@ pnpm dist                   # installers for this OS in release/, publishing not
 | Windows | `opendesk-<v>-setup.exe` (NSIS, per user, x64 and arm64) |
 | Linux | `.AppImage` and `.deb` (x64 and arm64) |
 
-App id `sh.opendesk.desktop`, product name `opendesk`, URL scheme `opendesk://`.
+App id `sh.opendesk.desktop`, product name `HeyKefu`, URL scheme `opendesk://`.
 
 ## Release
 

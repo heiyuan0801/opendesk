@@ -16,6 +16,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/useopendesk/opendesk/internal/config"
+	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/jobs"
@@ -27,6 +28,10 @@ type AISettings struct {
 	AutoTriage    bool `json:"auto_triage"`
 	AutoSummarize bool `json:"auto_summarize"`
 	WidgetAnswers bool `json:"widget_answers"`
+	// Automatic ticket translation starts only after a workspace admin enables it.
+	AutoTranslateIncoming bool   `json:"auto_translate_incoming"`
+	AutoTranslateOutgoing bool   `json:"auto_translate_outgoing"`
+	TranslationProvider   string `json:"translation_provider" enum:"default,workspace_ai,bilibili"`
 	// Assistant offers the assistant panel (Ollie) to the workspace's members.
 	Assistant bool `json:"assistant"`
 	// AssistantPeer lets members' Ollie ask a teammate's Ollie, for the members who opt in
@@ -57,7 +62,7 @@ type AISettings struct {
 // DefaultAISettings apply to keys a workspace has not set.
 func DefaultAISettings() AISettings {
 	return AISettings{Enabled: true, Assistant: true, AssistantAuto: []string{}, DraftTools: true, Tone: "friendly", ReplyLanguage: "customer",
-		WidgetMaxReplies: DefaultWidgetMaxReplies, WidgetBlockedTopics: []string{}, WidgetCollectEmail: true}
+		TranslationProvider: TranslationDefault, WidgetMaxReplies: DefaultWidgetMaxReplies, WidgetBlockedTopics: []string{}, WidgetCollectEmail: true}
 }
 
 // AI returns the workspace's AI settings with defaults for unset keys.
@@ -75,6 +80,9 @@ func (s Settings) AI() AISettings {
 			field("auto_triage", &a.AutoTriage)
 			field("auto_summarize", &a.AutoSummarize)
 			field("widget_answers", &a.WidgetAnswers)
+			field("auto_translate_incoming", &a.AutoTranslateIncoming)
+			field("auto_translate_outgoing", &a.AutoTranslateOutgoing)
+			field("translation_provider", &a.TranslationProvider)
 			field("assistant", &a.Assistant)
 			field("assistant_peer", &a.AssistantPeer)
 			field("assistant_auto", &a.AssistantAuto)
@@ -106,6 +114,9 @@ func (s Settings) AI() AISettings {
 	if a.ReplyLanguage != "workspace" {
 		a.ReplyLanguage = "customer"
 	}
+	if !validTranslationProvider(a.TranslationProvider) {
+		a.TranslationProvider = TranslationDefault
+	}
 	if strings.TrimSpace(a.Tone) == "" {
 		a.Tone = "friendly"
 	}
@@ -129,10 +140,24 @@ type AISettingsPatch struct {
 	FastModel     *string   `json:"fast_model,omitempty" maxLength:"200"`
 	WidgetModel   *string   `json:"widget_model,omitempty" maxLength:"200"`
 
+	AutoTranslateIncoming *bool   `json:"auto_translate_incoming,omitempty"`
+	AutoTranslateOutgoing *bool   `json:"auto_translate_outgoing,omitempty"`
+	TranslationProvider   *string `json:"translation_provider,omitempty" enum:"default,workspace_ai,bilibili"`
+
 	WidgetMaxReplies    *int      `json:"widget_max_replies,omitempty" minimum:"1" maximum:"100"`
 	WidgetBlockedTopics *[]string `json:"widget_blocked_topics,omitempty" maxItems:"20"`
 	WidgetMonthlyCapUSD *float64  `json:"widget_monthly_cap_usd,omitempty" minimum:"0" maximum:"10000" doc:"US dollars, rounded to cents"`
 	WidgetCollectEmail  *bool     `json:"widget_collect_email,omitempty"`
+}
+
+const (
+	TranslationDefault     = "default"
+	TranslationWorkspaceAI = "workspace_ai"
+	TranslationBilibili    = "bilibili"
+)
+
+func validTranslationProvider(provider string) bool {
+	return provider == TranslationDefault || provider == TranslationWorkspaceAI || provider == TranslationBilibili
 }
 
 // DefaultWidgetMaxReplies is how many replies the widget agent gives in one
@@ -163,6 +188,18 @@ func ValidateAIPatch(p AISettingsPatch, allowedModel func(string) bool) (map[str
 	}
 	if p.WidgetAnswers != nil {
 		out["widget_answers"] = *p.WidgetAnswers
+	}
+	if p.AutoTranslateIncoming != nil {
+		out["auto_translate_incoming"] = *p.AutoTranslateIncoming
+	}
+	if p.AutoTranslateOutgoing != nil {
+		out["auto_translate_outgoing"] = *p.AutoTranslateOutgoing
+	}
+	if p.TranslationProvider != nil {
+		if !validTranslationProvider(*p.TranslationProvider) {
+			return nil, httpx.Validation("translation_provider must be default, workspace_ai, or bilibili")
+		}
+		out["translation_provider"] = *p.TranslationProvider
 	}
 	if p.Assistant != nil {
 		out["assistant"] = *p.Assistant
@@ -318,6 +355,16 @@ func SetAIHooks(h *AIHooks) { aiHooks.Store(h) }
 // GetAIHooks returns the installed hooks, or nil.
 func GetAIHooks() *AIHooks { return aiHooks.Load() }
 
+// LLMConfigured reports whether the instance or this workspace has an LLM provider.
+func LLMConfigured(ctx context.Context, q db.Querier, wid uuid.UUID, instance bool) (bool, error) {
+	if instance {
+		return true, nil
+	}
+	var own bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ai_provider_keys WHERE workspace_id = $1)`, wid).Scan(&own)
+	return own, err
+}
+
 // AIEmbeddingsOn reports whether semantic indexing runs on this instance.
 func AIEmbeddingsOn(cfg *config.Config) bool {
 	return cfg != nil && cfg.AIEnabled() && cfg.EmbeddingsDriver != "" && cfg.EmbeddingsDriver != "none"
@@ -337,7 +384,7 @@ func EnqueueAIEmbed(ctx context.Context, tx pgx.Tx, jc domain.Jobs, cfg *config.
 // EnqueueAIWidgetAnswer queues the widget answer bot for a visitor message when the
 // workspace turned it on. It only inserts a job; the request never waits for the model.
 func EnqueueAIWidgetAnswer(ctx context.Context, tx pgx.Tx, jc domain.Jobs, cfg *config.Config, wid, tid, mid uuid.UUID, pageURL string) error {
-	if jc == nil || cfg == nil || !cfg.AIEnabled() {
+	if jc == nil || cfg == nil {
 		return nil
 	}
 	s, err := LoadSettings(ctx, tx, wid)
@@ -346,6 +393,9 @@ func EnqueueAIWidgetAnswer(ctx context.Context, tx pgx.Tx, jc domain.Jobs, cfg *
 	}
 	if a := s.AI(); !a.Enabled || !a.WidgetAnswers {
 		return nil
+	}
+	if configured, err := LLMConfigured(ctx, tx, wid, cfg.AIEnabled()); err != nil || !configured {
+		return err
 	}
 	// A short delay lets a burst of quick messages get one reply about all of them: the
 	// job of an earlier message sees it is no longer the latest and does nothing.

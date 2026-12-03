@@ -2,6 +2,7 @@
 // by the self-hosted binary at /admin/config.js, or written at deploy time on
 // Cloudflare Pages), falling back to the VITE_* build env for development. One
 // build therefore serves any deployment.
+import { useSyncExternalStore } from "react";
 
 export type AdminConfig = {
   /** The API origin, without a trailing slash. */
@@ -16,7 +17,8 @@ export type AdminConfig = {
   base: string;
 };
 
-type RawConfig = Partial<Record<"apiUrl" | "turnstileSiteKey" | "appUrl" | "envLabel", unknown>>;
+type Brand = { name: string; logoUrl?: string; iconUrl?: string };
+type RawConfig = Partial<Record<"apiUrl" | "turnstileSiteKey" | "appUrl" | "envLabel", unknown>> & { brand?: Brand };
 
 declare global {
   interface Window {
@@ -85,3 +87,39 @@ export const config: AdminConfig = readConfig(
   import.meta.env,
   typeof location !== "undefined" ? location.origin : undefined,
 );
+
+export let customBrand = typeof window !== "undefined" ? window.__OPENDESK_ADMIN__?.brand : undefined;
+const siteBrandListeners = new Set<() => void>();
+
+export function hasCustomIdentity(brand: Brand): boolean {
+  return brand.name !== "opendesk" || !!(brand.logoUrl || brand.iconUrl);
+}
+
+function subscribeSiteBrand(listener: () => void) {
+  siteBrandListeners.add(listener);
+  return () => { siteBrandListeners.delete(listener); };
+}
+
+export function useSiteBrand() {
+  return useSyncExternalStore(subscribeSiteBrand, () => customBrand);
+}
+
+function applySiteBrand(brand: Brand | null) {
+  if (typeof brand?.name !== "string" || !brand.name) return;
+  customBrand = brand;
+  siteBrandListeners.forEach((listener) => listener());
+}
+
+export async function loadSiteBrand() {
+  window.addEventListener("opendesk:site-brand", (event) => applySiteBrand((event as CustomEvent<Brand>).detail));
+  if (config.base !== "/" && customBrand) return;
+  try {
+    const response = await fetch(`${config.apiUrl}/v1/public/site-settings`, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(1500),
+    });
+    if (response.ok) applySiteBrand(await response.json() as Brand);
+  } catch {
+    // Start with the configured brand when the public API is unavailable.
+  }
+}

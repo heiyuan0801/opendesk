@@ -112,9 +112,9 @@ struct AccountSwitcherPanel: View {
         .opacity(session.accounts.count >= AccountKeyring.maxAccounts ? 0.5 : 1)
     }
 
-    /// The address, and the server when it isn't Cloud.
+    /// The address and server identify the account.
     static func detail(_ account: DeviceAccount) -> String {
-        account.instance.isCloud ? account.email : "\(account.email) · \(account.instance.displayHost)"
+        "\(account.email) · \(account.instance.displayHost)"
     }
 
     private func handleDemo() {
@@ -153,7 +153,7 @@ extension AccountConfirm {
             message += " \(next.email) opens next."
         }
         return AccountConfirm(
-            title: others.isEmpty ? "Sign out of opendesk?" : "Sign out of \(account.email)?",
+            title: others.isEmpty ? "Sign out of \(AppInfo.displayName)?" : "Sign out of \(account.email)?",
             message: message,
             confirmTitle: "Sign out"
         ) {

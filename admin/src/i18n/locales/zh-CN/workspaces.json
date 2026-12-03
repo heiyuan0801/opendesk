@@ -1,0 +1,236 @@
+{
+  "list": {
+    "title": "工作区",
+    "search": "按名称、URL 标识、ID 或成员邮箱搜索",
+    "filterLabel": "筛选工作区",
+    "filter": {
+      "all": "全部",
+      "suspended": "已暂停",
+      "paid": "付费",
+      "free": "免费",
+      "complimentary": "赠送套餐",
+      "test": "测试"
+    },
+    "noMatch": "没有匹配的工作区",
+    "noMatchHint": "请换一个名称、URL 标识、ID 或成员邮箱搜索，或清除筛选条件。",
+    "empty": "暂无工作区",
+    "emptyHint": "用户注册并创建的工作区会显示在这里。",
+    "col": {
+      "workspace": "工作区",
+      "plan": "套餐",
+      "subscription": "订阅",
+      "members": "成员",
+      "lastActivity": "最近活动",
+      "created": "创建时间"
+    }
+  },
+  "detail": {
+    "all": "所有工作区",
+    "slug": "URL 标识",
+    "createdActive": "创建于 <created/>，最近活动 <active/>",
+    "unlimited": "不限",
+    "gb": "{{gb}} GB",
+    "restore": {
+      "title": "恢复此工作区？",
+      "button": "恢复工作区",
+      "text": "<b>{{name}}</b> 的成员、API 密钥、聊天组件和帮助中心将恢复使用。暂停期间忽略的入站邮件不会补处理。"
+    },
+    "suspend": {
+      "button": "暂停工作区",
+      "title": "暂停 {{name}}？",
+      "description": "成员、API 密钥、聊天组件和帮助中心将暂时无法使用。入站邮件只保存，暂停期间不会处理邮件或发送任何内容。数据将保留。"
+    },
+    "delete": {
+      "button": "删除工作区",
+      "title": "删除 {{name}}？",
+      "description": "此工作区的所有工单、联系人、文章、邮箱和设置都将永久删除，Stripe 订阅也将取消。此操作无法撤销。"
+    },
+    "toast": {
+      "restored": "工作区已恢复",
+      "suspended": "工作区已暂停",
+      "deleted": "已删除 {{name}}"
+    },
+    "suspendedHint": "成员可以登录并查看此工作区。工作区恢复后，各项功能才会重新运行。",
+    "test": {
+      "deleted": "测试工作区，删除时间为 <time/>",
+      "kept": "测试工作区，保留至手动删除",
+      "adding": "正在添加示例数据。",
+      "sample": "示例数据包含 {{counts}}。",
+      "noSample": "没有示例数据。",
+      "outOfCounts": "此工作区不计入概览统计。"
+    },
+    "counts": {
+      "title": "数量统计",
+      "tickets": "工单",
+      "openTickets": "处理中工单",
+      "contacts": "联系人",
+      "articles": "文章",
+      "brands": "品牌",
+      "apiKeys": "API 密钥",
+      "webhooks": "Webhook"
+    },
+    "members": {
+      "title": "成员",
+      "pending_other": "{{n}} 份待接受的邀请",
+      "member": "成员",
+      "empty": "暂无成员",
+      "emptyHint": "所有成员都已离开此工作区。"
+    },
+    "mailboxes": {
+      "title": "邮箱",
+      "mailbox": "邮箱",
+      "kinds": "收发方式",
+      "status": "状态",
+      "lastSync": "最近同步",
+      "empty": "暂无邮箱",
+      "emptyHint": "此工作区尚未连接邮箱。"
+    },
+    "limits": {
+      "title": "套餐和限额",
+      "edit": "编辑自定义限额",
+      "planDefault": "套餐默认值",
+      "override": "自定义",
+      "mailboxes": "邮箱",
+      "members": "成员",
+      "monthlyAi": "每月 AI 用量",
+      "collabStorage": "Collab 存储空间",
+      "noBilling": "此实例已关闭计费，所有用量均不限。自定义限额已保留，启用计费后才会生效。"
+    },
+    "sub": {
+      "none": "暂无订阅。",
+      "billingOff": "此实例已关闭计费。",
+      "billed": "计费周期",
+      "yearly": "按年",
+      "monthly": "按月",
+      "seats": "席位",
+      "seatsLine": "{{billed}} 个计费席位，共 {{total}} 个",
+      "ends": "结束日期",
+      "renews": "续费日期",
+      "canceling": "已安排取消",
+      "stripeCustomer": "Stripe 客户"
+    },
+    "ai": {
+      "title": "AI 用量",
+      "remaining": "剩余用量",
+      "allowance": "每月额度",
+      "allowanceUsed": "已用月度额度",
+      "purchasedLeft": "剩余购买额度",
+      "period": "本周期为 {{start}} 至 {{end}}",
+      "feature": "功能",
+      "calls": "调用次数",
+      "charged": "扣费",
+      "providerCost": "服务商成本",
+      "total": "合计",
+      "none": "本周期没有 AI 调用。"
+    },
+    "grant": {
+      "note": "备注",
+      "title": "发放 AI 额度",
+      "description": "为 {{name}} 发放 AI 额度。它与充值额度一样，在月度额度用尽后扣除，有效期不限。",
+      "confirm": "发放",
+      "confirmAmount": "发放 {{amount}}",
+      "done": "已发放 {{amount}} 的 AI 额度",
+      "amount": "金额",
+      "amountHint": "金额范围为 {{min}} 至 {{max}}。",
+      "noteHint": "{{length}} / {{max}}。备注会记录到审计日志。",
+      "notePlaceholder": "发放原因及相关工单"
+    },
+    "audit": {
+      "title": "工作区审计日志",
+      "last_other": "最近 {{count}} 条",
+      "who": "操作人",
+      "instanceAdmin": "实例管理员",
+      "apiKey": "API 密钥",
+      "system": "系统",
+      "emptyHint": "设置、成员和密钥的变更会显示在这里。"
+    }
+  },
+  "limitsDialog": {
+    "title": "自定义限额",
+    "description": "{{name}} 将使用自定义限额。更换套餐后，自定义限额仍然有效。",
+    "save": "保存自定义限额",
+    "saved": "限额已保存",
+    "noBilling": "此实例已关闭计费，所有用量均不限。自定义限额已保留，启用计费后才会生效。",
+    "usePlan": "采用套餐默认值",
+    "usePlanFor": "{{label}} 使用套餐默认值",
+    "planApplies": "当前采用套餐默认限额。",
+    "max_mailboxes": {
+      "label": "邮箱",
+      "hint": "填 0 表示不限。"
+    },
+    "max_members": {
+      "label": "成员",
+      "hint": "填 0 表示不限。"
+    },
+    "monthly_ai_usd": {
+      "label": "每月 AI 额度",
+      "hint": "每月包含的 AI 额度，以美元计。"
+    },
+    "collab_storage_gb": {
+      "label": "Collab 存储空间",
+      "hint": "整个工作区共享的 Collab 邮件存储空间。填 0 表示不限。"
+    }
+  },
+  "complimentary": {
+    "title": "赠送套餐",
+    "plan": "套餐",
+    "none": "无",
+    "ends": "结束日期",
+    "noEnd": "不设结束日期",
+    "endedOn": "已于 {{date}} 结束",
+    "note": "备注",
+    "hintBilling": "无需订阅即可赠送 Pro 或 Premium。工作区原有订阅继续生效，两者中较高的套餐适用。",
+    "covered": "工作区已付费订阅此套餐或更高套餐。赠送套餐在原订阅有效期间不会改变当前权益。",
+    "hintNoBilling": "此实例已关闭计费，所有工作区的用量均不限。只要实例已启用 Collab，所有工作区都可以使用。赠送记录会保留，启用计费后才会生效。",
+    "noBilling": "此实例已关闭计费。赠送记录会保留，启用计费后才会生效。",
+    "planHint_other": "邮箱和成员不限，每个付费席位每月有 ${{ai}} 的 AI 额度（当前 {{n}} 个席位），同时包含每席位 {{gb}} GB 的 Collab 邮件存储空间。",
+    "give": {
+      "title": "赠送套餐",
+      "description": "{{name}} 可以免费使用此套餐，直至结束日期。现有订阅继续生效，并按两者中较高的套餐执行。",
+      "confirm": "赠送 {{plan}}",
+      "done": "已赠送 {{plan}}",
+      "doneUntil": "已赠送 {{plan}}，有效期至 {{date}}"
+    },
+    "edit": {
+      "title": "修改赠送套餐",
+      "done": "赠送套餐已保存"
+    },
+    "end": {
+      "title": "结束赠送套餐？",
+      "button": "结束套餐",
+      "done": "赠送套餐已结束",
+      "body": "<b>{{name}}</b> 将立即失去 {{plan}} 权益，恢复使用现有订阅的套餐。没有订阅时将恢复为 Free。Free 会停用 Collab，已连接的邮件账号将保留并停止同步。",
+      "titleEnded": "移除已结束的套餐？",
+      "buttonEnded": "移除套餐",
+      "doneEnded": "已移除结束的套餐",
+      "bodyEnded": "<b>{{name}}</b> 的 {{plan}} 已于 {{date}} 结束。移除后，此页面将清除套餐和备注。审计日志会保留记录。"
+    },
+    "endsOn": "于 {{date}} 结束。",
+    "lastDay": "最后一天",
+    "lastDayHint": "套餐将在你所在时区的这一天结束时到期。",
+    "noteHint": "{{length}} / {{max}}。仅管理员可见。",
+    "notePlaceholder": "赠送原因及申请人",
+    "until": {
+      "none": "不设结束日期",
+      "14": "2 周",
+      "30": "30 天",
+      "90": "90 天",
+      "365": "1 年",
+      "date": "指定结束日期"
+    },
+    "dateError": {
+      "format": "请输入日期，例如 2026-12-31。",
+      "noSuchDay": "该日期无效。",
+      "past": "请选择未来的日期。"
+    }
+  },
+  "collab": {
+    "title": "Collab",
+    "accounts": "邮件账号",
+    "stored": "邮件存储用量",
+    "ofUnlimited": "（容量不限）",
+    "ofGb": "/ {{gb}} GB",
+    "hintBilling": "付费或赠送的 Pro 和 Premium 套餐均包含 Collab。",
+    "hintNoBilling": "此实例已关闭计费。只要实例已启用 Collab，所有工作区都可以使用。"
+  }
+}

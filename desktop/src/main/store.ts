@@ -7,10 +7,12 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type Instance = {
-  /** The web app origin, e.g. https://app.opendesk.sh. */
+  /** The selected instance's web app origin. */
   appOrigin: string;
   /** The API origin from the instance's config.json (often the app origin). */
   apiOrigin: string;
+  docsUrl?: string;
+  websiteUrl?: string;
 };
 
 export type Bounds = { x?: number; y?: number; width: number; height: number; maximized?: boolean };

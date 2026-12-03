@@ -102,9 +102,6 @@ type AISettingsView struct {
 // succeeded. A Model of "" picks the workspace's model for the feature's tier. Usage rows
 // hold counts only; on the workspace's own key nothing is charged.
 func (s *Service) Complete(ctx context.Context, wid uuid.UUID, userID *uuid.UUID, feature string, req Request) (Response, error) {
-	if !s.Enabled() {
-		return Response{}, errDisabled
-	}
 	c := s.newCall(wid, userID, nil, feature)
 	resp, err := c.run(ctx, req, nil)
 	if err != nil {
@@ -122,9 +119,6 @@ func ParseJSON(text string, v any) error { return parseJSON(text, v) }
 // the turn's estimate, streams text through onDelta, and charges only when the turn
 // succeeded. Usage rows hold counts only. On the workspace's own key nothing is charged.
 func (s *Service) AssistantTurn(ctx context.Context, wid uuid.UUID, userID *uuid.UUID, req ChatRequest, onDelta func(string)) (ChatResponse, error) {
-	if !s.Enabled() {
-		return ChatResponse{}, errDisabled
-	}
 	c := s.newCall(wid, userID, nil, "assistant")
 	req.Model = c.resolveModel(ctx, req.Model)
 	if err := c.reserve(ctx, req.Model, chatTokens(req), req.MaxTokens); err != nil {

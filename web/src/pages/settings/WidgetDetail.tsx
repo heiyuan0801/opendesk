@@ -48,7 +48,6 @@ import { atLeast, useRole, useWorkspace } from "@/lib/session";
 import { AI_TONE, tone } from "@/lib/tones";
 import { cn } from "@/lib/cn";
 
-const HOSTED = "https://app.opendesk.sh";
 const OFFLINE_MAX = 300;
 
 /** The widget is served by the app itself: the hosted app, or this self-hosted instance. */
@@ -57,10 +56,9 @@ export const widgetOrigin = appOrigin;
 /** The API origin for `data-api`, when the widget can't infer it from where it loads. */
 function widgetApi(origin: string): string | null {
   if (!config.apiUrl) return null;
-  const inferred = origin === HOSTED ? "https://api.opendesk.sh" : origin;
   try {
     const a = new URL(config.apiUrl, window.location.href).origin;
-    return a === inferred ? null : a;
+    return a === origin ? null : a;
   } catch {
     return null;
   }

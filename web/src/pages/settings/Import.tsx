@@ -135,9 +135,9 @@ export default function ImportPage() {
           <h2 className="text-[13px] font-semibold tracking-[-0.01em]">{current ? t("pick.again") : t("pick.title")}</h2>
           <p className="mt-0.5 text-[12px] leading-[18px] text-fg-3">
             {!admin ? t("pick.adminsOnly") : active ? t("pick.oneAtATime") : t("pick.hint")}{" "}
-            <a href={DOCS} target="_blank" rel="noopener noreferrer" className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg">
+            {DOCS && <a href={DOCS} target="_blank" rel="noopener noreferrer" className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg">
               {t("pick.guide")}
-            </a>
+            </a>}
           </p>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

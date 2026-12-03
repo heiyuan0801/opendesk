@@ -24,6 +24,7 @@ final class SignInFlow: Identifiable {
     @ObservationIgnored var onSignedIn: (@MainActor (APIClient, AuthConfig?) async throws -> Void)?
 
     init(instance: Instance, config: AuthConfig? = nil, adding: Bool) {
+        let instance = Instance.fixedHosted ?? instance
         self.instance = instance
         self.adding = adding
         authConfig = config
@@ -33,9 +34,14 @@ final class SignInFlow: Identifiable {
 
     func loadAuthConfig() async {
         let target = instance
+        guard target.isConfigured else { return }
         do {
-            let config = try await InstanceResolver().authConfig(for: target.apiURL)
+            let (resolved, config) = try await InstanceResolver().check(target)
             guard target == instance else { return }
+            if resolved != target {
+                useInstance(resolved, config: config)
+                return
+            }
             authConfig = config
             authConfigError = nil
         } catch {
@@ -46,13 +52,14 @@ final class SignInFlow: Identifiable {
 
     /// Moves the sign-in to another server.
     func useInstance(_ next: Instance, config: AuthConfig?) {
+        if let fixed = Instance.fixedHosted, next != fixed { return }
         instance = next
-        if !adding { Preferences.instance = next }
+        if Instance.fixedHosted == nil, !adding { Preferences.instance = next.isConfigured ? next : nil }
         authConfig = config
         authConfigError = nil
         api = APIClient(instance: next)
         attest = AppAttestClient(api: api)
-        if config == nil { Task { await loadAuthConfig() } }
+        if config == nil, next.isConfigured { Task { await loadAuthConfig() } }
     }
 
     // MARK: Steps

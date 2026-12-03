@@ -23,7 +23,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
-	"golang.org/x/oauth2/github"
 
 	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/config"
@@ -31,8 +30,10 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/displayname"
 	"github.com/useopendesk/opendesk/internal/emails"
+	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
+	"github.com/useopendesk/opendesk/internal/platformmail"
 )
 
 // oauthBindCookie ties an OAuth callback to the browser that started it.
@@ -75,10 +76,11 @@ func pkceMatches(verifier, challenge string) bool {
 
 type oauthProvider struct {
 	id, name string
-	kind     string // oidc | github
+	kind     string // oidc | github | x
 	issuer   string // discovery URL for oidc kinds
 	tenant   string // microsoft only
 	cfg      oauth2.Config
+	revision string // empty for deployment defaults
 
 	mu       sync.Mutex
 	verifier *oidc.IDTokenVerifier
@@ -89,6 +91,9 @@ type oauthProviders struct {
 	list []*oauthProvider
 	byID map[string]*oauthProvider
 	http *http.Client
+
+	managedMu sync.Mutex
+	managed   map[string]*oauthProvider
 }
 
 func newOAuthProviders(cfg *config.Config) *oauthProviders {
@@ -99,9 +104,7 @@ func newOAuthProviders(cfg *config.Config) *oauthProviders {
 		ps.byID[p.id] = p
 	}
 	if cfg.GoogleClientID != "" && cfg.GoogleClientSecret != "" {
-		add(&oauthProvider{id: "google", name: "Google", kind: "oidc", issuer: "https://accounts.google.com",
-			cfg: oauth2.Config{ClientID: cfg.GoogleClientID, ClientSecret: cfg.GoogleClientSecret,
-				Scopes: []string{oidc.ScopeOpenID, "email", "profile"}}})
+		add(managedOAuthProvider("google", cfg.GoogleClientID, cfg.GoogleClientSecret))
 	}
 	if cfg.MicrosoftClientID != "" && cfg.MicrosoftClientSecret != "" {
 		tenant := cfg.MicrosoftTenant
@@ -114,9 +117,7 @@ func newOAuthProviders(cfg *config.Config) *oauthProviders {
 				Scopes: []string{oidc.ScopeOpenID, "email", "profile"}}})
 	}
 	if cfg.GitHubClientID != "" && cfg.GitHubClientSecret != "" {
-		add(&oauthProvider{id: "github", name: "GitHub", kind: "github",
-			cfg: oauth2.Config{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret,
-				Endpoint: github.Endpoint, Scopes: []string{"read:user", "user:email"}}})
+		add(managedOAuthProvider("github", cfg.GitHubClientID, cfg.GitHubClientSecret))
 	}
 	if cfg.OIDCIssuer != "" && cfg.OIDCClientID != "" {
 		name := displayname.CleanOr(cfg.OIDCName, displayname.Workspace, "SSO")
@@ -233,6 +234,9 @@ func (ps *oauthProviders) exchange(ctx context.Context, p *oauthProvider, code, 
 	}
 	if p.kind == "github" {
 		return ps.githubIdentity(ctx, tok)
+	}
+	if p.kind == "x" {
+		return ps.xIdentity(ctx, tok)
 	}
 	raw, _ := tok.Extra("id_token").(string)
 	if raw == "" {
@@ -368,11 +372,6 @@ func writeProblem(w http.ResponseWriter, status int, code, detail string) {
 }
 
 func (s *svc) oauthStart(w http.ResponseWriter, r *http.Request) {
-	p := s.oauth.byID[chi.URLParam(r, "provider")]
-	if p == nil {
-		writeProblem(w, 404, "not_found", "Unknown sign-in provider.")
-		return
-	}
 	ip := httpx.ClientIP(s.d.Cfg.TrustProxy, s.d.Cfg.ProxyHops)(r)
 	if !s.d.Limiter.Allow("oauth:start:"+ip, 30, 15*time.Minute) {
 		writeProblem(w, 429, "rate_limited", "Too many requests. Wait a moment and try again.")
@@ -388,6 +387,15 @@ func (s *svc) oauthStart(w http.ResponseWriter, r *http.Request) {
 	popup := ""
 	if !native && popupIDRe.MatchString(q.Get("popup")) {
 		popup = q.Get("popup")
+	}
+	p, err := s.oauthProvider(r.Context(), chi.URLParam(r, "provider"))
+	if err != nil {
+		s.oauthFail(w, r, native, popup, "provider_unavailable")
+		return
+	}
+	if p == nil {
+		writeProblem(w, 404, "not_found", "Unknown sign-in provider.")
+		return
 	}
 	cfg, err := s.oauth.ensure(r.Context(), p)
 	if err != nil {
@@ -406,6 +414,10 @@ func (s *svc) oauthStart(w http.ResponseWriter, r *http.Request) {
 	data := map[string]string{
 		"flow": stateFlowLogin, "provider": p.id, "v": base64.RawURLEncoding.EncodeToString(sealed),
 		"nonce": nonce, "bind": bindHash(bind), "rt": safeRedirectPath(s.d.Cfg.AppURL, q.Get("redirect_to")),
+		"rev": p.revision,
+	}
+	if referral, err := uuid.Parse(q.Get("ref")); err == nil {
+		data["ref"] = referral.String()
 	}
 	if native {
 		data["client"], data["cc"] = "native", challenge
@@ -413,7 +425,12 @@ func (s *svc) oauthStart(w http.ResponseWriter, r *http.Request) {
 	if popup != "" {
 		data["popup"] = popup
 	}
-	state, _, err := s.d.Tokens.Sign(auth.Claims{Purpose: auth.PurposeOAuthState, Data: data}, "", auth.OAuthStateTTL)
+	var state string
+	if p.id == "x" {
+		state, err = createOneTime(r.Context(), s.d.DB.Pool, ottOAuthXState, nil, "", data, auth.OAuthStateTTL)
+	} else {
+		state, _, err = s.d.Tokens.Sign(auth.Claims{Purpose: auth.PurposeOAuthState, Data: data}, "", auth.OAuthStateTTL)
+	}
 	if err != nil {
 		s.oauthFail(w, r, native, popup, "server_error")
 		return
@@ -453,19 +470,20 @@ func (s *svc) oauthFail(w http.ResponseWriter, r *http.Request, native bool, pop
 
 func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	p := s.oauth.byID[chi.URLParam(r, "provider")]
-	if p == nil {
-		writeProblem(w, 404, "not_found", "Unknown sign-in provider.")
-		return
-	}
+	idp := chi.URLParam(r, "provider")
 	q := r.URL.Query()
-	c, stateErr := s.d.Tokens.Verify(q.Get("state"), auth.PurposeOAuthState)
-	stateOK := stateErr == nil && c.Data["flow"] == stateFlowLogin && c.Data["provider"] == p.id
+	var state map[string]string
+	if idp == "x" {
+		state, _ = s.readXOAuthState(r, q.Get("state"))
+	} else if c, err := s.d.Tokens.Verify(q.Get("state"), auth.PurposeOAuthState); err == nil {
+		state = c.Data
+	}
+	stateOK := state["flow"] == stateFlowLogin && state["provider"] == idp
 	// Only a verified state can send the browser to the native app or a popup's opener.
-	native := stateOK && c.Data["client"] == "native"
+	native := stateOK && state["client"] == "native"
 	popup := ""
 	if stateOK && !native {
-		popup = c.Data["popup"]
+		popup = state["popup"]
 	}
 	if q.Get("error") != "" {
 		s.oauthFail(w, r, native, popup, "access_denied")
@@ -476,11 +494,20 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bc, err := r.Cookie(oauthBindCookie)
-	if err != nil || !constantTimeEq(bindHash(bc.Value), c.Data["bind"]) {
+	if err != nil || !constantTimeEq(bindHash(bc.Value), state["bind"]) {
 		s.oauthFail(w, r, native, popup, "invalid_state")
 		return
 	}
-	sealed, err := base64.RawURLEncoding.DecodeString(c.Data["v"])
+	p, err := s.oauthProvider(ctx, idp)
+	if err != nil {
+		s.oauthFail(w, r, native, popup, "provider_unavailable")
+		return
+	}
+	if p == nil || p.revision != state["rev"] {
+		s.oauthFail(w, r, native, popup, "invalid_state")
+		return
+	}
+	sealed, err := base64.RawURLEncoding.DecodeString(state["v"])
 	if err != nil {
 		s.oauthFail(w, r, native, popup, "invalid_state")
 		return
@@ -495,18 +522,18 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 		s.oauthFail(w, r, native, popup, "invalid_request")
 		return
 	}
-	id, err := s.oauth.exchange(ctx, p, code, string(verifier), c.Data["nonce"])
+	id, err := s.oauth.exchange(ctx, p, code, string(verifier), state["nonce"])
 	if err != nil {
-		s.d.Log.Warn("oauth sign-in failed", "provider", p.id, "err", err)
+		s.d.Log.Warn("oauth sign-in failed", "provider", p.id)
 		s.oauthFail(w, r, native, popup, "provider_error")
 		return
 	}
 	ri := s.readReqInfo(r)
 	codeChallenge := ""
 	if native {
-		codeChallenge = c.Data["cc"]
+		codeChallenge = state["cc"]
 	}
-	loginCode, errCode := s.resolveIdentity(ctx, id, c.Data["rt"], codeChallenge, ri)
+	loginCode, errCode := s.resolveIdentity(ctx, id, state["rt"], codeChallenge, state["ref"], ri)
 	if errCode != "" {
 		s.oauthFail(w, r, native, popup, errCode)
 		return
@@ -518,9 +545,10 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 // error code for the app. Identities bind by (issuer, subject); an existing password
 // account is linked only after its password is presented (POST /v1/auth/oauth/link).
 // A code for a native flow carries its PKCE challenge, which exchange then requires.
-func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, codeChallenge string, ri reqInfo) (string, string) {
+func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, codeChallenge, referral string, ri reqInfo) (string, string) {
 	var code, errCode string
 	var newUser uuid.UUID
+	signupEnabled := platformmail.SignupEnabled(ctx, s.d)
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		data := map[string]string{"kind": "login", "method": id.Provider, "rt": redirectTo}
 		if codeChallenge != "" {
@@ -563,7 +591,7 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 				return err
 			}
 		case db.IsNotFound(err):
-			if !s.d.Cfg.SignupEnabled {
+			if !signupEnabled {
 				var invited bool
 				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM invitations WHERE email = $1 AND accepted_at IS NULL AND expires_at > now())`,
 					id.Email).Scan(&invited); err != nil {
@@ -579,6 +607,11 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 			if _, err := tx.Exec(ctx, `INSERT INTO users (id, email, name, email_verified_at) VALUES ($1, $2, $3, now())`,
 				uid, id.Email, name); err != nil {
 				return err
+			}
+			if signupEnabled && referral != "" {
+				if err := growth.RecordSignup(ctx, tx, uid, referral); err != nil {
+					return err
+				}
 			}
 			if err := insertIdentity(ctx, tx, uid, id); err != nil {
 				return err

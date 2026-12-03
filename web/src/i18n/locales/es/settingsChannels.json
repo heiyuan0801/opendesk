@@ -578,17 +578,17 @@
   },
   "supportChannels": {
     "title": "Canales de soporte",
-    "description": "Refleja los tickets de correo en Slack, Discord y Telegram. Los compañeros pueden responder, agregar notas y trabajar los tickets desde el hilo del ticket.",
+    "description": "Sincroniza los tickets de correo con chats de equipo como Feishu y Slack. Los compañeros pueden responder, agregar notas y gestionar los tickets desde sus hilos.",
     "linkAccount": "Vincular mi cuenta",
     "linkError": "No se pudo crear un código de vínculo.",
     "link": {
       "title": "Vincula tu cuenta de chat",
-      "description": "Envía este código al bot desde tu cuenta de chat: /opendesk link {{code}} en Slack, o /link {{code}} en Discord y Telegram. Sirve una vez y caduca en 10 minutos.",
+      "description": "Envía /link {{code}} al bot en Feishu, Discord o Telegram. En Slack, usa /opendesk link {{code}}. El código es de un solo uso y caduca en 10 minutos.",
       "done": "Listo"
     },
     "connections": {
       "title": "Conexiones",
-      "description": "Las credenciales del bot se guardan cifradas. opendesk configura Discord y Telegram por ti. Slack necesita unos pasos en sus propios ajustes.",
+      "description": "Las credenciales del bot se guardan cifradas. Después de conectarlo, sigue las instrucciones de tu proveedor.",
       "webhook": "Dirección de eventos"
     },
     "delivery": {

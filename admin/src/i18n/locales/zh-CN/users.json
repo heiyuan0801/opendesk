@@ -1,0 +1,115 @@
+{
+  "list": {
+    "title": "用户",
+    "search": "按邮箱、姓名或 ID 搜索",
+    "filterLabel": "筛选用户",
+    "filter": {
+      "all": "全部",
+      "suspended": "已停用",
+      "admins": "实例管理员",
+      "unverified": "未验证"
+    },
+    "noMatch": "没有符合条件的用户",
+    "noMatchHint": "请试试其他邮箱、姓名或 ID，或清除筛选条件。",
+    "empty": "暂无用户",
+    "emptyHint": "用户注册或接受邀请后会显示在这里。",
+    "col": {
+      "user": "用户",
+      "security": "安全",
+      "workspaces": "工作区",
+      "lastSeen": "最近活动",
+      "joined": "加入时间"
+    }
+  },
+  "flag": {
+    "verified": "已验证",
+    "unverified": "未验证",
+    "twoFactor": "已启用双因素",
+    "noTwoFactor": "未启用双因素",
+    "noPassword": "未设置密码"
+  },
+  "detail": {
+    "allUsers": "所有用户",
+    "actions": "操作",
+    "joinedSeen": "加入时间 <joined/>，最近活动 <seen/>",
+    "deviceOn": "{{os}} 上的 {{browser}}",
+    "unknownDevice": "未知设备",
+    "client": {
+      "web": "浏览器",
+      "desktop": "桌面应用",
+      "ios": "iPhone 应用"
+    },
+    "blocked": {
+      "suspendSelf": "无法停用自己的账号",
+      "suspendAdmin": "请先撤销对方的管理员权限",
+      "mfaOff": "双因素认证已关闭",
+      "mfaSelf": "请在应用内关闭自己的双因素认证",
+      "deleteSelf": "请在应用内删除自己的账号"
+    },
+    "toast": {
+      "verificationSent": "验证邮件已发送至 {{email}}",
+      "alreadyVerified": "此邮箱已验证",
+      "restored": "用户已恢复",
+      "signedOutAll": "已退出所有会话",
+      "sessionSignedOut": "会话已退出",
+      "suspended": "用户已停用",
+      "mfaOff": "双因素认证已关闭",
+      "deleted": "{{email}} 已删除"
+    },
+    "restore": {
+      "title": "恢复此用户？",
+      "button": "恢复用户",
+      "text": "<b>{{email}}</b> 将可以再次登录。"
+    },
+    "signOutAll": {
+      "title": "退出所有设备？",
+      "button": "退出所有设备",
+      "text": "<b>{{email}}</b> 在所有设备上的应用和后台会话都将结束，之后可以重新登录。"
+    },
+    "resendVerification": "重新发送验证邮件",
+    "suspend": {
+      "button": "停用用户",
+      "title": "停用 {{email}}？",
+      "description": "此用户在应用和后台的所有会话将结束，恢复账号前无法登录。其他成员可以继续使用其工作区。"
+    },
+    "mfa": {
+      "button": "关闭双因素认证",
+      "title": "关闭双因素认证？",
+      "confirm": "关闭双因素认证",
+      "description": "将删除 {{email}} 的验证器和恢复码，保留通行密钥。所有会话都会结束，用户会收到管理员执行此操作的邮件。请先核实请求方身份。"
+    },
+    "delete": {
+      "button": "删除用户",
+      "title": "删除 {{email}}？",
+      "description": "此操作与用户自行删除账号的效果相同，会永久删除账号及其数据，无法撤销。",
+      "descriptionLeaves_other": "此操作与用户自行删除账号的效果相同，会永久删除账号及其数据，并将其移出 {{n}} 个工作区，无法撤销。",
+      "soleOwner": "此用户拥有一个还有其他成员的工作区。请先转移其所有权或删除该工作区。"
+    },
+    "suspendedSince": "停用时间 <time/>",
+    "suspendedHint": "此用户无法登录，其他成员可以继续使用其工作区。",
+    "noWorkspaces": "暂无工作区",
+    "noWorkspacesHint": "此用户尚未加入任何工作区。",
+    "sessions": {
+      "title": "活跃会话",
+      "device": "设备",
+      "signedIn": "登录时间",
+      "lastUsed": "上次使用",
+      "signOut": "结束会话",
+      "empty": "暂无活跃会话",
+      "emptyHint": "此用户已在所有设备退出登录。"
+    },
+    "account": {
+      "title": "账号",
+      "email": "邮箱",
+      "twoFactor": "双因素认证",
+      "password": "密码",
+      "set": "已设置",
+      "passkeys": "通行密钥",
+      "adminRole": "管理员角色"
+    },
+    "identities": {
+      "title": "登录身份",
+      "none": "仅使用邮箱和密码登录。"
+    }
+  }
+}

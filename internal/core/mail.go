@@ -114,6 +114,8 @@ func providerDetail(provider string) string {
 		return "Sign in with Microsoft"
 	case "github":
 		return "Sign in with GitHub"
+	case "x":
+		return "Sign in with X"
 	case "":
 		return ""
 	}

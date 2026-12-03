@@ -4,6 +4,7 @@
 
 import { Layers } from "lucide-react";
 import type { CSSProperties } from "react";
+import { i18n } from "@/i18n";
 import type { View, ViewIcon as ViewIconValue } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { isTone, tone as tones, type Tone } from "@/lib/tones";
@@ -50,10 +51,11 @@ const noVariation = (s: string) => s.replace(/️/g, "");
 
 /**
  * The name to show beside the icon: a name that starts with the view's own emoji
- * (as people wrote them before views had icons) does not show it twice. The stored
- * name stays as it is.
+ * (as people wrote them before views had icons) does not show it twice. Starter
+ * views have a translation key without changing the stored name.
  */
-export function viewName(v: Pick<View, "name" | "icon">): string {
+export function viewName(v: Pick<View, "name" | "icon" | "default_name_key">): string {
+  if (v.default_name_key) return i18n.t(`settingsInbox:views.starterNames.${v.default_name_key}`, { defaultValue: v.name });
   if (v.icon?.kind !== "emoji") return v.name;
   const want = noVariation(v.icon.value);
   let i = 0;

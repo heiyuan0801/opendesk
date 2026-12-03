@@ -24,13 +24,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Segmented, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
+import { docsURL } from "@/lib/config";
 import { api } from "@/lib/api/endpoints";
 import type { Brand, EmailLayoutOptions, EmailTemplate, TemplateFilter, TemplateProblem } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { q, qk } from "@/lib/queries";
 import { atLeast, useRole } from "@/lib/session";
 
-const DOCS = "https://docs.opendesk.sh/guides/email-templates/";
+const DOCS = docsURL("guides/email-templates/");
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const tag = (k: string) => ({ [k]: `{{ ${k} }}`, interpolation: { escapeValue: false } });
 
@@ -59,11 +60,11 @@ export default function EmailDesign() {
               options={brands.map((b) => ({ value: b.id, label: b.name }))}
             />
           )}
-          <Button size="sm" variant="ghost" icon={<BookOpen />} asChild>
+          {DOCS && <Button size="sm" variant="ghost" icon={<BookOpen />} asChild>
             <a href={DOCS} target="_blank" rel="noreferrer">
               {t("docs")}
             </a>
-          </Button>
+          </Button>}
         </>
       }
     >

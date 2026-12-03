@@ -1,3 +1,5 @@
+import { brandText } from "@/lib/config";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -62,7 +64,7 @@ export default function Invite() {
       <div>
         <AuthHeading title={a("thisInvitationIsntValid")} subtitle={a("itMayHaveExpiredOrBeenRevokedAsk")} />
         <Button variant="secondary" size="lg" className="w-full" asChild>
-          <Link to="/">{a("goToOpendesk")}</Link>
+          <Link to={WORKSPACE_HOME}>{brandText(a("goToOpendesk"))}</Link>
         </Button>
       </div>
     );

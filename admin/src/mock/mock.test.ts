@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import endpointsSource from "@/lib/api/endpoints.ts?raw";
+import billingSource from "@/lib/api/platformBilling.ts?raw";
+import type { AdminOrder } from "@/lib/api/types";
 import { db } from "./db";
 import { installMock } from "./index";
 import { dispatch, routeList } from "./router";
@@ -15,11 +17,11 @@ async function call(method: string, path: string, body?: unknown) {
 
 const CODE = "123456";
 
-/** "METHOD /path/:param" for every call endpoints.ts makes, templates turned into params. */
+/** "METHOD /path/:param" for every admin client call, templates turned into params. */
 function clientRoutes(): string[] {
   const out = new Set<string>();
   const norm = (p: string) => p.replace(/\$\{[^}]+\}/g, ":param");
-  for (const m of endpointsSource.matchAll(/http\.(get|post|put|patch|del)<[^(]*>\(\s*[`"]([^`"]+)[`"]/g)) {
+  for (const m of (endpointsSource + "\n" + billingSource).matchAll(/http\.(get|post|put|patch|del)<[^(]*>\(\s*[`"]([^`"]+)[`"]/g)) {
     const method = { get: "GET", post: "POST", put: "PUT", patch: "PATCH", del: "DELETE" }[m[1]]!;
     out.add(`${method} ${norm(m[2])}`);
   }
@@ -83,6 +85,29 @@ describe("admin mock", () => {
     expect(admins.body.data).toHaveLength(5);
     const failed = await call("GET", "/v1/admin/jobs?state=discarded&kind=admin.seed_test_workspace");
     expect(failed.body.data[0].last_error).toContain("context deadline exceeded");
+  });
+
+  it("filters and pages orders, and applies an identical Stripe refund request only once", async () => {
+    const first = await call("GET", "/v1/admin/orders?provider=stripe&limit=1");
+    expect(first.status).toBe(200);
+    expect(first.body.data).toHaveLength(1);
+    expect(first.body.next_cursor).toBeTruthy();
+    const next = await call("GET", `/v1/admin/orders?provider=stripe&limit=1&cursor=${encodeURIComponent(first.body.next_cursor)}`);
+    expect(next.body.data[0].id).not.toBe(first.body.data[0].id);
+
+    const order = first.body.data[0] as AdminOrder;
+    expect(order).toMatchObject({ provider: "stripe", status: "paid", refundable: true });
+    const path = `/v1/admin/orders/${order.id}/refund`;
+    const input = { amount_minor: 500, request_id: "08428cb9-e992-4e2f-8d20-fd095751555a" };
+    const partial = await call("POST", path, input);
+    expect(partial).toMatchObject({ status: 200, body: { status: "partially_refunded", refunded_minor: 500 } });
+    expect(await call("POST", path, input)).toEqual(partial);
+    expect((await call("POST", path, { ...input, amount_minor: 501 })).status).toBe(409);
+    const rest = await call("POST", path, { request_id: "393d2e5a-417e-4f9a-a41d-4cb643594826" });
+    expect(rest).toMatchObject({ status: 200, body: { status: "refunded", refunded_minor: order.amount_minor, refundable: false } });
+
+    const domestic = (await call("GET", "/v1/admin/orders?provider=wechat_pay&status=paid")).body.data[0] as AdminOrder;
+    expect((await call("POST", `/v1/admin/orders/${domestic.id}/refund`, { request_id: "1f633955-fc0b-45da-9586-f4c770e8a031" })).status).toBe(409);
   });
 
   it("applies actions and refuses what the API refuses", async () => {

@@ -489,7 +489,7 @@
       "group": "agent",
       "label": "Picture URL",
       "description": "The sender's profile picture, for an image in a signature.",
-      "example": "https://api.opendesk.sh/v1/images/…",
+      "example": "https://support.example.com/v1/images/…",
       "html": false,
       "list": false
     },
@@ -543,7 +543,7 @@
       "group": "brand",
       "label": "Logo URL",
       "description": "The brand's logo, for an image.",
-      "example": "https://api.opendesk.sh/v1/images/…",
+      "example": "https://support.example.com/v1/images/…",
       "html": false,
       "list": false
     },

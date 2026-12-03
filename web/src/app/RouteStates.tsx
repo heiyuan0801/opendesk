@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { errorMessage, isApiError } from "@/lib/api/client";
+import { WORKSPACE_HOME } from "@/lib/products";
 
 /** A quiet bar while a route's code or data loads; it waits a beat so fast loads never flash. */
 export function RoutePending() {
@@ -66,7 +67,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
               {chunk ? t("route.reload") : t("route.retry")}
             </Button>
             <Button variant="ghost" asChild>
-              <Link to="/">{t("route.toInbox")}</Link>
+              <Link to={WORKSPACE_HOME}>{t("route.toInbox")}</Link>
             </Button>
           </>
         }
@@ -85,7 +86,7 @@ export function NotFound() {
         description={t("route.pageNotFoundBody")}
         action={
           <Button variant="secondary" asChild>
-            <Link to="/">{t("route.home")}</Link>
+            <Link to={WORKSPACE_HOME}>{t("route.home")}</Link>
           </Button>
         }
       />

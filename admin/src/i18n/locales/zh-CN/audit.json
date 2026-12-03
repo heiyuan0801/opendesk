@@ -1,0 +1,34 @@
+{
+  "title": "审计日志",
+  "subtitle": "查看后台和命令行中的所有登录及操作",
+  "allActions": "所有操作",
+  "allAdmins": "所有管理员",
+  "clearTarget": "清除目标筛选",
+  "clearFilters": "清除筛选条件",
+  "col": {
+    "admin": "管理员",
+    "action": "操作",
+    "target": "目标",
+    "details": "详情",
+    "ip": "IP 地址",
+    "when": "时间"
+  },
+  "actor": {
+    "cli": "命令行",
+    "system": "实例清理",
+    "unknown": "未知"
+  },
+  "target": {
+    "user": "用户",
+    "workspace": "工作区",
+    "admin": "实例管理员",
+    "job": "任务",
+    "instance": "实例"
+  },
+  "empty": {
+    "title": "暂无审计记录",
+    "hint": "通过后台或命令行进行的登录和变更都会记录在这里。",
+    "noMatch": "没有符合筛选条件的记录",
+    "noMatchHint": "请选择其他操作或管理员，或清除筛选条件。"
+  }
+}

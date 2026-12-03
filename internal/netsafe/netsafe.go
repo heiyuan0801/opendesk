@@ -17,8 +17,13 @@ import (
 // ErrBlocked means an outbound URL resolves to a non-public address.
 var ErrBlocked = errors.New("destination is not a public internet address")
 
+var (
+	benchmarkIPv4 = netip.MustParsePrefix("198.18.0.0/15")
+	benchmarkIPv6 = netip.MustParsePrefix("2001:2::/48")
+)
+
 var blockedPrefixes = func() []netip.Prefix {
-	var out []netip.Prefix
+	out := []netip.Prefix{benchmarkIPv4, benchmarkIPv6}
 	for _, s := range []string{
 		"0.0.0.0/8",          // this network
 		"10.0.0.0/8",         // private
@@ -30,7 +35,6 @@ var blockedPrefixes = func() []netip.Prefix {
 		"192.0.2.0/24",       // TEST-NET-1
 		"192.88.99.0/24",     // 6to4 relay
 		"192.168.0.0/16",     // private
-		"198.18.0.0/15",      // benchmarking
 		"198.51.100.0/24",    // TEST-NET-2
 		"203.0.113.0/24",     // TEST-NET-3
 		"224.0.0.0/4",        // multicast
@@ -96,6 +100,9 @@ func IsLoopbackHost(host string) bool {
 type Guard struct {
 	Dev      bool
 	Resolver *net.Resolver
+	// DevelopmentTunnelHost limits this guard to one configured HTTPS origin
+	// whose DNS can use the development machine's benchmark-range tunnel.
+	DevelopmentTunnelHost string
 }
 
 func (g Guard) lookup(ctx context.Context, host string) ([]netip.Addr, error) {
@@ -111,11 +118,24 @@ func (g Guard) lookup(ctx context.Context, host string) ([]netip.Addr, error) {
 
 // CheckHost resolves host and refuses it when any address is not public.
 func (g Guard) CheckHost(ctx context.Context, host string) ([]netip.Addr, error) {
+	return g.checkHost(ctx, host, false)
+}
+
+func (g Guard) checkHost(ctx context.Context, host string, httpsPort bool) ([]netip.Addr, error) {
+	tunnel := g.Dev && g.DevelopmentTunnelHost != ""
+	if tunnel {
+		if !httpsPort || !strings.EqualFold(host, g.DevelopmentTunnelHost) {
+			return nil, ErrBlocked
+		}
+		if _, err := netip.ParseAddr(host); err == nil {
+			return nil, ErrBlocked
+		}
+	}
 	h := strings.ToLower(strings.Trim(host, "[]."))
 	if h == "" {
 		return nil, ErrBlocked
 	}
-	loopOK := g.Dev && IsLoopbackHost(h)
+	loopOK := g.Dev && !tunnel && IsLoopbackHost(h)
 	if !loopOK && (blockedHostnames[h] || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".internal")) {
 		return nil, ErrBlocked
 	}
@@ -127,7 +147,7 @@ func (g Guard) CheckHost(ctx context.Context, host string) ([]netip.Addr, error)
 		return nil, ErrBlocked
 	}
 	for _, ip := range ips {
-		if loopOK && ip.Unmap().IsLoopback() {
+		if (loopOK && ip.Unmap().IsLoopback()) || (tunnel && isDevelopmentTunnelIP(ip)) {
 			continue
 		}
 		if !IsPublicIP(ip) {
@@ -135,6 +155,10 @@ func (g Guard) CheckHost(ctx context.Context, host string) ([]netip.Addr, error)
 		}
 	}
 	return ips, nil
+}
+
+func isDevelopmentTunnelIP(ip netip.Addr) bool {
+	return ip.Zone() == "" && (benchmarkIPv4.Contains(ip.Unmap()) || benchmarkIPv6.Contains(ip.Unmap()))
 }
 
 // ValidateURL checks an outbound URL: https (http only for loopback on development
@@ -163,7 +187,7 @@ func (g Guard) ValidateURL(ctx context.Context, raw string) (string, error) {
 	u.Fragment = ""
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	if _, err := g.CheckHost(ctx, u.Hostname()); err != nil {
+	if _, err := g.checkHost(ctx, u.Hostname(), u.Scheme == "https" && (u.Port() == "" || u.Port() == "443")); err != nil {
 		if errors.Is(err, ErrBlocked) {
 			return "", errors.New("The URL must point to a public internet address.")
 		}
@@ -180,7 +204,7 @@ func (g Guard) DialContext(d *net.Dialer) func(ctx context.Context, network, add
 		if err != nil {
 			return nil, err
 		}
-		ips, err := g.CheckHost(ctx, host)
+		ips, err := g.checkHost(ctx, host, port == "443")
 		if err != nil {
 			return nil, err
 		}
@@ -199,7 +223,11 @@ func (g Guard) DialContext(d *net.Dialer) func(ctx context.Context, network, add
 // Client is a guarded HTTP client: guarded dialer, no proxy, no redirects (callers
 // that follow them re-validate each hop), timeout as the whole budget.
 func Client(dev bool, timeout time.Duration) *http.Client {
-	g := Guard{Dev: dev}
+	return (Guard{Dev: dev}).Client(timeout)
+}
+
+// Client builds an HTTP client using this guard for every connection.
+func (g Guard) Client(timeout time.Duration) *http.Client {
 	d := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
 	return &http.Client{
 		Timeout: timeout,

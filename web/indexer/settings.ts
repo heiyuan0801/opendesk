@@ -11,7 +11,7 @@
 //     title description> as extra words of the section or row around them;
 //   - the `&&` and `?:` conditions around each element, also where its component is used,
 //     as gates (admin, owner, collab, tickets, ai, cloud, selfHosted).
-// A label must be a literal t("key") of a useTranslation("ns") in scope and exist in the
+// A label must be a literal t("key") of a useTranslation call in scope and exist in the
 // English catalog; computed labels are left out.
 
 import fs from "node:fs";
@@ -121,7 +121,7 @@ function componentName(n: ts.Node): string | undefined {
   return undefined;
 }
 
-/** t aliases → namespace, from `const { t: alias } = useTranslation("ns")` in fn (or the file). */
+/** t aliases → default namespace, from a named namespace or the first in a list. */
 const translatorCache = new WeakMap<ts.Node, Map<string, string>>();
 function translators(scope: ts.Node): Map<string, string> {
   const cached = translatorCache.get(scope);
@@ -131,7 +131,8 @@ function translators(scope: ts.Node): Map<string, string> {
   const visit = (n: ts.Node) => {
     if (n !== scope && ts.isFunctionLike(n)) return;
     if (ts.isVariableDeclaration(n) && n.initializer && ts.isCallExpression(n.initializer) && ts.isIdentifier(n.initializer.expression) && n.initializer.expression.text === "useTranslation") {
-      const ns = str(n.initializer.arguments[0]);
+      const arg = n.initializer.arguments[0];
+      const ns = arg && ts.isArrayLiteralExpression(arg) ? str(arg.elements[0]) : str(arg);
       if (ns && ts.isObjectBindingPattern(n.name))
         for (const el of n.name.elements) if (el.name && ts.isIdentifier(el.name) && (el.propertyName?.getText() ?? el.name.text) === "t") out.set(el.name.text, ns);
     }

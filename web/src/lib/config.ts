@@ -4,6 +4,7 @@
 
 export type RuntimeConfig = {
   apiUrl: string;
+  docsUrl: string;
   gatewayUrl: string;
   posthogKey: string;
   posthogHost: string;
@@ -26,11 +27,21 @@ export type RuntimeConfig = {
   helpDomain: string;
 };
 
+export type Brand = {
+  name: string;
+  logoUrl?: string;
+  iconUrl?: string;
+  websiteUrl?: string;
+  docsUrl?: string;
+  termsUrl?: string;
+  privacyUrl?: string;
+};
+
 export type MailboxOAuthProvider = "google" | "microsoft";
 
 declare global {
   interface Window {
-    __OPENDESK__?: Partial<Record<keyof RuntimeConfig, string | boolean | string[]>>;
+    __OPENDESK__?: Partial<Record<keyof RuntimeConfig, string | boolean | string[]>> & { brand?: Brand };
   }
 }
 
@@ -90,6 +101,7 @@ export function readConfig(): RuntimeConfig {
   const selfHostedRaw = typeof window !== "undefined" ? window.__OPENDESK__?.selfHosted : undefined;
   return {
     apiUrl: trimSlash(pick("apiUrl", env.VITE_API_URL)),
+    docsUrl: pick("docsUrl", env.VITE_OPENDESK_DOCS_URL),
     gatewayUrl: trimSlash(pick("gatewayUrl", env.VITE_GATEWAY_URL)) || defaultGateway(),
     posthogKey: pick("posthogKey", env.VITE_POSTHOG_KEY),
     posthogHost: pick("posthogHost", env.VITE_POSTHOG_HOST) || "https://us.i.posthog.com",
@@ -102,18 +114,57 @@ export function readConfig(): RuntimeConfig {
 }
 
 export const config: RuntimeConfig = readConfig();
+export let customBrand = typeof window !== "undefined" ? window.__OPENDESK__?.brand : undefined;
+export let brandName = customBrand?.name || "opendesk";
 
-const HOSTED_APP = "https://app.opendesk.sh";
+export async function loadSiteBrand() {
+  // The embedded app already has the current brand in /config.js.
+  if (config.selfHosted && customBrand) return;
+  try {
+    const response = await fetch(`${config.apiUrl}/v1/public/site-settings`, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!response.ok) return;
+    const brand = await response.json() as Brand | null;
+    if (typeof brand?.name !== "string" || !brand.name) return;
+    customBrand = brand;
+    brandName = brand.name;
+  } catch {
+    // Start with the configured brand when the public API is unavailable.
+  }
+}
 
-/**
- * Where this instance serves its app, help centers and chat widget: the hosted app on
- * opendesk.sh, otherwise the origin the app runs on (a self-hosted domain, or a local
- * address while developing).
- */
+export function hasCustomIdentity(brand: Brand): boolean {
+  return brand.name !== "opendesk" || !!(brand.logoUrl || brand.iconUrl);
+}
+
+export function brandText(text: string): string {
+  return customBrand ? text.replace(/opendesk/gi, () => brandName) : text;
+}
+
+/** Public browser links may use HTTP(S) or an explicit path on this origin. */
+export function publicURL(value: string | undefined, allowSameOriginPath = false): string | undefined {
+  if (!value || value.includes("\\") || [...value].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) return undefined;
+  if (allowSameOriginPath && value.startsWith("/") && !value.startsWith("//")) return value;
+  try {
+    const url = new URL(value);
+    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) return url.href;
+  } catch {
+    // Leave invalid addresses out of the interface.
+  }
+}
+
+/** The instance documentation can be hosted separately or served under a path. */
+export function docsURL(path = ""): string | undefined {
+  const configured = [customBrand?.docsUrl, config.docsUrl].find((value) => value && !/[?#]/.test(value) && publicURL(value, true));
+  const base = configured || (import.meta.env.DEV ? "http://localhost:4322" : "");
+  return base ? `${trimSlash(base)}/${path.replace(/^\/+/, "")}` : undefined;
+}
+
+/** Where this instance serves the app, help centers and chat widget. */
 export function appOrigin(): string {
-  if (typeof window === "undefined") return HOSTED_APP;
-  if (!config.selfHosted && window.location.hostname.endsWith("opendesk.sh")) return HOSTED_APP;
-  return window.location.origin;
+  return typeof window === "undefined" ? config.apiUrl : window.location.origin;
 }
 
 // Mock mode is checked inline as `import.meta.env.VITE_MOCK === "1"` at each use,

@@ -1,20 +1,21 @@
 // Mock routes for the workspace's AI provider (contracts/ai.md "Provider per
-// workspace"): read, test, save and remove an own key, and the TypeSafe key for
-// decisions. Keys are never kept, only their last 4 characters.
+// workspace"): read, test, list models, save and remove an own key, and the
+// TypeSafe key for decisions. Keys are never kept, only their last 4 characters.
 
 import type { AIDecisionsRoute, AIKeyKind, AIProvider, AIProviderKeyInput, AIProviderTest } from "@/lib/api/types";
-import { aiKeyOf, decisionKeyOf, KEY_LABEL, OWN_DEFAULTS, OWN_MODELS, setAIKey, setDecisionKey, type MockAIKey } from "../aiKey";
+import { aiKeyOf, decisionKeyOf, KEY_LABEL, OWN_DEFAULTS, providerModels, setAIKey, setDecisionKey, type MockAIKey } from "../aiKey";
 import { db, userRef, type WsData } from "../db";
+import { publish } from "../gateway";
 import { HttpError, del, get, invalid, post, put, respond, type Ctx } from "../router";
 import { isRecord, nowIso, uuid } from "../util";
-import { assertAiInstance, decisionEngine, requireAiAdmin } from "./ai";
+import { aiOff, decisionEngine, requireAiAdmin } from "./ai";
 
 const KINDS: AIKeyKind[] = ["openrouter", "openai", "anthropic"];
 
 function view(ws: WsData): AIProvider {
   const k = aiKeyOf(ws);
   const key = k ? (({ failOnUse: _f, notified_at: _n, ...rest }) => rest)(k) : null;
-  return { mode: k ? "own_key" : "instance", instance_provider: "openrouter", billing: ws.billing.billing_enabled, key, decisions: decisions(ws) };
+  return { mode: k ? "own_key" : "instance", instance_provider: aiOff() ? "none" : "openrouter", billing: ws.billing.billing_enabled, key, decisions: decisions(ws) };
 }
 
 /** Where decisions run: the TypeSafe key, else Jev on an OpenRouter key, else the instance's engine. */
@@ -60,31 +61,40 @@ function privateHost(host: string): boolean {
   );
 }
 
+function providerKey(value: unknown): string {
+  const apiKey = typeof value === "string" ? value.trim() : "";
+  if (apiKey.length < 8 || apiKey.length > 500 || /[^\x21-\x7e]/.test(apiKey)) throw invalid("Enter the API key exactly as the provider shows it.");
+  return apiKey;
+}
+
+function compatibleBaseURL(value: unknown): string {
+  const raw = typeof value === "string" ? value.trim() : "";
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    throw invalid("Enter a full URL starting with https://.");
+  }
+  if (u.username || u.password) throw invalid("The URL cannot contain a username or password.");
+  if (u.protocol !== "https:") throw invalid("The URL must use https://.");
+  if (privateHost(u.hostname)) throw invalid("The URL must point to a public internet address.");
+  u.search = "";
+  u.hash = "";
+  return u.toString().replace(/\/+$/, "");
+}
+
 function parse(ctx: Ctx): AIProviderKeyInput {
   const b = ctx.body;
   if (!isRecord(b)) throw invalid("Body must be an object");
   const kind = b.kind as AIKeyKind;
   if (!KINDS.includes(kind)) throw invalid("kind must be openrouter, openai or anthropic.");
-  const api_key = typeof b.api_key === "string" ? b.api_key.trim() : "";
-  if (api_key.length < 8 || api_key.length > 500 || /[^\x21-\x7e]/.test(api_key)) throw invalid("Enter the API key exactly as the provider shows it.");
+  const api_key = providerKey(b.api_key);
   const model = typeof b.model === "string" ? b.model.trim() : "";
   const fast_model = typeof b.fast_model === "string" ? b.fast_model.trim() : "";
   for (const id of [model, fast_model]) if (id && (id.length > 200 || /\s|[<>"]/.test(id))) throw invalid("Model ids are up to 200 characters, without spaces.");
   let base_url = "";
   if (kind === "openai") {
-    const raw = typeof b.base_url === "string" ? b.base_url.trim() : "";
-    let u: URL;
-    try {
-      u = new URL(raw);
-    } catch {
-      throw invalid("Enter a full URL starting with https://.");
-    }
-    if (u.username || u.password) throw invalid("The URL cannot contain a username or password.");
-    if (u.protocol !== "https:") throw invalid("The URL must use https://.");
-    if (privateHost(u.hostname)) throw invalid("The URL must point to a public internet address.");
-    u.search = "";
-    u.hash = "";
-    base_url = u.toString().replace(/\/+$/, "");
+    base_url = compatibleBaseURL(b.base_url);
     if (!model) throw invalid("Enter the model to use on this endpoint.");
   }
   return { kind, api_key, base_url, model, fast_model };
@@ -92,15 +102,36 @@ function parse(ctx: Ctx): AIProviderKeyInput {
 
 const fail = (reason: AIProviderTest["reason"], message: string, models: string[] = []): AIProviderTest => ({ ok: false, reason, message, models });
 
+function rejectedKey(kind: AIKeyKind) {
+  return fail("invalid_key", `${KEY_LABEL[kind]} rejected this key. Check that it's correct and still active.`);
+}
+
+function outOfFunds(kind: AIKeyKind) {
+  return fail("no_funds", kind === "openai" ? "The account behind this key is out of funds or quota." : `The ${KEY_LABEL[kind]} account behind this key is out of credits.`);
+}
+
 /** What the provider would say about the key: by its text, so every state can be tried. */
-function test(b: AIProviderKeyInput): AIProviderTest {
-  const label = KEY_LABEL[b.kind];
+function testKey(b: Pick<AIProviderKeyInput, "kind" | "api_key" | "base_url">): AIProviderTest | undefined {
   const key = b.api_key.toLowerCase();
-  if (key.includes("bad")) return fail("invalid_key", `${label} rejected this key. Check that it's correct and still active.`);
-  if (key.includes("nofunds"))
-    return fail("no_funds", b.kind === "openai" ? "The account behind this key is out of funds or quota." : `The ${label} account behind this key is out of credits.`);
+  if (key.includes("bad")) return rejectedKey(b.kind);
+  if (key.includes("nofunds")) return outOfFunds(b.kind);
   if (b.base_url?.includes("unreachable")) return fail("unreachable", "Couldn't reach the endpoint. Check the base URL and try again.");
-  const models = OWN_MODELS[b.kind].map((m) => m.id).sort();
+}
+
+function listModels(kind: AIKeyKind, host = ""): AIProviderTest {
+  const models = providerModels(kind, host).map((model) => model.id).sort();
+  if (!models.length) {
+    return fail("model_list_unavailable", "This endpoint doesn't provide a model list. Enter the model ID manually.");
+  }
+  return { ok: true, models };
+}
+
+function test(b: AIProviderKeyInput): AIProviderTest {
+  const problem = testKey(b);
+  if (problem) return problem;
+  const label = KEY_LABEL[b.kind];
+  const { models, reason } = listModels(b.kind, b.base_url ? new URL(b.base_url).host : "");
+  if (reason === "model_list_unavailable") return { ok: true, models }; // The connection test can use a completion instead.
   for (const id of [b.model, b.fast_model]) if (id && !models.includes(id)) return fail("model_unavailable", `${label} doesn't list the model ${id}.`, models);
   return { ok: true, models };
 }
@@ -122,21 +153,36 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function registerAiProvider() {
   get("/v1/ai/provider", (ctx) => {
-    assertAiInstance();
     requireAiAdmin(ctx.ws);
     return view(ctx.ws);
   });
 
   post("/v1/ai/provider/test", async (ctx) => {
-    assertAiInstance();
     requireAiAdmin(ctx.ws);
     const b = parse(ctx);
     await wait(500);
     return test(b);
   });
 
+  post("/v1/ai/provider/models", (ctx) => {
+    requireAiAdmin(ctx.ws);
+    const { base_url, api_key } = ctx.body;
+    if ((base_url !== undefined && typeof base_url !== "string") || (api_key !== undefined && typeof api_key !== "string")) {
+      throw invalid("Enter a base URL and API key to list models.");
+    }
+    if (base_url?.trim() || api_key?.trim()) {
+      const endpoint = compatibleBaseURL(base_url);
+      const key = providerKey(api_key);
+      return respond(200, testKey({ kind: "openai", base_url: endpoint, api_key: key }) ?? listModels("openai", new URL(endpoint).host));
+    }
+    const key = aiKeyOf(ctx.ws);
+    if (!key) throw new HttpError(404, "provider_key_missing", "This workspace doesn't have a saved AI provider key.");
+    if (key.status === "rejected" || key.failOnUse === "rejected") return respond(200, rejectedKey(key.kind));
+    if (key.status === "no_funds" || key.failOnUse === "no_funds") return respond(200, outOfFunds(key.kind));
+    return respond(200, listModels(key.kind, key.base_url_host));
+  });
+
   put("/v1/ai/provider", async (ctx) => {
-    assertAiInstance();
     requireAiAdmin(ctx.ws);
     const b = parse(ctx);
     await wait(500);
@@ -160,11 +206,11 @@ export function registerAiProvider() {
     };
     setAIKey(ctx.ws, k);
     audit(ctx.ws, replaced ? "ai.provider_key_replaced" : "ai.provider_key_set", { kind: b.kind, ...(k.base_url_host ? { base_url_host: k.base_url_host } : {}) });
+    publish(ctx.ws, "ai_settings.updated", {});
     return view(ctx.ws);
   });
 
   post("/v1/ai/provider/decisions/test", async (ctx) => {
-    assertAiInstance();
     requireAiAdmin(ctx.ws);
     const secret = parseDecisionsKey(ctx);
     await wait(400);
@@ -172,7 +218,6 @@ export function registerAiProvider() {
   });
 
   put("/v1/ai/provider/decisions", async (ctx) => {
-    assertAiInstance();
     requireAiAdmin(ctx.ws);
     const secret = parseDecisionsKey(ctx);
     await wait(400);
@@ -200,6 +245,7 @@ export function registerAiProvider() {
     if (k) {
       setAIKey(ctx.ws, null);
       audit(ctx.ws, "ai.provider_key_removed", { kind: k.kind });
+      publish(ctx.ws, "ai_settings.updated", {});
     }
     return respond(204);
   });

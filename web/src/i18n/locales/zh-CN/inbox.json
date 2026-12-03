@@ -528,7 +528,24 @@
     "messageDeleted": "<b>{{who}}</b> 删除了一条消息",
     "messageRestored": "<b>{{who}}</b> 恢复了已删除的消息",
     "noteSentAsReply": "<b>{{who}}</b> 把内部备注当作回复发送了",
-    "messagePurged": "<b>{{who}}</b> 永久删除了一条消息的内容"
+    "messagePurged": "<b>{{who}}</b> 永久删除了一条消息的内容",
+    "why": "为什么？",
+    "whyInternal": "仅团队成员可见。",
+    "aiSkipped": "<b>{{who}}</b> 将这条消息留给团队处理",
+    "skippedReason": {
+      "contact_limit": "该客户已达到 {{who}} 对同一人每小时的回复上限。",
+      "monthly_cap": "{{who}} 已用完本月额度。",
+      "no_balance": "AI 余额已用完，{{who}} 无法回复。"
+    },
+    "handoffReason": "原因",
+    "handoffRule": {
+      "agent": "{{who}} 判定需要人工处理。",
+      "visitor_request": "访客请求转人工。",
+      "reply_limit": "此会话已达到 {{who}} 的回复上限。",
+      "needs_human": "{{who}} 判定需要人工处理。"
+    },
+    "panelAction": "<b>{{who}}</b> 在 {{panel}} 中执行了 <b>{{label}}</b>",
+    "panelActionFailed": "<b>{{who}}</b> 在 {{panel}} 中尝试执行 <b>{{label}}</b>，但未成功。{{message}}"
   },
   "typing_other": "{{who}} 正在输入",
   "composer": {
@@ -585,6 +602,21 @@
     "previewTitle": "预览",
     "previewDescription": "{{to}} 收到的邮件样式。",
     "previewFiles": "文件",
+    "translation": {
+      "title": "预览回复译文",
+      "description": "发送前可查看面向客户的译文，也可选择发送原文。",
+      "language": "回复语言",
+      "customerLanguage": "自动识别客户语言",
+      "preparing": "正在翻译回复…",
+      "unknown": "暂时无法确定客户语言。请选择语言，或发送原文。",
+      "failed": "翻译失败，原草稿仍可使用。",
+      "retry": "重试",
+      "preview": "{{language}}译文",
+      "sendOriginal": "发送原文",
+      "sendTranslated": "发送译文",
+      "scheduleOriginal": "定时发送原文",
+      "scheduleTranslated": "定时发送译文"
+    },
     "keepEditing": "继续编辑",
     "thisTicket": "这个工单",
     "valueSet": "已设置",
@@ -789,7 +821,10 @@
       "delivered": "已送达",
       "read": "已读",
       "failed": "未送达"
-    }
+    },
+    "toAndOthers": "发送给 {{to}} 及其他 {{others}} 位收件人",
+    "receivedAt": "由 {{address}} 接收",
+    "viewSource": "查看邮件原文"
   },
   "merge": {
     "title": "把 #{{number}} 合并到其他工单",
@@ -857,7 +892,12 @@
     "open": "打开联系人",
     "copyEmail": "复制邮箱",
     "pastTickets": "历史工单",
-    "noOther": "没有其他工单"
+    "noOther": "没有其他工单",
+    "verified": "已验证",
+    "unverified": "未验证",
+    "verifiedByEmail": "此联系人已通过邮件中的链接确认邮箱地址。",
+    "verifiedByIdentity": "此联系人已通过你的网站登录并验证身份。",
+    "unverifiedHint": "此邮箱地址来自在线聊天，尚未确认。联系人打开验证邮件中的链接后，状态会变为已验证。"
   },
   "fields": {
     "title": "字段",
@@ -893,7 +933,8 @@
     "setBy": "由 {{name}} 设置",
     "said": "{{name}} 已回复",
     "sure": "确信度 {{pct}}%",
-    "setThis": "{{name}} 设置了这一项"
+    "setThis": "{{name}} 设置了这一项",
+    "threshold": "阈值 {{pct}}%"
   },
   "suggest": {
     "title": "{{name}} 建议",
@@ -1091,7 +1132,13 @@
       "failed": "呼叫失败",
       "cancelled": "接听前挂断",
       "abandon": "在排队中挂断"
-    }
+    },
+    "recording": "通话录音",
+    "loadingRecording": "正在加载录音…",
+    "tryAgain": "重试",
+    "recordingNotReady": "录音尚未就绪，请稍后重试。",
+    "recordingRefused": "服务商拒绝了连接令牌。该令牌需要通话录音访问权限。",
+    "recordingError": "无法加载通话录音。"
   },
   "panels": {
     "refresh": "刷新 {{name}}",
@@ -1140,7 +1187,13 @@
     "discountCodes_other": "折扣码",
     "refunded": "已退款 {{amount}}",
     "openLink": "打开 {{name}}",
-    "copyValue": "复制 {{name}}"
+    "copyValue": "复制 {{name}}",
+    "actions": {
+      "error": "操作未成功，请稍后重试。",
+      "cancel": "取消",
+      "fill": "请填写必填字段。",
+      "choose": "选择"
+    }
   },
   "print": {
     "action": "打印或保存为 PDF",
@@ -1180,5 +1233,15 @@
   "wiki": {
     "title": "Wiki",
     "untitled": "无标题"
+  },
+  "source": {
+    "title": "邮件原文",
+    "download": "下载 .eml 文件",
+    "copy": "复制原文",
+    "close": "关闭",
+    "error": "此消息的原文不可用。只有邮箱收到的邮件会保留原文，永久删除邮件时也会删除原文。",
+    "loadError": "无法加载邮件原文，请重试。",
+    "downloadError": "无法下载邮件。",
+    "truncated": "这里只显示开头部分，下载文件包含完整邮件（{{size}} KB）。"
   }
 }

@@ -1,0 +1,91 @@
+{
+	{$CADDY_GLOBAL_OPTIONS}
+	servers {
+		timeouts {
+			read_header 15s
+			idle 5m
+		}
+	}
+}
+
+{$OPENDESK_DOMAIN:heykefu.com} {
+	header -Server
+	request_header -CF-Connecting-IP
+	request_header -True-Client-IP
+	@phonehook path_regexp ^/v1/phone/hooks/[^/]+/[^/]+/
+	log_skip @phonehook
+
+	@socket path /socket /socket/*
+	@legacyWorkspace {
+		path /
+		expression `{http.request.uri.query}.matches('(^|&)ws=[^&]+')`
+	}
+	@siteFile file {
+		root /srv/site
+		try_files {path} {path}/index.html
+	}
+
+	route {
+		redir @legacyWorkspace "/app/?{http.request.uri.query}" 302
+		import /srv/site/redirects.caddy
+		handle @socket {
+			reverse_proxy realtime:4000 {
+				stream_close_delay 5s
+			}
+		}
+
+		redir /docs /docs/ 308
+		handle /docs/* {
+			root * /srv/documentation
+			encode zstd gzip
+			import /srv/documentation/docs/headers.caddy
+			file_server {
+				hide _headers headers.caddy
+			}
+		}
+
+		handle /v1/docs {
+			rewrite * /docs
+			reverse_proxy opendesk:8080
+		}
+
+		handle @siteFile {
+			root * /srv/site
+			encode zstd gzip
+			import /srv/site/headers.caddy
+			header /.well-known/apple-app-site-association Content-Type application/json
+			file_server {
+				hide _headers _redirects headers.caddy redirects.caddy
+			}
+		}
+
+		handle {
+			encode zstd gzip
+			reverse_proxy opendesk:8080 {
+				lb_try_duration 10s
+			}
+		}
+	}
+
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					delete token
+					delete code
+					delete state
+					delete sig
+					delete exp
+					delete hub.verify_token
+				}
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				request>headers>Sec-Websocket-Protocol delete
+				resp_headers>Set-Cookie delete
+				resp_headers>Location delete
+			}
+		}
+	}
+}

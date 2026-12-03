@@ -86,11 +86,11 @@ struct LaunchView: View {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.1).repeatForever()) { breathe = true }
         }
-        .accessibilityLabel("Loading opendesk")
+        .accessibilityLabel("Loading \(AppInfo.displayName)")
     }
 }
 
-/// The server didn't answer at launch: try again, or pick another server.
+/// The service didn't answer at launch: try again, or open another account.
 struct UnreachableView: View {
     @Environment(AppEnvironment.self) private var env
     let message: String
@@ -119,7 +119,7 @@ struct UnreachableView: View {
                     .font(ODFont.sans(14, weight: .medium))
                     .foregroundStyle(Theme.fg2)
                 }
-                Button(env.session.accounts.count > 1 ? "Sign out of this account" : "Sign out of this server") {
+                Button("Sign out of this account") {
                     Task { await env.session.signOut() }
                 }
                 .font(ODFont.sans(14, weight: .medium))

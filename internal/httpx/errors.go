@@ -66,6 +66,9 @@ func Validation(detail string) *Error {
 // internalMessage is the only text a caller sees for a server-class error.
 const internalMessage = "Something went wrong on our side. Quote the request id if you contact support."
 
+// HideValidationValues marks an operation that accepts sensitive values.
+const HideValidationValues = "opendesk.hide_validation_values"
+
 // Install sets huma's error constructor so every error has our shape, and server
 // errors never leak their cause.
 func Install(log *slog.Logger) {
@@ -102,6 +105,13 @@ func Install(log *slog.Logger) {
 	huma.NewErrorWithContext = func(ctx huma.Context, status int, msg string, errs ...error) huma.StatusError {
 		e := huma.NewError(status, msg, errs...)
 		if ae, ok := e.(*Error); ok {
+			if op := ctx.Operation(); op != nil && op.Metadata[HideValidationValues] == true {
+				for i, detail := range ae.Errors {
+					redacted := *detail
+					redacted.Value = nil
+					ae.Errors[i] = &redacted
+				}
+			}
 			ae.RequestID = ctx.Header("X-Request-Id")
 			if ae.RequestID == "" {
 				ae.RequestID = RequestIDFrom(ctx.Context())

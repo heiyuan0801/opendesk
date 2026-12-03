@@ -1,0 +1,24 @@
+---
+import Logo from './Logo.astro';
+import { homeURL, messages, type SiteLocale } from '../i18n';
+import { DEFAULT_SITE_NAME, SITE } from '../lib/site';
+
+interface Props { locale: SiteLocale; class?: string }
+const { locale, class: className } = Astro.props;
+const label = messages(locale).home.replace(/\bopendesk\b/gi, () => SITE.name);
+const customName = SITE.name !== DEFAULT_SITE_NAME;
+---
+<a href={homeURL(locale)} class={className} aria-label={label} data-brand-home>
+  <span data-brand-default hidden={customName}><Logo class="h-[20px] w-auto" /></span>
+  <span class="items-center gap-2" data-brand-lockup hidden={!customName}>
+    <span class="h-5 min-w-5 shrink-0">
+      <span data-brand-mark><Logo variant="mark" class="size-5" /></span>
+      <img alt="" class="h-5 w-auto max-w-10 object-contain" referrerpolicy="no-referrer" data-brand-logo hidden />
+    </span>
+    <span class="max-w-28 truncate text-[16px] font-semibold sm:max-w-44" data-brand-name>{SITE.name}</span>
+  </span>
+</a>
+
+<style>
+  [data-brand-lockup]:not([hidden]) { display: inline-flex; }
+</style>

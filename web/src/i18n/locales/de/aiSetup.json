@@ -77,6 +77,8 @@
       "vscode": "Füge das als .vscode/mcp.json in deinem Workspace hinzu. VS Code fragt beim ersten Mal nach dem Schlüssel und speichert ihn sicher.",
       "other": "Jeder Client, der Streamable HTTP spricht, funktioniert: mit OAuth, wenn er die MCP-Autorisierungsspezifikation unterstützt, sonst mit einem API-Schlüssel im Authorization-Header."
     },
+    "keyLocation": "Wenn ein Client einen API-Schlüssel braucht, wähle unter <keys>Einstellungen → API-Schlüssel</keys> die Option „Neuer Schlüssel“. Unten kannst du auch einen Schlüssel für einen bestimmten Client erstellen.",
+    "keyLocationAsk": "Wenn ein Client einen API-Schlüssel braucht, bitte einen Workspace-Administrator, ihn unter „Einstellungen → API-Schlüssel“ zu erstellen.",
     "keyNeeded": "Dieser Client sendet einen API-Schlüssel in einem Header.",
     "keyCreate": "Schlüssel dafür erstellen",
     "keyAskAdmin": "Bitte einen Admin, einen API-Schlüssel dafür zu erstellen.",

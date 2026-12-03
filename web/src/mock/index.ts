@@ -19,6 +19,7 @@ import { registerAgentQuality } from "./handlers/agentQuality";
 import { registerEmailAnswers } from "./handlers/emailAnswers";
 import { registerAuth, setSignedIn } from "./handlers/auth";
 import { registerBilling } from "./handlers/billing";
+import { registerReferrals } from "./handlers/referrals";
 import { registerBots } from "./handlers/bots";
 import { registerChangelog } from "./handlers/changelog";
 import { registerCollab } from "./handlers/collab";
@@ -103,6 +104,7 @@ export function installMock(): void {
   registerResources();
   registerChangelog();
   registerBilling();
+  registerReferrals(params.get("mock_referrals") === "1");
   registerAi();
   registerAiTicket();
   registerAssistant();

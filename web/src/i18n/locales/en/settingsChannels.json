@@ -575,17 +575,17 @@
   },
   "supportChannels": {
     "title": "Support channels",
-    "description": "Mirror email tickets into Slack, Discord and Telegram. Teammates can reply, add notes and work tickets from the ticket's thread.",
+    "description": "Mirror email tickets into team chat tools like Feishu and Slack. Teammates can reply, add notes and work tickets from their threads.",
     "linkAccount": "Link my account",
     "linkError": "Couldn't create a link code.",
     "link": {
       "title": "Link your chat account",
-      "description": "Send this code to the bot from your chat account: /opendesk link {{code}} in Slack, or /link {{code}} in Discord and Telegram. It works once and expires in 10 minutes.",
+      "description": "Send /link {{code}} to the bot in Feishu, Discord or Telegram, or use /opendesk link {{code}} in Slack. The code works once and expires in 10 minutes.",
       "done": "Done"
     },
     "connections": {
       "title": "Connections",
-      "description": "Bot credentials are stored encrypted. opendesk sets up Discord and Telegram for you; Slack needs a few steps in its own settings.",
+      "description": "Bot credentials are encrypted. After connecting, follow the setup steps for your provider.",
       "webhook": "Events address"
     },
     "delivery": {
@@ -772,6 +772,17 @@
           "Add the Chat app to each space you want to route tickets to, then refresh the space list."
         ],
         "noChannels": "No spaces are available. Add the Chat app to a named space, then refresh."
+      },
+      "feishu": {
+        "description": "Sync email tickets into Feishu groups and work them in their threads.",
+        "setup": "Use an internal Feishu app with a bot, an Encrypt Key and a Verification Token.",
+        "steps": [
+          "In Feishu Open Platform, enable bot capability and grant permission to list chats and send bot messages.",
+          "Configure event delivery to the URL above and subscribe to im.message.receive_v1. Enable group and direct message permissions for the bot.",
+          "Publish the app, invite its bot to the target group, and add the group as a destination here.",
+          "Link your account by sending /link followed by the one-time code in a private message to the bot."
+        ],
+        "noChannels": "Invite the Feishu bot to a group and check that it can list chats."
       },
       "mattermost": {
         "description": "Mirror email tickets into Mattermost threads and work them by talking to Ollie.",

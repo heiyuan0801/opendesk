@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const docsURL = process.env.PUBLIC_OPENDESK_DOCS_URL && new URL(process.env.PUBLIC_OPENDESK_DOCS_URL);
+const base = docsURL ? docsURL.pathname.replace(/\/+$/, '') : '';
 
 const files = [];
 const walk = (dir) => {
@@ -20,7 +22,12 @@ walk(dist);
 const hashes = new Set();
 const re = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi;
 for (const f of files) {
-  const html = readFileSync(f, 'utf8');
+  const source = readFileSync(f, 'utf8');
+  const html = base ? source.replace(
+    /\b(href|src)="(\/(?:api|cloud|contributing|getting-started|guides|security|self-hosting)(?:[/?#][^"]*)?)"/g,
+    (_, attr, path) => `${attr}="${base}${path}"`,
+  ) : source;
+  if (html !== source) writeFileSync(f, html);
   for (const m of html.matchAll(re)) {
     if (/type=["']?application\/(ld\+)?json/i.test(m[1])) continue;
     if (!m[2].trim()) continue;

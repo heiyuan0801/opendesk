@@ -12,7 +12,7 @@ import { errorMessage } from "@/lib/api/client";
 import { ASSISTANT_AUTO_TOOLS, type AIConfig, type AssistantAutoTool } from "@/lib/api/types";
 import { q, qk } from "@/lib/queries";
 
-export function AutoRunSettings({ name, disabled }: { name: string; disabled: boolean }) {
+export function AutoRunSettings({ name, disabled, disabledReason }: { name: string; disabled: boolean; disabledReason?: string }) {
   const { t } = useTranslation("ai");
   const qc = useQueryClient();
   const { data: config } = useQuery(q.aiConfig());
@@ -24,10 +24,13 @@ export function AutoRunSettings({ name, disabled }: { name: string; disabled: bo
       await qc.cancelQueries({ queryKey: qk.aiConfig });
       const prev = qc.getQueryData<AIConfig | null>(qk.aiConfig);
       qc.setQueryData<AIConfig | null>(qk.aiConfig, (old) => (old?.features ? { ...old, features: { ...old.features, assistant_auto } } : old));
-      return { prev };
+      return { previousTools: prev?.features?.assistant_auto };
     },
     onError: (e, _v, c) => {
-      if (c?.prev !== undefined) qc.setQueryData(qk.aiConfig, c.prev);
+      if (c) {
+        qc.setQueryData<AIConfig | null>(qk.aiConfig, (old) => old?.features
+          ? { ...old, features: { ...old.features, assistant_auto: c.previousTools } } : old);
+      }
       toast.error(errorMessage(e, t("settings.save_failed")));
     },
     onSuccess: (features) =>
@@ -40,12 +43,12 @@ export function AutoRunSettings({ name, disabled }: { name: string; disabled: bo
   };
 
   return (
-    <Section title={t("settings.auto_run", { name })} description={t("settings.auto_run_hint", { name })}>
+    <Section title={t("settings.auto_run", { name })} description={disabledReason ?? t("settings.auto_run_hint", { name })}>
       {ASSISTANT_AUTO_TOOLS.map((tool) => {
         const label = t(`settings.auto_run_tools.${tool}`);
         return (
           <Row key={tool} label={label} description={t(`settings.auto_run_tools_hint.${tool}`)}>
-            <Switch checked={on.includes(tool)} disabled={disabled} onCheckedChange={(v) => toggle(tool, v)} aria-label={label} />
+            <Switch checked={on.includes(tool)} disabled={disabled || save.isPending} onCheckedChange={(v) => toggle(tool, v)} aria-label={label} />
           </Row>
         );
       })}

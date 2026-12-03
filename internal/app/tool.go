@@ -13,13 +13,12 @@ import (
 	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/captcha"
 	"github.com/useopendesk/opendesk/internal/config"
-	"github.com/useopendesk/opendesk/internal/crypto"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/mailer"
-	"github.com/useopendesk/opendesk/internal/plan"
+	"github.com/useopendesk/opendesk/internal/platformmail"
 	"github.com/useopendesk/opendesk/internal/storage"
 )
 
@@ -36,6 +35,10 @@ func BuildTool(ctx context.Context, cfg *config.Config, log *slog.Logger) (*deps
 		database.Close()
 		return nil, nil, err
 	}
+	box, plans, err := platformCredentialsAndPlans(ctx, cfg, database)
+	if err != nil {
+		return fail(err)
+	}
 	store, err := storage.New(ctx, storage.Options{Driver: cfg.StorageDriver, Dir: cfg.DataDir + "/files", Bucket: cfg.S3Bucket,
 		Region: cfg.S3Region, Endpoint: cfg.S3Endpoint, AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey, ForcePathStyle: cfg.S3ForcePathStyle})
 	if err != nil {
@@ -46,14 +49,10 @@ func BuildTool(ctx context.Context, cfg *config.Config, log *slog.Logger) (*deps
 	if err != nil {
 		return fail(err)
 	}
-	box, err := crypto.NewBox(cfg.CredentialsKey, cfg.CredentialsKeyPrevious...)
-	if err != nil {
-		return fail(err)
-	}
+	m = platformmail.Wrap(database.Pool, box, cfg, m, log)
 	d := &deps.Deps{Cfg: cfg, Log: log, DB: database, Storage: store, Mailer: m, Analytics: analytics.New("", "", log), Box: box,
 		Tokens: auth.NewTokens(cfg.AuthSecret), Captcha: captcha.NewTurnstileFromConfig(captcha.TurnstileConfig{Disabled: true}),
-		Limiter: httpx.NewLimiter(), Plan: plan.New(cfg.BillingEnabled(), cfg.AIUsageMarkup)}
-	d.Plan.CollabOff = !cfg.Collab
+		Limiter: httpx.NewLimiter(), Plan: plans}
 	domain.Configure(cfg.APIURL, cfg.AuthSecret)
 	domain.ConfigureSending(cfg.MailboxSystemSend)
 	if d.Jobs, err = river.NewClient[pgx.Tx](riverpgxv5.New(database.Direct), &river.Config{}); err != nil {

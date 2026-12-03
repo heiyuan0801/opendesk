@@ -310,6 +310,8 @@ actor APIClient {
     // MARK: Plumbing
 
     private func build(_ request: APIRequest) async throws -> URLRequest {
+        guard instance.isConfigured else { throw InstanceError.empty }
+        guard instance.usesAllowedTransport else { throw InstanceError.insecure }
         var components = URLComponents(url: instance.apiURL.appending(path: request.path), resolvingAgainstBaseURL: false)
         if !request.query.isEmpty { components?.queryItems = request.query }
         guard let url = components?.url else { throw APIError.decoding }

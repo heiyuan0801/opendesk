@@ -2,10 +2,11 @@
 // main bundle carries only the hooks): each entry resolved in the reader's language, filtered
 // by what they can use, and prepared for match.ts.
 
+import { docsURL } from "@/lib/config";
 import { gatesMet, settingsUsable, type SettingsAccess } from "@/lib/settingsAccess";
 import { FEATURES } from "./features";
 import { findHash } from "./find";
-import { DOCS_ORIGIN, type AppHit } from "./index";
+import type { AppHit } from "./index";
 import { prepare, rank, type Mode, type Prepared } from "./match";
 import type { DocEntry, Ref, SettingsIndex } from "./types";
 
@@ -87,7 +88,7 @@ export function docItems(docs: readonly DocEntry[], docsLabel: string): Item[] {
         title,
         where: [docsLabel, ...(d.s ? [d.t] : [])],
         description: d.d,
-        href: `${DOCS_ORIGIN}/${d.u}${d.h ? `#${d.h}` : ""}`,
+        href: docsURL(`${d.u}${d.h ? `#${d.h}` : ""}`),
         text: [d.d, d.x].filter(Boolean).join(" "),
       },
       prepared: prepare([

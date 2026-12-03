@@ -72,8 +72,8 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
     }
 }
 
-/// Passkey sign-in with the platform authenticator. Offered only on Cloud,
-/// where the app is associated with the RP host (`webcredentials:app.opendesk.sh`).
+/// Passkey sign-in with the platform authenticator, offered when the app is
+/// associated with the server's relying-party host.
 @MainActor
 final class PasskeySignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     enum Failure: LocalizedError {

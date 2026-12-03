@@ -11,12 +11,15 @@ import { SearchInput } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { copyText } from "@/components/ui/copy-button";
+import { docsURL } from "@/lib/config";
 import type { TemplateKind, TemplateVariable } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { q } from "@/lib/queries";
 import { templateGroupLabel, GROUP_ORDER, tagFor, useCatalog } from "./catalog";
 import { matchVars } from "./extension";
 import { matchSnippets } from "./snippets";
+
+const VARIABLES_DOCS = docsURL("guides/email-templates/variables/");
 
 type Row = { key: string; label: string; group: string; description: string; example: string; html?: boolean; list?: boolean; slot?: boolean };
 
@@ -271,15 +274,15 @@ export function VariablePicker({
       ) : (
         <HelperList onInsert={(c, sel) => done(() => onInsert(c, sel))} />
       )}
-      <a
-        href="https://docs.opendesk.sh/guides/email-templates/variables/"
+      {VARIABLES_DOCS && <a
+        href={VARIABLES_DOCS}
         target="_blank"
         rel="noreferrer"
         className="flex shrink-0 items-center gap-1.5 border-t border-line px-3 py-2 text-[12px] text-fg-3 transition-colors hover:text-fg"
       >
         <BookOpen className="size-3.5" />
         {ui("templateGuideConditionsLoopsAndEveryVariable")}
-      </a>
+      </a>}
     </Popover>
   );
 }

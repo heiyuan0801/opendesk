@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Database, DbProperty, DbRows, Notification, WikiComments, WikiDailyNote, WikiNode, WikiPage, WikiPageAnalytics, WikiPageViews, WikiRevision, WikiSearchHit, WikiThread, WikiTrashed } from "@/lib/api/types";
 import { qk } from "@/lib/queries";
 import { applyWikiCommentEvent, applyWikiEvent } from "@/lib/wiki/events";
@@ -781,7 +781,13 @@ describe("mock ticket wiki pages", () => {
 
     const older = (await call("POST", "/v1/wiki/pages", { title: "Refund runbook", body_html: `<p>See ${mention}</p>` })).body as WikiPage;
     const newer = (await call("POST", "/v1/wiki/pages", { title: "Escalation", body_html: "<p>nothing yet</p>" })).body as WikiPage;
-    await call("PATCH", `/v1/wiki/pages/${newer.id}`, { body_html: `<p>${mention}</p>`, version: newer.version });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.parse(newer.updated_at) + 1);
+      await call("PATCH", `/v1/wiki/pages/${newer.id}`, { body_html: `<p>${mention}</p>`, version: newer.version });
+    } finally {
+      vi.useRealTimers();
+    }
     const listed = ids(await pages(tk.id));
     expect(listed.indexOf(newer.id)).toBeLessThan(listed.indexOf(older.id));
     expect(listed.indexOf(older.id)).toBeGreaterThanOrEqual(0);

@@ -18,9 +18,11 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/displayname"
 	"github.com/useopendesk/opendesk/internal/emails"
+	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
+	"github.com/useopendesk/opendesk/internal/platformmail"
 )
 
 // Rate limits on the anonymous auth routes.
@@ -49,7 +51,7 @@ func errInvalidToken() *httpx.Error {
 }
 
 type coreAuthProvider struct {
-	ID   string `json:"id" enum:"google,microsoft,github,oidc"`
+	ID   string `json:"id" enum:"google,microsoft,github,x,oidc"`
 	Name string `json:"name"`
 }
 
@@ -83,6 +85,7 @@ type coreRegisterBody struct {
 	TurnstileToken string          `json:"turnstile_token,omitempty" maxLength:"4096"`
 	AppAttest      *appAttestProof `json:"app_attest,omitempty" doc:"Native requests: an App Attest proof in place of turnstile_token"`
 	InviteToken    string          `json:"invite_token,omitempty" maxLength:"200" doc:"Invitation token; lets an invited person register when public signup is off"`
+	ReferralCode   string          `json:"referral_code,omitempty" maxLength:"36" doc:"Optional campaign link from the new account's sign-up"`
 }
 
 // refreshBody names the account to refresh (browsers, which send its cookie) or carries a
@@ -98,11 +101,12 @@ func (s *svc) registerAuth(api huma.API) {
 	register(s, api, huma.Operation{OperationID: "auth-config", Method: http.MethodGet, Path: "/v1/auth/config",
 		Summary: "Sign-in options", Tags: tags, Security: []map[string][]string{}},
 		func(ctx context.Context, _ *struct{}) (*struct{ Body coreAuthConfig }, error) {
-			c := coreAuthConfig{Providers: []coreAuthProvider{}, PasswordLogin: true, SignupEnabled: s.d.Cfg.SignupEnabled,
-				Passkeys: s.webauthn != nil}
-			for _, p := range s.oauth.list {
-				c.Providers = append(c.Providers, coreAuthProvider{ID: p.id, Name: p.name})
+			providers, err := s.publicOAuthProviders(ctx)
+			if err != nil {
+				return nil, httpx.Wrap(err)
 			}
+			c := coreAuthConfig{Providers: providers, PasswordLogin: true, SignupEnabled: platformmail.SignupEnabled(ctx, s.d),
+				Passkeys: s.webauthn != nil}
 			if k := s.d.Cfg.TurnstileSiteKey; k != "" {
 				c.TurnstileSiteKey = &k
 			}
@@ -393,7 +397,7 @@ func (s *svc) handleRegister(ctx context.Context, in *coreRegisterBody) (*authOu
 		invited = err == nil && invEmail == email
 		proven = invited && !copied
 	}
-	if !s.d.Cfg.SignupEnabled && !invited {
+	if !platformmail.SignupEnabled(ctx, s.d) && !invited {
 		return nil, httpx.E(403, "signup_disabled", "Sign up is by invitation only on this instance.")
 	}
 	hash, err := auth.HashPassword(in.Password)
@@ -414,6 +418,11 @@ func (s *svc) handleRegister(ctx context.Context, in *coreRegisterBody) (*authOu
 		}
 		if err != nil {
 			return err
+		}
+		if !invited && in.ReferralCode != "" {
+			if err := growth.RecordSignup(ctx, tx, uid, in.ReferralCode); err != nil {
+				return err
+			}
 		}
 		if !proven {
 			if err := s.sendVerifyEmail(ctx, tx, uid, email); err != nil {

@@ -94,7 +94,7 @@ function LinkAccount({ link, provider, onResult }: { link: LinkRequired; provide
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const name = { google: "Google", microsoft: "Microsoft", github: "GitHub", oidc: "SSO" }[provider ?? ""] ?? a("thisSigninMethod");
+  const name = { google: "Google", microsoft: "Microsoft", github: "GitHub", x: "X", oidc: "SSO" }[provider ?? ""] ?? a("thisSigninMethod");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

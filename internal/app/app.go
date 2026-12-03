@@ -55,8 +55,12 @@ import (
 	"github.com/useopendesk/opendesk/internal/natsx"
 	"github.com/useopendesk/opendesk/internal/phone"
 	"github.com/useopendesk/opendesk/internal/plan"
+	"github.com/useopendesk/opendesk/internal/platformmail"
 	"github.com/useopendesk/opendesk/internal/push"
+	"github.com/useopendesk/opendesk/internal/rediscache"
 	"github.com/useopendesk/opendesk/internal/sealed"
+	"github.com/useopendesk/opendesk/internal/sitebrand"
+	"github.com/useopendesk/opendesk/internal/sitepolicy"
 	"github.com/useopendesk/opendesk/internal/storage"
 	"github.com/useopendesk/opendesk/internal/supportchannels"
 	"github.com/useopendesk/opendesk/internal/version"
@@ -113,10 +117,36 @@ func NewLogger(cfg *config.Config) *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 }
 
+func configuredPlans(cfg *config.Config) (*plan.Service, error) {
+	plans := plan.New(cfg.BillingEnabled(), cfg.AIUsageMarkup)
+	if err := plans.ConfigureCatalog(cfg.BillingPlanCatalog); err != nil {
+		return nil, err
+	}
+	plans.CollabOff = !cfg.Collab
+	return plans, nil
+}
+
+func platformCredentialsAndPlans(ctx context.Context, cfg *config.Config, database *db.DB) (*crypto.Box, *plan.Service, error) {
+	box, err := crypto.NewBox(cfg.CredentialsKey, cfg.CredentialsKeyPrevious...)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := billing.ApplyPlatformSettings(ctx, cfg, database.Pool, box); err != nil {
+		return nil, nil, err
+	}
+	plans, err := configuredPlans(cfg)
+	return box, plans, err
+}
+
 // Build connects everything. The caller closes the returned cleanup.
 func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*deps.Deps, func(), error) {
 	database, err := db.Open(ctx, cfg.DatabaseURL, cfg.DatabaseURLDirect)
 	if err != nil {
+		return nil, nil, err
+	}
+	box, plans, err := platformCredentialsAndPlans(ctx, cfg, database)
+	if err != nil {
+		database.Close()
 		return nil, nil, err
 	}
 	nc, err := natsx.Connect(natsx.Options{URL: cfg.NATSURL, Token: cfg.NATSToken, Listen: cfg.NATSListen,
@@ -135,16 +165,15 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*deps.Dep
 	if err != nil {
 		return nil, nil, err
 	}
-	box, err := crypto.NewBox(cfg.CredentialsKey, cfg.CredentialsKeyPrevious...)
-	if err != nil {
-		return nil, nil, err
-	}
+	m = platformmail.Wrap(database.Pool, box, cfg, m, log)
 	turnstile := captcha.NewTurnstileFromConfig(captcha.TurnstileConfig{Secret: cfg.TurnstileSecret, Disabled: cfg.TurnstileSecret == "",
 		Hostnames: turnstileHostnames(cfg)})
 	d := &deps.Deps{Cfg: cfg, Log: log, DB: database, NATS: nc, Storage: store, Mailer: m,
 		Analytics: analytics.New(cfg.PosthogKey, cfg.PosthogHost, log), Box: box, Tokens: auth.NewTokens(cfg.AuthSecret),
-		Captcha: turnstile, Limiter: httpx.NewLimiter(), Plan: plan.New(cfg.BillingEnabled(), cfg.AIUsageMarkup)}
-	d.Plan.CollabOff = !cfg.Collab
+		Captcha: turnstile, Limiter: httpx.NewLimiter(), Plan: plans}
+	if cfg.Role != "worker" {
+		d.Cache = rediscache.New(cfg.RedisURL, box, cfg.CredentialsKey, log)
+	}
 	d.Limiter.UseDB(database.Pool, log)
 	domain.Configure(cfg.APIURL, cfg.AuthSecret)
 	domain.ConfigureSending(cfg.MailboxSystemSend)
@@ -183,6 +212,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*deps.Dep
 	// always enqueued for users with a phone or a subscribed browser.
 	hd.ConfigurePush(d.Jobs)
 	cleanup := func() {
+		d.Cache.Close()
 		d.Analytics.Close()
 		nc.Close()
 		database.Close()
@@ -235,10 +265,16 @@ func Router(d *deps.Deps) http.Handler {
 	for _, a := range areas {
 		a.register(d, api, r)
 	}
+	sitebrand.Register(api, d)
+	sitepolicy.Register(d, api, r)
 
 	if cfg.ServeWeb {
+		siteBrand := func(ctx context.Context) *config.Brand {
+			brand := sitebrand.Current(ctx, d)
+			return &brand
+		}
 		// The instance admin panel (contracts/admin.md), before the web app's catch-all.
-		panel := adminui.Handler(adminui.RuntimeConfig{APIURL: cfg.APIURL, AppURL: cfg.AppURL, TurnstileSiteKey: cfg.TurnstileSiteKey,
+		panel := adminui.Handler(adminui.RuntimeConfig{APIURL: cfg.APIURL, AppURL: cfg.AppURL, TurnstileSiteKey: cfg.TurnstileSiteKey, ResolveBrand: siteBrand,
 			EnvLabel: os.Getenv("ADMIN_ENV_LABEL")}, adminCSP(cfg))
 		r.Handle("/admin", panel)
 		r.Handle("/admin/*", panel)
@@ -246,7 +282,7 @@ func Router(d *deps.Deps) http.Handler {
 		r.Handle("/*", webui.Handler(webui.RuntimeConfig{APIURL: cfg.APIURL, GatewayURL: cfg.GatewayURL,
 			PosthogKey: os.Getenv("WEB_POSTHOG_KEY"), PosthogHost: os.Getenv("WEB_POSTHOG_HOST"),
 			TurnstileSiteKey: cfg.TurnstileSiteKey, SelfHosted: true, MailboxOAuth: cfg.MailboxOAuthProviders(),
-			MailboxIMAP: cfg.MailboxIMAP, HelpDomain: cfg.HelpDomain}, csp))
+			MailboxIMAP: cfg.MailboxIMAP, HelpDomain: cfg.HelpDomain, DocsURL: cfg.DocsURL, ResolveBrand: siteBrand}, csp))
 	}
 	return r
 }

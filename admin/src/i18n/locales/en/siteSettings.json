@@ -1,0 +1,31 @@
+{
+  "title": "Website settings",
+  "branding": "Brand identity",
+  "links": "Website links",
+  "preview": "Preview",
+  "previewLogo": "Brand header preview",
+  "previewTab": "Browser tab preview",
+  "previewError": "The image could not be loaded.",
+  "docsHint": "Enter the base address of your documentation, such as https://docs.example.com.",
+  "policyHint": "Published policies take precedence. These links are used when a policy is unpublished.",
+  "editPolicies": "Manage website policies",
+  "saved": "Website settings saved.",
+  "invalidName": "Enter a website name of up to {{max}} characters.",
+  "invalidURL": "Enter an HTTPS URL or a path starting with a single slash.",
+  "invalidDocsURL": "Enter an HTTPS URL or path with no query or fragment.",
+  "invalidImage": "Choose a PNG, JPEG, GIF, or WebP image no larger than 5 MB.",
+  "imageHint": "Upload PNG, JPEG, GIF, or WebP. Maximum size 5 MB per image.",
+  "fields": {
+    "name": "Website name",
+    "logoUrl": "Logo URL",
+    "iconUrl": "Browser tab icon URL",
+    "websiteUrl": "Website URL",
+    "docsUrl": "Documentation URL",
+    "termsUrl": "Fallback terms of service URL",
+    "privacyUrl": "Fallback privacy policy URL"
+  },
+  "upload": {
+    "logo": "Upload logo",
+    "icon": "Upload icon"
+  }
+}

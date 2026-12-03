@@ -28,6 +28,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/helpdesk/kb"
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/sitebrand"
 	"github.com/useopendesk/opendesk/internal/storage"
 )
 
@@ -251,7 +252,8 @@ func (s *Server) missing(w http.ResponseWriter, r *http.Request, err error, base
 	if l := matchLocale(r.URL.Query().Get("lang")); l != "" {
 		tr.lang = l
 	}
-	p := &page{Kind: "notfound", Lang: tr.lang, Dir: dir(tr.lang), T: tr, Year: time.Now().Year(), NoIndex: true,
+	brand := sitebrand.Current(r.Context(), s.d)
+	p := &page{Kind: "notfound", Lang: tr.lang, Dir: dir(tr.lang), T: tr, Year: time.Now().Year(), WebsiteURL: brand.WebsiteURL, PlatformName: brand.Name, NoIndex: true,
 		DocTitle: tr.T("help.not_found_title"), OGTitle: tr.T("help.not_found_title"), OGType: "website",
 		NotFound: &notFoundData{Title: tr.T("help.not_found_title"), Body: tr.T("help.not_found_body")},
 		Site:     siteInfo{Title: tr.T("help.default_title"), Icon: glyphIcon("?"), Tone: "t-gray", Initial: "?"},
@@ -293,12 +295,13 @@ func (s *Server) serveSite(w http.ResponseWriter, r *http.Request, hc kb.HelpCen
 	}
 	ctx := r.Context()
 	p := s.newPage(r, hc, base, sub)
+	if sub == "/" || sub == "" {
+		s.serveHome(w, r, p, hc)
+		return
+	}
 	var err error
 	status := http.StatusOK
 	switch {
-	case sub == "/" || sub == "":
-		p.path = "/"
-		err = s.home(ctx, p, hc)
 	case sub == "/search":
 		if !s.allow(w, "help-search:"+ip, searchPerMinute) {
 			return
@@ -380,16 +383,26 @@ var errNotFound error = notFound{}
 
 // write renders a page with its caching and security headers.
 func (s *Server) write(w http.ResponseWriter, r *http.Request, p *page, status int) {
+	if body := s.renderPage(w, p); body != nil {
+		s.writePage(w, r, p.Lang, body, status)
+	}
+}
+
+func (s *Server) renderPage(w http.ResponseWriter, p *page) []byte {
 	body, err := render(p)
 	if err != nil {
 		s.d.Log.Error("help center render", "err", err)
 		http.Error(w, "Something went wrong. Please try again.", http.StatusInternalServerError)
-		return
+		return nil
 	}
+	return body
+}
+
+func (s *Server) writePage(w http.ResponseWriter, r *http.Request, lang string, body []byte, status int) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Content-Security-Policy", s.csp)
-	h.Set("Content-Language", p.Lang)
+	h.Set("Content-Language", lang)
 	h.Set("Cache-Control", "public, max-age=60")
 	sum := sha256.Sum256(body)
 	etag := `"` + hex.EncodeToString(sum[:12]) + `"`
@@ -518,7 +531,8 @@ func (s *Server) newPage(r *http.Request, hc kb.HelpCenter, base, sub string) *p
 	if explicit != "" {
 		lang = explicit
 	}
-	p := &page{Lang: lang, Dir: dir(lang), T: translator{lang: lang}, Year: time.Now().Year(), OGType: "website",
+	brand := sitebrand.Current(r.Context(), s.d)
+	p := &page{Lang: lang, Dir: dir(lang), T: translator{lang: lang}, Year: time.Now().Year(), WebsiteURL: brand.WebsiteURL, PlatformName: brand.Name, OGType: "website",
 		base: base, path: sub, explicit: explicit, defLang: def, fixed: hc.LocaleFixed}
 	if explicit != "" && explicit != def {
 		p.langQ = "?lang=" + url.QueryEscape(explicit)

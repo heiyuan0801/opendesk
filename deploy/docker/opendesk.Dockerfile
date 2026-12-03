@@ -37,7 +37,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # The docs' pages: the app's search indexes them at build time (web/indexer).
 COPY docs/src/content/docs/ docs/src/content/docs/
 COPY web/ web/
-RUN cd web && pnpm build && test -f dist/index.html
+# The web app's TypeScript build needs more than Node's default container heap.
+RUN cd web && NODE_OPTIONS=--max-old-space-size=4096 pnpm build && test -f dist/index.html
 
 # ── admin: the instance admin panel, built to be served at /admin/ ──────────
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS admin

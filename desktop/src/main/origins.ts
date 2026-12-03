@@ -4,7 +4,7 @@
 
 import { net } from "electron";
 import { isIP } from "node:net";
-import { CLOUD_HOSTS, CLOUD_ORIGIN, isDev } from "./env";
+import { defaultServer, isDev, localPreview, publicLinks } from "./env";
 import type { Instance } from "./store";
 
 export type AddressError = "empty" | "invalid" | "insecure";
@@ -22,12 +22,14 @@ export function isLocalHost(host: string): boolean {
   return false;
 }
 
-/** http is acceptable for this URL: development builds, local hosts only. */
+const localPreviewOrigins = new Set([defaultServer, publicLinks.api, publicLinks.website, publicLinks.docs]);
+
+/** Preview packages use only the bundled loopback origins for HTTP. */
 export function httpAllowed(u: URL): boolean {
-  return isDev && u.protocol === "http:" && isLocalHost(u.hostname);
+  return u.protocol === "http:" && (localPreview ? localPreviewOrigins.has(u.origin) : isDev && isLocalHost(u.hostname));
 }
 
-/** Normalizes a typed address to an origin. `opendesk.sh` means Cloud. */
+/** Normalizes a typed address to an origin. */
 export function normalizeAddress(input: unknown): { origin: string } | { error: AddressError } {
   if (typeof input !== "string") return { error: "invalid" };
   let s = input.trim();
@@ -43,8 +45,7 @@ export function normalizeAddress(input: unknown): { origin: string } | { error: 
   if (u.username || u.password || !u.hostname) return { error: "invalid" };
   if (u.protocol !== "https:" && u.protocol !== "http:") return { error: "invalid" };
   if (!u.hostname.includes(".") && !isLocalHost(u.hostname)) return { error: "invalid" };
-  if (CLOUD_HOSTS.has(u.hostname.toLowerCase())) return { origin: CLOUD_ORIGIN };
-  if (u.protocol === "http:" && !httpAllowed(u)) return { error: "insecure" };
+  if (u.protocol === "http:" && (!httpAllowed(u) || (localPreview && u.origin !== defaultServer))) return { error: "insecure" };
   return { origin: u.origin };
 }
 
@@ -88,8 +89,14 @@ export async function resolveInstance(origin: string, opts: { lenient?: boolean 
     const cfg = body as Record<string, unknown>;
     if ("apiUrl" in cfg && typeof cfg.apiUrl !== "string") return { error: "not_opendesk" };
     const api = acceptableUrl(cfg.apiUrl);
-    if (cfg.apiUrl && !api) return { error: "insecure" };
-    return { instance: { appOrigin: origin, apiOrigin: api ? api.origin : origin } };
+    if (cfg.apiUrl && (!api || api.username || api.password)) return { error: "insecure" };
+    const brand = cfg.brand && typeof cfg.brand === "object" ? cfg.brand as Record<string, unknown> : {};
+    return { instance: {
+      appOrigin: origin,
+      apiOrigin: api?.origin ?? origin,
+      docsUrl: instanceLink(brand.docsUrl, origin) ?? instanceLink(cfg.docsUrl, origin),
+      websiteUrl: instanceLink(brand.websiteUrl, origin),
+    } };
   } catch (e) {
     if (ctrl.signal.aborted) return { error: "timeout" };
     const msg = String((e as Error)?.message ?? "");
@@ -124,4 +131,10 @@ export function externalUrl(v: unknown): string | null {
   const u = acceptableUrl(v);
   if (!u || u.username || u.password) return null;
   return u.toString();
+}
+
+/** Instance links can be absolute HTTP(S) URLs or paths on the instance. */
+export function instanceLink(value: unknown, origin: string): string | undefined {
+  const path = appPath(value, origin);
+  return externalUrl(path ? new URL(path, origin).href : value) ?? undefined;
 }

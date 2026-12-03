@@ -3,6 +3,7 @@
 // missed call outside opening hours that the automation reopened.
 
 import type { Activity, CallData, Contact, PhoneConnection, UserRef } from "@/lib/api/types";
+import { appOrigin, config } from "@/lib/config";
 import type { WsData } from "./db";
 import { addActivity, addMessage, newTicket } from "./tickets";
 import { uuid } from "./util";
@@ -27,7 +28,7 @@ export function phoneConnection(over: Partial<PhoneConnection> = {}): PhoneConne
     assign_answered: true,
     insight_cards: true,
     last_event_at: new Date(Date.now() - 40 * 60_000).toISOString(),
-    webhook_url: `https://api.opendesk.sh/v1/phone/hooks/aircall/${id}`,
+    webhook_url: `${config.apiUrl || appOrigin()}/v1/phone/hooks/aircall/${id}`,
     created_at: at,
     ...over,
   };

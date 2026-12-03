@@ -1,0 +1,31 @@
+{
+  "title": "Website-Einstellungen",
+  "branding": "Markenauftritt",
+  "links": "Website-Links",
+  "preview": "Vorschau",
+  "previewLogo": "Vorschau der Kopfzeile",
+  "previewTab": "Vorschau des Browsertabs",
+  "previewError": "Das Bild konnte nicht geladen werden.",
+  "docsHint": "Geben Sie die Basisadresse Ihrer Dokumentation ein, zum Beispiel https://docs.example.com.",
+  "policyHint": "Veröffentlichte Richtlinien haben Vorrang. Ohne veröffentlichte Richtlinie wird der Ersatzlink verwendet.",
+  "editPolicies": "Website-Richtlinien verwalten",
+  "saved": "Website-Einstellungen gespeichert.",
+  "invalidName": "Geben Sie einen Website-Namen mit bis zu {{max}} Zeichen ein.",
+  "invalidURL": "Geben Sie eine HTTPS-URL oder einen Pfad mit einem einzelnen führenden Schrägstrich ein.",
+  "invalidDocsURL": "Geben Sie eine HTTPS-URL oder einen Pfad ohne Abfrageparameter oder Fragment ein.",
+  "invalidImage": "Wählen Sie ein PNG-, JPEG-, GIF- oder WebP-Bild bis zu 5 MB aus.",
+  "imageHint": "PNG, JPEG, GIF oder WebP. Pro Bild sind bis zu 5 MB möglich.",
+  "fields": {
+    "name": "Website-Name",
+    "logoUrl": "Logo-URL",
+    "iconUrl": "URL des Browsertab-Symbols",
+    "websiteUrl": "Website-URL",
+    "docsUrl": "Dokumentations-URL",
+    "termsUrl": "Ersatz-URL der Nutzungsbedingungen",
+    "privacyUrl": "Ersatz-URL der Datenschutzerklärung"
+  },
+  "upload": {
+    "logo": "Logo hochladen",
+    "icon": "Symbol hochladen"
+  }
+}

@@ -52,12 +52,15 @@ The realtime gateway also refuses to start with an `AUTH_SECRET` under 32 bytes.
 
 ## URLs
 
+For the embedded workspace app and instance admin panel, set `APP_BRAND_NAME` to use your product name in the existing shell, sign-in flow and browser titles. `APP_BRAND_LOGO_URL` supplies the lockup and `APP_BRAND_ICON_URL` the square mark and favicon. `APP_BRAND_WEBSITE_URL`, `APP_BRAND_DOCS_URL`, `APP_BRAND_TERMS_URL` and `APP_BRAND_PRIVACY_URL` point to your own pages. These accept HTTPS URLs or same-origin paths. Configure any image assets on a host you operate, or place them in `web/public/` before building the embedded app. Workspace help centers and widgets keep using each brand's own settings.
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `API_URL` | `http://localhost:8080` | Public URL of the API. OAuth redirect URIs are built from it. |
 | `APP_URL` | `http://localhost:5173` | Public URL of the web app. Links in email point here. |
 | `GATEWAY_URL` | `ws://localhost:4000/socket` | Public WebSocket URL of the realtime gateway, given to clients. |
 | `SITE_URL` | `https://opendesk.sh` | Marketing site URL used in links. |
+| `DOCS_URL` | | Your documentation site or a path to it on the app's domain. Publish the docs before setting this value. `APP_BRAND_DOCS_URL` takes precedence. |
 | `CORS_ORIGINS` | `APP_URL` | Comma-separated origins allowed to call the API from a browser. |
 | `ADMIN_URL` | `APP_URL` + `/admin` | Where the [admin panel](/self-hosting/admin-panel/) is. Its origin is the only one the admin API (`/v1/admin/*`) accepts. |
 | `ADMIN_ENV_LABEL` | empty | A label in the admin panel's top bar, such as `Production`. |
@@ -86,6 +89,12 @@ Where each brand's help center lives, and how custom domains reach it. See [Help
 | `DATABASE_URL_DIRECT` | `DATABASE_URL` | Direct connection for migrations, background jobs and the event relay, which need session features such as `LISTEN`/`NOTIFY`. |
 
 See [Postgres and Neon](/self-hosting/postgres/).
+
+## Redis cache
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `REDIS_URL` | empty | Optional private `redis://` or `rediss://` connection for help center, report and translation results. The Compose profile `cache` provides Redis at `redis://redis:6379/0`. |
 
 ## Secrets
 
@@ -127,6 +136,8 @@ See [Storage](/self-hosting/storage/).
 ## Platform email
 
 Verification, password reset and invitation emails. Replies to customers go through each mailbox, not this, except from a mailbox that [sends through opendesk](#sending-through-opendesk).
+
+A super admin can set the registration policy and SMTP delivery in **Platform settings → Registration and email**. The test uses the saved settings and reports provider handoff. Use the deployment settings in the panel to go back to the configured log, SMTP or SES mailer.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -174,6 +185,8 @@ How often notification emails may go to one person (see [How emails are paced](/
 See [Email setup](/self-hosting/email/).
 
 ## Sign-in providers and mailbox OAuth
+
+A super admin can enable Google, GitHub and X under **Platform settings → Third-party sign-in**. Register the callback URL shown there with the provider, then enter the OAuth client ID and client secret. Sign-in settings are read when people open the sign-in page. Mailbox connections use their separately configured OAuth clients.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -312,21 +325,29 @@ Push mode follows from these: an APNs key means direct, else `PUSH_RELAY_URL` me
 
 Every instance answers `GET /v1/push/instance-key` with the public half of a key derived from `AUTH_SECRET`, which the relay uses to check that pushes come from this instance. Changing `AUTH_SECRET` changes it.
 
-## Billing (Cloud only)
+## Billing
 
-Leave these empty on a self-hosted instance. Without `STRIPE_SECRET_KEY`, every workspace is on the `self_hosted` plan with no limits and unlimited AI.
+Leave all payment providers unconfigured to give each workspace the unlimited `self_hosted` plan with its own AI provider. Stripe enables subscriptions, and a merchant account for WeChat Pay or Alipay enables prepaid CNY offers. The checkout's `deploy/README.md` has the provider setup instructions. `contracts/billing.md` documents the plan catalog and entitlement behavior.
+
+Use **Platform settings → Subscriptions and payments** to manage the plan catalog and payment settings. Restart the API and worker processes after saving to activate the same revision on both. Stripe needs recurring price IDs and a webhook from the same Stripe account.
+
+Enable `charge.refunded`, `refund.created`, `refund.updated` and `refund.failed` on that Stripe webhook to keep **Orders** in sync with refund activity. Instance super admins can sync historical Stripe payments from the billing tab of a workspace. They can issue a full or partial refund for an eligible Stripe subscription invoice. The subscription schedule remains in effect.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `STRIPE_SECRET_KEY` | | Turns billing on. |
-| `STRIPE_WEBHOOK_SECRET` | | Verifies Stripe webhooks. Required with billing. |
-| `STRIPE_PRICE_PRO` | | Monthly per-seat price. Required with billing. |
+| `BILLING_PLAN_CATALOG` | | JSON overrides of the display name and entitlements for `free`, `pro` and `premium`. |
+| `STRIPE_SECRET_KEY` | | Enables Stripe checkout and subscriptions. |
+| `STRIPE_WEBHOOK_SECRET` | | Verifies Stripe webhooks. Required with Stripe. |
+| `STRIPE_PRICE_PRO` | | Monthly per-seat price. Required with Stripe. |
 | `STRIPE_PRICE_PRO_YEARLY` | | Optional yearly per-seat price. |
 | `STRIPE_PRICE_PREMIUM` | | Monthly per-seat price of Premium. Without it Premium cannot be bought. |
 | `STRIPE_PRICE_PREMIUM_YEARLY` | | Optional yearly per-seat price of Premium. |
 | `STRIPE_PRICE_AI_TOPUP` | | One-time $10 price that sets the rate for AI usage: top-ups of $5 to $5,000 are charged on its product at its rate, dollar for dollar at $10. `STRIPE_PRICE_CREDITS` is still read when this is unset. |
 | `AI_USAGE_MARKUP` | `1.5` | What each AI call is charged, as a multiple of its provider cost (1 to 100). Read only when billing is on. `AI_CREDIT_MARKUP` is still read when this is unset. |
 | `STRIPE_API_URL` | | Development only: a local Stripe fake or stripe-mock. Refused when `OPENDESK_ENV=production`. |
+| `BILLING_CNY_PRO_MONTH`, `BILLING_CNY_PRO_YEAR` | | Prepaid Pro price per workspace in CNY fen. |
+| `BILLING_CNY_PREMIUM_MONTH`, `BILLING_CNY_PREMIUM_YEAR` | | Prepaid Premium price per workspace in CNY fen. |
+| `WECHAT_PAY_*`, `ALIPAY_*` | | Merchant credentials for the chosen CNY payment methods. Use the names in `deploy/self-host/.env.template`. |
 
 ## Realtime gateway
 

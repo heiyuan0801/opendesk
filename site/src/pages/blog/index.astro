@@ -4,7 +4,7 @@ import Icon from '../../components/Icon.astro';
 import PaintedThumb from '../../components/pages/PaintedThumb.astro';
 import { postPainting, readingMinutes } from '../../components/pages/paint';
 import { getPublishedPosts, formatDate } from '../../lib/blog';
-import { LINKS } from '../../lib/site';
+import { LINKS, policyURL } from '../../lib/site';
 
 const posts = await getPublishedPosts();
 const [cover, ...rest] = posts;
@@ -78,7 +78,7 @@ const meta = (p: (typeof posts)[number]) => ({
       <div class="py-8 md:pr-8">
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg">Talk to us</div>
         <p class="mt-6 text-[22px] font-semibold leading-[1.2] tracking-[-0.03em] text-fg">Questions, ideas and what you are building, with the team and other people running opendesk.</p>
-        <a href={LINKS.discord} class="link-arrow mt-5"><Icon name="discord" size={14} />Join the Discord<Icon name="arrowRight" size={14} /></a>
+        <a href={policyURL('contact')} class="link-arrow mt-5"><Icon name="mail" size={14} />Contact us<Icon name="arrowRight" size={14} /></a>
       </div>
       <div class="border-t border-line py-8 md:border-t-0 md:px-8">
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg">Read the source</div>
@@ -89,7 +89,7 @@ const meta = (p: (typeof posts)[number]) => ({
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg">Subscribe</div>
         <p class="mt-6 text-[15px] leading-relaxed text-muted">New posts in your reader as they are published. No account, no email list.</p>
         <a href="/blog/rss.xml" class="btn btn-primary mt-5"><Icon name="rss" size={14} />RSS feed</a>
-        <div class="mt-8 border-t border-line pt-5 text-[14px] text-muted">Running a support team? <a href={LINKS.signup} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Start free</a> or <a href={LINKS.selfHostQuickstart} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">self-host it</a>.</div>
+        <div class="mt-8 border-t border-line pt-5 text-[14px] text-muted">Running a support team? <a href={LINKS.signup} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Start free</a>.</div>
       </div>
     </div>
   </section>

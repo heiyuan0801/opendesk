@@ -10,12 +10,15 @@ import { RichEditor, type RichEditorHandle } from "@/components/editor/RichEdito
 import { useConfirm } from "@/components/ui/confirm";
 import { Textarea } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/tabs";
+import { docsURL } from "@/lib/config";
 import type { TemplateKind, TemplateProblem } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { templateGroupLabel, tagFor, useCatalog } from "./catalog";
 import { insertCode, matchVars, refreshTags, templateExtension, VarSuggestPopup, type FilterInfo, type VarItem } from "./extension";
 import { VariablePicker } from "./VariablePicker";
 import { SignatureImageDialog, signatureImageHtml, type SignaturePicture } from "./SignatureImage";
+
+const VARIABLES_DOCS = docsURL("guides/email-templates/variables/");
 
 /** Markup the visual editor cannot keep: layout tables, styles, pictures with more than a source, a description, a title and a size in pixels. */
 export function needsHtml(html: string): boolean {
@@ -326,9 +329,9 @@ export function TemplateHint({ className }: { className?: string }) {
       <span>{ui("forAVariableOr")}</span>
       <kbd className="mono rounded-sm bg-hover px-1 text-[10.5px] text-fg-3">{"{%"}</kbd>
       <span>{ui("forLogicLikeIfAndLoops")}</span>
-      <a href="https://docs.opendesk.sh/guides/email-templates/variables/" target="_blank" rel="noreferrer" className="text-fg-3 underline-offset-2 hover:text-fg hover:underline">
+      {VARIABLES_DOCS && <a href={VARIABLES_DOCS} target="_blank" rel="noreferrer" className="text-fg-3 underline-offset-2 hover:text-fg hover:underline">
         {ui("templateGuide")}
-      </a>
+      </a>}
     </p>
   );
 }

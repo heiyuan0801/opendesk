@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { TeamDot } from "@/components/tickets/teams";
+import { docsURL } from "@/lib/config";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import type { WikiImportResult, WikiImportTarget } from "@/lib/api/types";
@@ -29,7 +30,7 @@ import { areaOf, pageTo, useDefaultArea } from "@/lib/wiki/area";
 import { useExpanded, useTitle, useWikiTree } from "./hooks";
 import { PageIcon } from "./PageTree";
 
-const GUIDE = "https://docs.opendesk.sh/guides/wiki-import-export/";
+const GUIDE = docsURL("guides/wiki-import-export/");
 
 /** The app's one import dialog (openImport in app/quickAdd); each opening starts afresh. */
 export function ImportDialogHost() {
@@ -289,10 +290,10 @@ function Sources() {
           </li>
         ))}
       </ul>
-      <a href={GUIDE} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[12px] text-fg-2 underline-offset-2 hover:text-fg hover:underline">
+      {GUIDE && <a href={GUIDE} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[12px] text-fg-2 underline-offset-2 hover:text-fg hover:underline">
         {t("import.guide")}
         <ArrowUpRight className="size-3" aria-hidden />
-      </a>
+      </a>}
     </section>
   );
 }

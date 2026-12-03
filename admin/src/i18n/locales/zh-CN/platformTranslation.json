@@ -1,0 +1,20 @@
+{
+  "title": "翻译设置",
+  "defaultSection": "平台默认渠道",
+  "defaultProvider": "默认翻译渠道",
+  "defaultHint": "选择工作区使用「跟随平台默认」时采用的翻译渠道。",
+  "workspaceAI": "工作区 AI 接口",
+  "bilibili": "哔哩哔哩 Index-Translate",
+  "enabled": "启用 Index-Translate",
+  "enabledHint": "启用后，工作区可以选择此渠道。翻译时，消息文本会发往配置的接口。",
+  "baseURL": "接口地址",
+  "model": "模型",
+  "apiKey": "API 密钥",
+  "keyHint": "官方公网接口可以留空。自托管接口需要密钥时填写。",
+  "keySaved": "已保存密钥。留空可继续使用。",
+  "clearKey": "移除已保存的密钥",
+  "clearPending": "保存后会移除密钥。",
+  "test": "测试连接",
+  "testResult": "测试译文  {{translation}}",
+  "saved": "翻译设置已保存。"
+}

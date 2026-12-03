@@ -251,7 +251,7 @@ private struct McpClientsCard: View {
                     HStack(spacing: 8) {
                         Button("Create an API key") { env.router.accountPath.append(.setting(.apiKeys)) }
                             .buttonStyle(ChipButtonStyle())
-                        if let docs = URL(string: "https://docs.opendesk.sh/api/mcp/") {
+                        if let docs = env.session.links.docs("api/mcp/") {
                             Link(destination: docs) { Label("Setup guide", systemImage: "arrow.up.right") }
                                 .buttonStyle(ChipButtonStyle())
                         }

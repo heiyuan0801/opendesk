@@ -3,6 +3,9 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { Workspace } from "@/lib/api/types";
 import { q } from "@/lib/queries";
 
+/** The workspace entry also works when the site's root serves marketing pages. */
+export const WORKSPACE_HOME = "/app";
+
 export type Products = { tickets: boolean; mail: boolean; pages: boolean };
 
 /**

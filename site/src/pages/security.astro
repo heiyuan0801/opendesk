@@ -2,7 +2,8 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import SecurityBento from '../components/security/SecurityBento.astro';
-import { EMAIL, LINKS } from '../lib/site';
+import { docsURL, LINKS, policyURL } from '../lib/site';
+const securityDocs = docsURL('security/');
 import type { IconName } from '../lib/icons';
 
 // PLACEHOLDER: the 3 business day acknowledgement target in the disclosure box is
@@ -91,7 +92,7 @@ const pillars: [IconName, string, string][] = [
           ['Standard', 'OWASP ASVS 4.0.3, Level 1'],
           ['Applies to', 'opendesk Cloud and every self-hosted install'],
           ['Source', 'Apache-2.0, public on GitHub'],
-          ['Disclosure', EMAIL],
+          ['Disclosure', 'Private report'],
         ].map(([k, v]) => (
           <div class="grid grid-cols-[120px_1fr] gap-4 border-b border-line py-3.5">
             <dt class="uppercase tracking-[0.06em] text-subtle">{k}</dt>
@@ -167,7 +168,7 @@ const pillars: [IconName, string, string][] = [
         <div>
           <div class="flex items-center gap-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-white/55"><span class="size-[7px] rounded-full bg-white"></span>Responsible disclosure</div>
           <h2 class="mt-5 text-[36px] font-semibold leading-[1.02] tracking-[-0.045em] md:text-[48px]">Found a vulnerability?</h2>
-          <p class="mt-5 max-w-[52ch] text-[16px] leading-relaxed text-white/70">Email <a href={`mailto:${EMAIL}`} class="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{EMAIL}</a> with what you found, how to reproduce it and the impact you expect. Please do not open a public issue, and give us a reasonable time to fix it before you share it.</p>
+          <p class="mt-5 max-w-[52ch] text-[16px] leading-relaxed text-white/70">Use the <a href={policyURL('contact')} class="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">private contact channel</a> with what you found, how to reproduce it and the impact you expect. Please do not open a public issue, and give us a reasonable time to fix it before you share it.</p>
           <ul class="mt-7 space-y-3 text-[15px] text-white/85">
             {[
               'We acknowledge reports within 3 business days.',
@@ -175,7 +176,7 @@ const pillars: [IconName, string, string][] = [
               'We will not pursue research done in good faith: test only accounts you own, do not access other people’s data, and do not degrade the service.',
             ].map((t) => <li class="flex gap-3"><Icon name="check" size={16} class="mt-[3px] shrink-0 text-white/60" />{t}</li>)}
           </ul>
-          <a href={`mailto:${EMAIL}`} class="btn btn-lg mt-9 bg-white text-[#0a0a0a] hover:bg-white/90"><Icon name="mail" size={15} />{EMAIL}</a>
+          <a href={policyURL('contact')} class="btn btn-lg mt-9 bg-white text-[#0a0a0a] hover:bg-white/90"><Icon name="mail" size={15} />View contact details</a>
         </div>
         <!-- A report, the way we would like to read it -->
         <div class="flex items-center" aria-hidden="true">
@@ -185,7 +186,7 @@ const pillars: [IconName, string, string][] = [
               <span class="ml-2 text-[11.5px] text-white/45">New message</span>
             </div>
             <div class="divide-y divide-white/10 text-[13px]">
-              <div class="flex gap-3 px-5 py-3"><span class="w-14 shrink-0 text-white/40">To</span><span class="text-white">{EMAIL}</span></div>
+              <div class="flex gap-3 px-5 py-3"><span class="w-14 shrink-0 text-white/40">To</span><span class="text-white">Private disclosure channel</span></div>
               <div class="flex gap-3 px-5 py-3"><span class="w-14 shrink-0 text-white/40">Subject</span><span class="text-white">Vulnerability report<span class="od-caret !bg-white/80"></span></span></div>
             </div>
             <div class="space-y-4 px-5 py-5 text-[13px] leading-relaxed">
@@ -203,7 +204,7 @@ const pillars: [IconName, string, string][] = [
         </div>
       </div>
     </div>
-    <p class="mt-5 px-1 text-[14.5px] text-muted">More detail for self-hosters is in the <a href={`${LINKS.docs}/security/`} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">security docs</a>.</p>
+    <p hidden={!securityDocs} data-brand-docs-row class="mt-5 px-1 text-[14.5px] text-muted">More detail for self-hosters is in the <a href={securityDocs} data-brand-docs="security/" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">security docs</a>.</p>
   </section>
 
 </Layout>

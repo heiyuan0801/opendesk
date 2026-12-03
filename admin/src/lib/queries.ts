@@ -3,7 +3,7 @@
 
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, type AuditParams, type JobParams, type ListParams } from "./api/endpoints";
-import type { Page } from "./api/types";
+import type { OrderFilters, Page } from "./api/types";
 
 export const PAGE_SIZE = 50;
 
@@ -25,6 +25,14 @@ export const qk = {
   jobStats: ["jobs", "stats"] as const,
   admins: ["admins"] as const,
   audit: ["audit"] as const,
+  campaigns: ["campaigns"] as const,
+  orders: ["orders"] as const,
+  platformMail: ["platform-mail"] as const,
+  platformSocialLogin: ["platform-social-login"] as const,
+  platformBilling: ["platform-billing"] as const,
+  platformTranslation: ["platform-translation"] as const,
+  siteSettings: ["site-settings"] as const,
+  sitePolicies: ["site-policies"] as const,
 };
 
 export type WorkspaceFilter = "all" | "suspended" | "paid" | "free" | "complimentary" | "test";
@@ -35,6 +43,18 @@ const filterParam = (f: string | undefined) => (f && f !== "all" ? f : undefined
 export const q = {
   summary: () => queryOptions({ queryKey: qk.summary, queryFn: api.summary }),
   health: () => queryOptions({ queryKey: qk.health, queryFn: api.health }),
+  campaigns: () => queryOptions({ queryKey: qk.campaigns, queryFn: api.campaigns.list }),
+  orders: (filters: OrderFilters) =>
+    infiniteQueryOptions({
+      queryKey: [...qk.orders, filters.status ?? "", filters.provider ?? ""],
+      ...pager((cursor) => api.orders.list({ ...filters, cursor, limit: PAGE_SIZE })),
+    }),
+  platformMail: () => queryOptions({ queryKey: qk.platformMail, queryFn: api.platformMail.get }),
+  platformSocialLogin: () => queryOptions({ queryKey: qk.platformSocialLogin, queryFn: api.platformSocialLogin.get }),
+  platformBilling: () => queryOptions({ queryKey: qk.platformBilling, queryFn: api.platformBilling.get }),
+  platformTranslation: () => queryOptions({ queryKey: qk.platformTranslation, queryFn: api.platformTranslation.get }),
+  siteSettings: () => queryOptions({ queryKey: qk.siteSettings, queryFn: api.siteSettings.get }),
+  sitePolicies: () => queryOptions({ queryKey: qk.sitePolicies, queryFn: api.sitePolicies.list }),
 
   workspaces: (p: { q?: string; filter?: WorkspaceFilter }) =>
     infiniteQueryOptions({

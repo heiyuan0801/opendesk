@@ -7,11 +7,10 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { CopyField } from "@/components/ui/copy-button";
 import { Segmented } from "@/components/ui/tabs";
+import { docsURL } from "@/lib/config";
 import type { Mailbox, MailHost } from "@/lib/api/types";
 import { mailboxHost, mailHostLabel } from "@/lib/mailHost";
 import { ExternalButton } from "./connect";
-
-const DOCS = "https://docs.opendesk.sh/guides/mailboxes/forwarding/";
 
 type Guide = "gmail" | "workspace" | "microsoft" | "outlook" | "other";
 const GUIDES: readonly Guide[] = ["gmail", "workspace", "microsoft", "outlook", "other"];
@@ -128,6 +127,7 @@ export function ForwardingInstructions({ mailbox }: { mailbox: Mailbox }) {
   const host = mailboxHost(mailbox);
   const [g, setG] = useState<Guide>(() => forwardingGuide(host));
   const guide = GUIDE[g];
+  const docs = docsURL(`guides/mailboxes/forwarding/${guide.docs}`);
   // A host we know but have no tab for names the Other tab and brings its own guide.
   const otherHost = host && host !== "other" && forwardingGuide(host) === "other" ? host : null;
   const help = g === "other" ? (otherHost ? HOST_HELP[otherHost] : undefined) : guide.help;
@@ -186,10 +186,10 @@ export function ForwardingInstructions({ mailbox }: { mailbox: Mailbox }) {
               <ExternalLink className="size-3" aria-hidden />
             </a>
           )}
-          <a href={DOCS + guide.docs} target="_blank" rel="noreferrer" className={link}>
+          {docs && <a href={docs} target="_blank" rel="noreferrer" className={link}>
             {t("forwarding.docs")}
             <ExternalLink className="size-3" aria-hidden />
-          </a>
+          </a>}
         </div>
       </div>
       <div className="flex flex-col gap-2 rounded-md border border-line bg-sunken px-3 py-2.5 text-xs leading-[18px] text-fg-3">

@@ -6,18 +6,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { docsURL } from "@/lib/config";
 import type { SettingsAccess } from "@/lib/settingsAccess";
 import type { Translate } from "./engine";
 import type { FeatureAction } from "./features";
 import type { Mode } from "./match";
 import type { SettingsEntry } from "./types";
 
-export const DOCS_ORIGIN = "https://docs.opendesk.sh";
-
 export type AppHit =
   | (HitBase & { kind: "setting"; route: string; hash?: string; entry: SettingsEntry })
   | (HitBase & { kind: "feature"; action: FeatureAction; docs?: string })
-  | (HitBase & { kind: "doc"; href: string });
+  | (HitBase & { kind: "doc"; href?: string });
 
 interface HitBase {
   id: string;
@@ -65,11 +64,12 @@ export function useAppSearch(query: string, opts: { access: SettingsAccess; sett
   const search = engine?.search;
   const settingsHits = useMemo(() => (search && opts.settings && q ? search(sItems, q, { mode: opts.mode, limit: opts.limit }) : []), [search, sItems, q, opts.settings, opts.mode, opts.limit]);
   const docHits = useMemo(() => (search && opts.docs && q ? search(dItems, q, { mode: opts.mode, limit: opts.docsLimit ?? 4, titled: true }) : []), [search, dItems, q, opts.docs, opts.mode, opts.docsLimit]);
-  return { settings: settingsHits, docs: docHits, loading: !engine || (opts.settings && settings.isPending) || (opts.docs && docs.isPending) };
+  const linkedDocs = useMemo(() => docHits.filter((hit) => hit.kind === "doc" && hit.href), [docHits]);
+  return { settings: settingsHits, docs: linkedDocs, docSources: docHits, loading: !engine || (opts.settings && settings.isPending) || (opts.docs && docs.isPending) };
 }
 
 /** A hit as an excerpt for an answer about the app (POST /v1/ai/app-help). */
 export function asSource(h: AppHit): { title: string; url: string; text: string } {
-  const url = h.kind === "doc" ? h.href : h.kind === "setting" ? h.route : h.docs ? `${DOCS_ORIGIN}/${h.docs}` : "";
-  return { title: [...h.where, h.title].join(" / ").slice(0, 300), url: url.slice(0, 500), text: h.text.slice(0, 2000) };
+  const url = h.kind === "doc" ? h.href : h.kind === "setting" ? h.route : h.docs ? docsURL(h.docs) : undefined;
+  return { title: [...h.where, h.title].join(" / ").slice(0, 300), url: (url ?? "").slice(0, 500), text: h.text.slice(0, 2000) };
 }

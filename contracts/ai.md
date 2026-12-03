@@ -50,7 +50,10 @@ text is logged; usage rows store counts only. Workspace admins can turn AI featu
 ## Provider per workspace
 
 A workspace runs its AI on the instance's provider (the default; on Cloud, charged to the workspace's AI balance in US dollars)
-or on its own key. Owners and admins choose in Settings > AI. Kinds:
+or on its own key. Owners and admins choose in Settings > AI. They can test and save a
+workspace key before the server has a provider. The workspace’s AI controls become
+available after a provider is set, and removing the only key closes those controls again.
+Kinds:
 
 | kind | key | where calls go |
 | --- | --- | --- |
@@ -101,7 +104,8 @@ or on its own key. Owners and admins choose in Settings > AI. Kinds:
 | method | path | min role | body → response |
 | --- | --- | --- | --- |
 | GET | `/v1/ai/provider` | admin (`settings:read`) | → `AIProvider` |
-| POST | `/v1/ai/provider/test` | admin (`settings:write`) | `AIProviderKeyInput` → `AIProviderTest`; nothing is stored. 20 tests or saves per workspace per minute (`429`) |
+| POST | `/v1/ai/provider/test` | admin (`settings:write`) | `AIProviderKeyInput` → `AIProviderTest`; nothing is stored. 20 tests, model lookups or saves per workspace per minute (`429`) |
+| POST | `/v1/ai/provider/models` | admin (`settings:write`) | `AIProviderModelsInput` → `AIProviderTest`; reads the current model list without running a completion. Counts toward the 20 a minute |
 | PUT | `/v1/ai/provider` | admin (`settings:write`) | `AIProviderKeyInput` → `AIProvider`; tests the key first (`422 provider_test_failed` with the test's message), then stores or replaces it |
 | DELETE | `/v1/ai/provider` | admin (`settings:write`) | → 204 |
 | POST | `/v1/ai/provider/decisions/test` | admin (`settings:write`) | `{api_key}` → `AIProviderTest` (`models` empty); nothing is stored. Counts toward the 20 a minute |
@@ -122,13 +126,19 @@ interface AIDecisionsRoute {
 }
 interface AIProviderKeyInput { kind: AIKeyKind; api_key: string /* 8..500 printable ASCII, write only */;
   base_url?: string /* openai only */; model?: string /* required for openai */; fast_model?: string }
-interface AIProviderTest { ok: boolean; reason?: "invalid_key" | "no_funds" | "unreachable" | "busy" | "model_unavailable";
+type AIProviderModelsInput = { base_url: string; api_key: string } | Record<string, never>;
+interface AIProviderTest { ok: boolean; reason?: "invalid_key" | "no_funds" | "unreachable" | "busy" | "model_unavailable" | "model_list_unavailable";
   message?: string /* plain words for the admin; never the provider's response */; models: string[] }
 ```
 
 The test is a tiny call: the provider's model list (on OpenRouter also `GET /v1/key`, whose exhausted
 `limit_remaining` reads as `no_funds`); an endpoint without a model list gets a one-line completion on
 `model`. A base URL that fails the SSRF guard is `422 validation_failed`.
+
+Model lookup uses the two supplied fields together as a draft OpenAI-compatible connection. An empty
+body or `{}` uses the saved workspace provider, or returns `404 provider_key_missing` if there is none.
+Lookup returns sorted model IDs and refreshes the catalog when using the saved key. An unsupported
+model list returns `model_list_unavailable`, so the admin can enter model IDs manually.
 
 Untrusted content (customer emails, chat, KB) is always placed in delimited data blocks and the
 system prompt instructs the model to treat it as data. Model output is sanitized with the
@@ -145,6 +155,9 @@ interface AISettings {
   triage_threshold: number         // 0.5..0.99, default 0.7: decisions below it become suggestions (set through /v1/triage)
   assign_after_triage: boolean     // assign a ticket after auto-triage, attributed to ai (contracts/api.md "Triage"), default false
   auto_summarize: boolean          // keep a summary on tickets with 5+ messages, default false
+  auto_translate_incoming: boolean  // show incoming ticket replies in each agent's interface language, default false
+  auto_translate_outgoing: boolean  // translate public ticket replies when an agent sends them, default false
+  translation_provider: "default" | "workspace_ai" | "bilibili" // inherited platform channel by default
   widget_answers: boolean          // the AI agent answers chat widget conversations, default false
   assistant: boolean               // Ollie, the assistant panel, default true
   assistant_peer: boolean          // members may let teammates' Ollie ask theirs about their own mail ("Asking a teammate"), default false
@@ -174,6 +187,39 @@ characters other than newline and tab are stripped), and writes the audit entry
 means English unless `instructions` name another language. `widget_max_replies` outside 1..100 is
 `422`. `assistant_auto` replaces the list and takes only the six names above (`422` for any other,
 repeats dropped); a stored name outside them reads as absent. Admins only, like every key. What the agent should know and how it sounds are its bot's personality (contracts/bots.md).
+
+### Translation channel
+
+`GET /v1/ai/config` includes `translation` with the effective `provider`, the
+platform's `default_provider`, and the flags `workspace_ai_available` and
+`bilibili_available`. `incoming_cache` indicates that the API can reuse stored
+customer message translations through an optional Redis cache. `translation.enabled`
+reports whether the effective provider is available and the workspace master switch
+is on. The top-level `enabled`
+continues to report general AI availability. Workspace admins can save the
+translation channel and automatic translation settings with the Index-Translate
+channel configured. An attempt to enable automatic translation on an unavailable
+channel returns `409 translation_provider_unavailable`.
+
+Both translation endpoints use the effective channel. Workspace AI retains the
+fast model and usage metering. Bilibili Index-Translate uses the platform's
+configured endpoint and model, with no deduction from the workspace AI balance
+and a limit of 120 translation requests per minute per workspace. The text and
+formatting tags needed for translation go to the chosen service. Rich text
+attributes are restored from the original, and translations must preserve the
+tag structure. Incoming Bilibili translations report `source_language: "und"`.
+For outgoing replies, Index-Translate detects the target only when the agent
+omits it. An unavailable channel or provider failure is returned to the client.
+
+To translate a stored customer reply, send `ticket_id` and `message_id` together
+with the existing `html` or `text` field. The API checks the caller's current
+ticket access and loads the message from the database in the requested format.
+Only trusted, visible incoming customer replies can use this path. With Redis
+configured, their translations are encrypted and reused for up to 30 minutes
+within the workspace for the same content, language and provider configuration.
+A cache hit does not call the provider or charge AI usage again. An unavailable
+cache falls through to the configured provider. Clients on older servers send
+only `html` or `text` and `target`.
 
 ## Models
 
@@ -205,7 +251,7 @@ interface AIModel {
 
 | method | path | min role | typical cost (default models) | body → response |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/ai/config` | viewer | $0 | `{enabled, provider, models: {default, fast} /* the workspace's effective choices */, embeddings: boolean, features: AISettings, costs: Record<string, number> /* what a typical call of each feature costs on the workspace's chosen models, in US dollars (contracts/billing.md "Typical costs"); on its own key, LLM features are 0 (the workspace pays its provider) and Jev features keep their cost */, metered: boolean /* each call is charged on its real cost */, assistant_name: "Ollie", decisions: DecisionEngine /* contracts/api.md; Jev on the workspace's own key when it has one */, own_key: boolean /* LLM calls run on the workspace's key ("Provider per workspace") */, decisions_own_key: boolean /* decisions run on the workspace's credentials; their costs are 0 */}`; `provider` and `models` are the workspace's |
+| GET | `/v1/ai/config` | viewer | $0 | `{enabled, provider, models: {default, fast} /* the workspace's effective choices */, embeddings: boolean, features: AISettings, costs: Record<string, number> /* what a typical call of each feature costs on the workspace's chosen models, in US dollars (contracts/billing.md "Typical costs"); on its own key, LLM features are 0 (the workspace pays its provider) and Jev features keep their cost */, metered: boolean /* each call is charged on its real cost */, assistant_name: "Ollie", decisions: DecisionEngine /* contracts/api.md; Jev on the workspace's own key when it has one */, own_key: boolean /* LLM calls run on the workspace's key ("Provider per workspace") */, decisions_own_key: boolean /* decisions run on the workspace's credentials; their costs are 0 */, translation: {enabled, default_provider, provider, workspace_ai_available, bilibili_available}}`; `provider` and `models` are the workspace's |
 | GET | `/v1/ai/models` | viewer | $0 | → `{data: AIModel[], default, fast}` ("Models" above; on the workspace's own key, its provider's models) |
 | PATCH | `/v1/ai/settings` | admin | $0 | `Partial<AISettings>` → `AISettings` |
 | POST | `/v1/tickets/{id}/ai/draft` | agent | $0.03 | `{instructions?: string, tone?: string}` → `{body_html, body_text, sources: KBSource[]}`; uses the thread, contact, saved replies, the top KB matches and, for users, what the workspace's connected tools return ("Drafts and connected tools") |
@@ -215,7 +261,8 @@ interface AIModel {
 | DELETE | `/v1/tickets/{id}/ai/suggestions/{field}` | agent | $0 | → 204; dismisses Ollie's suggestion for `field` (`priority`, `severity`, `labels`, `team`, `spam`). Accepting is setting the field (PATCH the ticket), which removes the suggestion |
 | POST | `/v1/ai/rewrite` | agent | $0.01 | `{html: string, mode: "friendlier"\|"more_formal"\|"shorter"\|"longer"\|"fix_grammar"\|"simplify", instructions?: string}` → `{html}` |
 | POST | `/v1/wiki/ai/write` | agent | $0.01 (selection), $0.03 (from the page) | `{mode: "improve"\|"fix_grammar"\|"shorter"\|"longer"\|"simplify"\|"more_formal"\|"friendlier"\|"summarize"\|"action_items"\|"explain"\|"continue"\|"custom", html?: string /* the selection */, context_html?: string /* the page around it */, title?: string, instructions?: string}` → `{html}` (not saved); Ollie writing in the wiki (`contracts/wiki.md` "AI"). Edits of a selection take the fast model; `summarize`, `continue` and `custom` the default one. The output is sanitized as wiki HTML |
-| POST | `/v1/ai/translate` | agent | $0.01 | `{html?: string, text?: string, target: string /* BCP 47 */}` → `{html?, text?, source_language}` |
+| POST | `/v1/ai/translate` | agent | $0.01 | `{html?: string, text?: string, target: string /* BCP 47 */, ticket_id?: string, message_id?: string}` → `{html?, text?, source_language}`. The two IDs are optional and must be given together. |
+| POST | `/v1/ai/tickets/{id}/translate-reply` | agent | $0.01 | `{html: string, target?: string /* BCP 47 */}` → `{html, target_language}`. Prepares a preview when automatic reply translation is on. Without an explicit target it uses the latest visible, trusted customer message with text. Returns `422 translation_language_unknown` when the agent needs to pick a language. |
 | POST | `/v1/kb/articles/ai/draft` | agent | $0.05 | `{ticket_ids?: string[] /* at most 10 */, topic?: string /* up to 300 chars */}` → `{title, body_html, excerpt}` (not saved) |
 | GET | `/v1/ai/search` | viewer | $0 | `?q` semantic search over tickets and articles (embeddings) fused with full-text matches (a ticket's words, its messages', its contact's, and addresses: contracts/api.md "Search"), FTS fallback → same shape as `/v1/search`, with matching contacts |
 | POST | `/v1/ai/app-help` | viewer, people only | $0.005 | `{question: string /* 1..500 */, language?: string /* BCP 47, the reader's */, sources: {title: string /* 1..300, where it is */, url?: string /* ..500 */, text?: string /* ..2000 */}[] /* 1..8 */}` → `{answer: string}`: a few sentences of plain text on doing something in opendesk, from the excerpts the app's own search found ("Asking about the app" below); fast model; 20 a minute per person (`429 rate_limited`) |

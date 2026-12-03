@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-// The theme follows the system unless one is chosen. The choice is the only
-// thing the panel keeps in storage (public/theme.js applies it before paint).
+// The theme follows the system unless one is chosen. public/theme.js applies
+// the stored theme before paint.
 export type ThemePref = "light" | "dark" | "system";
 const KEY = "od-admin-theme";
 const listeners = new Set<() => void>();

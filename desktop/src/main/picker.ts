@@ -1,11 +1,11 @@
-// The server picker: opendesk Cloud or your own server. Shown on first launch
+// The server picker: the configured instance or a custom server. Shown on first launch
 // and from "Switch server". The picker page has no network access of its own;
 // main checks the address (`<origin>/config.json`) and answers.
 
 import { app, BrowserWindow, ipcMain } from "electron";
 import { capturePicker } from "./devcapture";
 import { join } from "node:path";
-import { CLOUD_ORIGIN, isDev } from "./env";
+import { defaultServer, isDev } from "./env";
 import { normalizeAddress, resolveInstance } from "./origins";
 import type { Instance } from "./store";
 import { present } from "./window";
@@ -33,9 +33,10 @@ export function registerPickerIpc() {
       e.returnValue = null;
       return;
     }
+    const configured = defaultServer ? normalizeAddress(defaultServer) : undefined;
     e.returnValue = {
       platform: process.platform,
-      cloudOrigin: CLOUD_ORIGIN,
+      defaultOrigin: configured && "origin" in configured ? configured.origin : null,
       current: current?.appOrigin ?? null,
       canCancel: !!current,
     };

@@ -1,0 +1,189 @@
+{
+  "title": "测试工作区",
+  "days": "天",
+  "deleteLabel": "删除工作区",
+  "createdBy": "由 {{email}} 创建",
+  "actionsFor": "{{name}} 的操作",
+  "empty": {
+    "title": "暂无测试工作区",
+    "hint": "创建测试工作区，使用逼真的数据演示 opendesk，也可以单独测试功能。系统会在你指定的日期删除它。",
+    "tipPassword": "所有者可使用测试账号登录，密码会到期",
+    "tipCounts": "测试工作区不计入概览统计"
+  },
+  "col": {
+    "owner": "所有者",
+    "sample": "示例数据",
+    "deleted": "删除时间"
+  },
+  "owner": {
+    "test": "测试账号",
+    "own": "自有账号",
+    "none": "无所有者",
+    "new": "新测试账号",
+    "existing": "现有账号"
+  },
+  "plan": {
+    "recorded": "仅记录",
+    "recordedHint": "计费已关闭，所有工作区的用量均不限。套餐仅作记录。",
+    "noBilling": "此实例已关闭计费，所有工作区的用量均不限。套餐仅作记录。"
+  },
+  "planHint": {
+    "free": "使用免费套餐的限额",
+    "pro": "在工作区删除前免费使用 Pro，并获赠 50 美元 AI 额度",
+    "premium": "在工作区删除前免费使用 Premium，并获赠 50 美元 AI 额度"
+  },
+  "menu": {
+    "open": "打开工作区"
+  },
+  "expiry": {
+    "kept": "长期保留",
+    "now": "正在删除",
+    "soon": "{{when}}删除",
+    "on": "将于 {{date}} 删除",
+    "keptHint": "保留至手动删除"
+  },
+  "password": {
+    "expired": "密码已过期",
+    "soon": "密码{{when}}到期",
+    "until": "密码有效期至 {{date}}"
+  },
+  "delete": {
+    "1": "1 天后",
+    "7": "1 周后",
+    "14": "2 周后",
+    "30": "30 天后",
+    "90": "90 天后",
+    "365": "1 年后",
+    "keep": "保留至手动删除"
+  },
+  "size": {
+    "small": "小规模",
+    "realistic": "实际规模",
+    "large": "大规模"
+  },
+  "sizeHint": {
+    "small": "小团队一个月的数据，便于快速查看",
+    "realistic": "繁忙团队三个月的数据",
+    "large": "大型团队一年的数据，可用于测试长列表和报表"
+  },
+  "kind": {
+    "tickets": "工单",
+    "chat": "实时聊天",
+    "kb": "知识库",
+    "team": "团队成员",
+    "collab": "Collab 邮件",
+    "history": "历史记录"
+  },
+  "adds": {
+    "tickets": "来自 {{companies}} 家公司的 {{contacts}} 位客户，共约 {{tickets}} 个处理中、等待中和已挂起的工单，含标签和负责人",
+    "ticketsExtras": "来自 {{companies}} 家公司的 {{contacts}} 位客户，共约 {{tickets}} 个处理中、等待中和已挂起的工单，含标签、负责人、已保存视图和快捷回复",
+    "chat": "{{chats}} 个聊天组件会话，部分正在等待回复",
+    "kb": "{{articles}} 篇帮助中心文章，分属 {{collections}} 个合集",
+    "team": "{{teams}} 个团队中的 {{members}} 位成员。示例成员没有密码，无法登录",
+    "collab_other": "{{accounts}} 个演示邮件账号和 {{threads}} 个邮件会话。演示账号不连接任何服务商",
+    "history": "过去 {{days}} 天内带评分的已解决和已关闭工单，可用于查看报表"
+  },
+  "counts": {
+    "tickets_other": "{{n}} 个工单",
+    "messages_other": "{{n}} 条消息",
+    "chats_other": "{{n}} 个聊天",
+    "contacts_other": "{{n}} 位联系人",
+    "companies_other": "{{n}} 家公司",
+    "articles_other": "{{n}} 篇文章",
+    "members_other": "{{n}} 位成员",
+    "teams_other": "{{n}} 个团队",
+    "mail_threads_other": "{{n}} 个邮件会话"
+  },
+  "batch": {
+    "small": "一小批{{list}}数据",
+    "realistic": "一批实际规模的{{list}}数据",
+    "large": "一大批{{list}}数据",
+    "nothing": "无"
+  },
+  "sample": {
+    "adding": {
+      "small": "正在添加小规模数据",
+      "realistic": "正在添加实际规模数据",
+      "large": "正在添加大规模数据",
+      "sample": "正在添加示例数据"
+    },
+    "lastFailed": "上一批数据添加失败。",
+    "added": "已添加",
+    "failed": "失败",
+    "batches_other": "{{n}} 批",
+    "add": "添加示例数据",
+    "stillAdding": "示例数据仍在添加",
+    "size": "规模",
+    "kinds": "数据类型",
+    "clearAll": "清除全部",
+    "chooseAll": "全选",
+    "whatAdded": "将添加的数据",
+    "oneBatch": "{{size}}，一次性添加",
+    "nothingSent": "所有地址都使用保留的 .invalid 域名。添加数据不会发送消息或邮件，也不会产生扣费。",
+    "chooseOne": "请至少选择一种数据。"
+  },
+  "result": {
+    "ready": "{{name}} 已就绪",
+    "newPassword": "{{name}} 的新密码",
+    "signInWith": "使用以下信息登录应用。",
+    "ownAccount": "所有者使用自己的账号和密码登录。",
+    "sampleRunning": "正在添加示例数据。数据会陆续显示。",
+    "dismiss": "关闭",
+    "copyNow": "请现在复制密码，密码仅显示一次。如果丢失，可以在此页面重设。",
+    "copyNowUntil": "请现在复制密码，密码仅显示一次，并于 {{date}} 失效。如果丢失，可以在此页面重设。",
+    "signIn": "登录",
+    "passwordExpires": "密码到期",
+    "deletedOn": "于 {{date}} 删除",
+    "openSignIn": "打开登录页",
+    "done": "完成"
+  },
+  "create": {
+    "title": "创建测试工作区",
+    "description": "创建用于演示和测试的工作区。它带有测试标记，不计入概览统计，并将在你指定的日期删除。",
+    "emailError": "新测试账号的邮箱须以 .invalid 结尾，这类地址无法接收邮件。",
+    "testEmailRequired": "新测试账号须使用以 .invalid 结尾的邮箱。要将测试工作区分配给真实用户，请选择该用户的现有账号。",
+    "name": "工作区名称",
+    "namePlaceholder": "示例公司演示",
+    "emailHint": "请使用保留的 .invalid 邮箱。账号会自动验证，此地址不会收到邮件。",
+    "ownerName": "姓名",
+    "ownerNamePlaceholder": "张小明",
+    "passwordLasts": "密码有效期",
+    "passwordHint": "系统会生成强密码，并且仅显示一次。有效期可选 1 天或 2 天。",
+    "sampleHint": "工作区创建后会在后台添加示例数据。",
+    "reasonHint": "{{length}} / {{max}}。原因会记录到实例管理员审计日志。",
+    "reasonPlaceholder": "周四为示例公司演示"
+  },
+  "picker": {
+    "search": "按邮箱、姓名或 ID 搜索账号",
+    "hint": "所选用户会成为新工作区的所有者，继续使用自己的密码登录。其现有账号资料和设置会保留。",
+    "accounts": "账号",
+    "noMatch": "没有匹配的账号。"
+  },
+  "add": {
+    "title": "向 {{name}} 添加示例数据",
+    "another": "在现有数据基础上再添加一批。",
+    "anotherWith": "在现有数据（{{counts}}）基础上再添加一批。",
+    "background": "数据会在后台添加。完成后可在列表中查看。",
+    "onItsWay": "已开始添加{{batch}}",
+    "seeding": "示例数据仍在添加，请在完成后重试。"
+  },
+  "change": {
+    "title": "更改删除时间",
+    "titleRenew": "延长有效期或重设密码",
+    "keepDay": "保留当前日期（{{date}}）",
+    "keepAsNow": "继续保留至手动删除",
+    "fromToday": "从今天起，{{choice}}",
+    "deletedOn": "<b>{{name}}</b> 将于 {{date}} 删除。",
+    "kept": "<b>{{name}}</b> 会保留至手动删除。",
+    "notTestAccount": "所有者使用自己的账号。只有测试账号的密码可以在此重设。",
+    "passwordReady": "新密码已生成",
+    "renew": "重设所有者密码",
+    "renewHint": "为 <m>{{email}}</m> 生成的新密码仅显示一次。旧密码将失效，现有会话将结束。",
+    "newPasswordLasts": "新密码有效期",
+    "noPassword": "所有者使用自己的账号登录。此处的密码重设仅适用于测试账号。"
+  },
+  "deleteDialog": {
+    "description": "此测试工作区中的所有数据将永久删除。",
+    "owner": "测试账号 <m>{{email}}</m> 也将删除。如果该账号还属于其他工作区，则会保留。"
+  }
+}

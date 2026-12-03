@@ -187,7 +187,7 @@ struct MailboxDetailView: View {
             if let link = MailboxForwarding.open(forwardTab, email: mailbox.email) {
                 Link(destination: link.url) { Label(link.title, systemImage: "arrow.up.right.square").font(ODFont.sans(14, weight: .medium)) }
             }
-            if let docs = URL(string: "https://docs.opendesk.sh/guides/mailboxes/forwarding/") {
+            if let docs = env.session.links.docs("guides/mailboxes/forwarding/") {
                 Link(destination: docs) { Label("Full guide in the opendesk docs", systemImage: "book").font(ODFont.sans(14, weight: .medium)) }
             }
             ChannelHint("To check it works, send an email to \(mailbox.email) from another account. It shows up as a new ticket in Unassigned.")

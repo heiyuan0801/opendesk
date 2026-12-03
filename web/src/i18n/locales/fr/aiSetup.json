@@ -77,6 +77,8 @@
       "vscode": "Ajoutez ceci dans .vscode/mcp.json dans votre espace de travail. VS Code demande la clé à la première utilisation et la stocke de manière sécurisée.",
       "other": "Tout client prenant en charge Streamable HTTP fonctionne : avec OAuth s’il respecte la spécification d’autorisation MCP, sinon avec une clé API dans l’en-tête Authorization."
     },
+    "keyLocation": "Si un client utilise une clé API, ouvrez <keys>Paramètres → Clés API</keys> et sélectionnez « Nouvelle clé ». Vous pouvez aussi créer une clé ci-dessous pour un client précis.",
+    "keyLocationAsk": "Si un client utilise une clé API, demandez à l’administration de l’espace de travail de la créer dans « Paramètres → Clés API ».",
     "keyNeeded": "Ce client envoie une clé API dans un en-tête.",
     "keyCreate": "Créer une clé pour ce client",
     "keyAskAdmin": "Demandez à un administrateur de créer une clé API pour ce client.",

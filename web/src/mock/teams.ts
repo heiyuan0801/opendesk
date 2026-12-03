@@ -21,10 +21,9 @@ import type {
   Webhook,
   Widget,
 } from "@/lib/api/types";
+import { appOrigin } from "@/lib/config";
 import { defaultHelpUrl } from "@/lib/helpCenter";
 import { db, userRef, type WsData } from "./db";
-
-export const APP_ORIGIN = "https://app.opendesk.sh";
 
 export function roleIn(ws: WsData, userId: string): Role {
   return ws.members.find((m) => m.user_id === userId)?.role ?? "viewer";
@@ -174,7 +173,7 @@ export function syncLegacyWidget(ws: WsData) {
 }
 
 export function widgetSnippet(key: string): string {
-  return `<script src="${APP_ORIGIN}/widget/v1.js" data-key="${key}" async></script>`;
+  return `<script src="${appOrigin()}/widget/v1.js" data-key="${key}" async></script>`;
 }
 
 export function widgetOut(_ws: WsData, w: Widget): Widget {

@@ -1,0 +1,15 @@
+---
+import Home from '../../components/Home.astro';
+import { LOCALES, homeURL, type SiteLocale } from '../../i18n';
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({
+    params: { locale: homeURL(locale).slice(1, -1) },
+    props: { locale },
+  }));
+}
+
+interface Props { locale: SiteLocale }
+const { locale } = Astro.props;
+---
+<Home locale={locale} />

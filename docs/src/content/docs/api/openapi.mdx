@@ -3,12 +3,14 @@ title: OpenAPI reference
 description: The machine-readable OpenAPI 3.1 document and the interactive API reference.
 ---
 
+import { apiURL, apiDocsPath } from '../../../lib/links';
+
 The API server generates an OpenAPI 3.1 document from the same code that serves requests, so it always matches the running version.
 
-| | Cloud | Self-hosted |
-| --- | --- | --- |
-| Interactive reference | [api.opendesk.sh/docs](https://api.opendesk.sh/docs) | `https://<your-domain>/docs` |
-| OpenAPI document | [api.opendesk.sh/v1/openapi.json](https://api.opendesk.sh/v1/openapi.json) | `https://<your-domain>/v1/openapi.json` |
+| | On your API origin |
+| --- | --- |
+| Interactive reference | {apiURL ? <a href={`${apiURL}${apiDocsPath}`}><code>{apiDocsPath}</code></a> : <code>{apiDocsPath}</code>} |
+| OpenAPI document | {apiURL ? <a href={`${apiURL}/v1/openapi.json`}><code>/v1/openapi.json</code></a> : <code>/v1/openapi.json</code>} |
 
 ## Generate a client
 

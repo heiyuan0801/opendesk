@@ -46,7 +46,7 @@ import { agentSettings } from "@/components/agent/settings";
 import { ServerDialog, startOAuth, ToolTest } from "@/components/agent/tools";
 import { api } from "@/lib/api/endpoints";
 import type { McpServer, McpServerStatus, McpTool, McpToolPatch } from "@/lib/api/types";
-import { config } from "@/lib/config";
+import { config, docsURL } from "@/lib/config";
 import { fullDate, relShort } from "@/lib/format";
 import { useAI } from "@/lib/ai";
 import { springs } from "@/lib/motion";
@@ -56,7 +56,7 @@ import { tone, type Tone } from "@/lib/tones";
 import { cn } from "@/lib/cn";
 
 const STATUS_TONE: Record<McpServerStatus, Tone> = { connected: "green", needs_auth: "amber", error: "red", connecting: "violet" };
-const DOCS = "https://docs.opendesk.sh/api/mcp/";
+const DOCS = docsURL("api/mcp/");
 
 function mcpEndpoint(): string {
   try {
@@ -589,11 +589,11 @@ function ClientsCard() {
             <KeyRound className="size-3.5 text-fg-3" />
             {t("tools.clients.keys")}
           </Link>
-          <a href={DOCS} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-fg-2 hover:text-fg">
+          {DOCS && <a href={DOCS} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-fg-2 hover:text-fg">
             <BookOpen className="size-3.5 text-fg-3" />
             {t("tools.clients.docs")}
             <ExternalLink className="size-3 text-fg-4" />
-          </a>
+          </a>}
         </div>
         <p className="text-xs text-fg-3">{t("tools.clients.scopes")}</p>
       </div>

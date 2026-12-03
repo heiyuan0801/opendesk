@@ -35,8 +35,10 @@ export function useOpenHit(): (hit: AppHit, before?: () => void) => { href?: str
           return {
             href: hit.href,
             onSelect: () => {
-              before?.();
-              openInNewTab(hit.href);
+              if (hit.href) {
+                before?.();
+                openInNewTab(hit.href);
+              }
             },
           };
         case "feature":

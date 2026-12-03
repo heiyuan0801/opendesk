@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Row, Section, SettingsPage } from "@/components/layout";
 import { AiIcon, useCostText } from "@/components/ai/bits";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Select } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/tabs";
 import { Textarea, TextInput } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
@@ -14,14 +16,14 @@ import { SaveBar } from "@/components/settings/SaveBar";
 import { UnsavedGuard } from "@/components/settings2/UnsavedGuard";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
-import type { AIConfig, AIFeature, AISettings } from "@/lib/api/types";
+import type { AIConfig, AIFeature, AIModels, AISettings, AITranslationConfig, TranslationProviderChoice } from "@/lib/api/types";
 import { q, qk } from "@/lib/queries";
 import { atLeast, useRole } from "@/lib/session";
 import { cn } from "@/lib/cn";
 import { AI_TONE, tone } from "@/lib/tones";
 import { IconTile } from "@/components/settings2/bits";
 import { ASSISTANT_NAME } from "@/components/assistant/name";
-import { ModelPicker } from "@/components/ai/ModelPicker";
+import { ModelPicker, modelsFromIds } from "@/components/ai/ModelPicker";
 import { ProviderSection } from "@/components/ai/ProviderSection";
 import { AutoRunSettings } from "@/components/ai/AutoRunSettings";
 
@@ -34,6 +36,9 @@ const DEFAULTS: AISettings = {
   enabled: true,
   auto_triage: false,
   auto_summarize: false,
+  auto_translate_incoming: false,
+  auto_translate_outgoing: false,
+  translation_provider: "default",
   widget_answers: false,
   assistant: true,
   assistant_peer: false,
@@ -56,15 +61,38 @@ function drafted(s: AISettings): Omit<AISettings, "assistant_auto"> {
   return rest;
 }
 
+function translationChannel(config: AITranslationConfig, choice: TranslationProviderChoice = "default") {
+  const provider = choice === "default" ? config.default_provider : choice;
+  const available = provider === "bilibili" ? config.bilibili_available : config.workspace_ai_available;
+  return { provider, available };
+}
+
 export default function AiSettings() {
-  const { t } = useTranslation("ai");
-  const { data: config, isLoading } = useQuery(q.aiConfig());
+  const { t } = useTranslation(["ai", "common"]);
+  const { data: config, isLoading, refetch } = useQuery({
+    ...q.aiConfig(),
+    // Instance translation settings can change in the admin panel while this page is open.
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchInterval: 30_000,
+  });
   const { data: models } = useQuery({ ...q.aiModels(), enabled: !!config?.enabled });
   const assistantName = config?.assistant_name || ASSISTANT_NAME;
   const role = useRole();
   const qc = useQueryClient();
   const available = !!config?.enabled;
-  const canEdit = atLeast(role, "admin") && available;
+  const translation = config?.translation;
+  const translationOnly = !available && !!translation?.bilibili_available;
+  const isAdmin = atLeast(role, "admin");
+  const canEdit = isAdmin && available;
+  const canEditMaster = canEdit || (isAdmin && translationOnly);
+  const canEditTranslation = isAdmin && (available || !!translation);
+  const [editingProvider, setEditingProvider] = useState(false);
+  const providerRef = useRef<HTMLDivElement>(null);
+  const configureProvider = () => {
+    setEditingProvider(true);
+    providerRef.current?.scrollIntoView?.({ block: "start" });
+  };
 
   const base = config?.features ?? DEFAULTS;
   const [draft, setDraft] = useState<AISettings>(base);
@@ -81,26 +109,72 @@ export default function AiSettings() {
   }, [baseKey]);
 
   const dirty = JSON.stringify(drafted(draft)) !== baseKey;
+  const translationChoice = draft.translation_provider ?? "default";
+  const channel = translation ? translationChannel(translation, translationChoice) : undefined;
+  const translationAvailable = channel?.available ?? available;
+  const translationCost = channel?.provider !== "bilibili" && (!translation || translation.provider === channel?.provider)
+    ? config?.costs?.translate : undefined;
   const toneTooLong = draft.tone.length > TONE_MAX;
   const instructionsTooLong = draft.instructions.length > INSTRUCTIONS_MAX;
-  const invalid = toneTooLong || instructionsTooLong || (custom && !draft.tone.trim());
+  const invalidTranslation = !translationAvailable && (
+    (draft.auto_translate_incoming && !base.auto_translate_incoming) ||
+    (draft.auto_translate_outgoing && !base.auto_translate_outgoing)
+  );
+  const invalid = (canEdit && (toneTooLong || instructionsTooLong || (custom && !draft.tone.trim()))) || !!invalidTranslation;
 
   const save = useMutation({
     mutationFn: (d: AISettings) => {
       const patch: Partial<AISettings> = {};
       for (const k of Object.keys(drafted(d)) as (keyof AISettings)[]) if (d[k] !== base[k]) (patch as Record<string, unknown>)[k] = d[k];
+      if (patch.tone !== undefined) patch.tone = patch.tone.trim();
       return api.ai.updateSettings(patch);
     },
     onSuccess: (features) => {
       // What this save did not send keeps its latest value in the cache.
-      qc.setQueryData<AIConfig | null>(qk.aiConfig, (old) => (old ? { ...old, features: { ...features, assistant_auto: old.features?.assistant_auto ?? features.assistant_auto } } : old));
+      qc.setQueryData<AIConfig | null>(qk.aiConfig, (old) => {
+        if (!old) return old;
+        const next = { ...old, features: { ...features, assistant_auto: old.features?.assistant_auto ?? features.assistant_auto } };
+        if (old.translation) {
+          const { provider, available } = translationChannel(old.translation, features.translation_provider);
+          next.translation = { ...old.translation, provider, enabled: features.enabled && available };
+        }
+        return next;
+      });
+      void qc.invalidateQueries({ queryKey: qk.aiConfig });
+      void qc.invalidateQueries({ queryKey: qk.agentSetup });
+      void qc.invalidateQueries({ queryKey: qk.onboarding });
       toast.success(t("settings.saved"));
     },
     onError: (e) => toast.error(errorMessage(e, t("settings.save_failed"))),
   });
 
+  const fetchModels = useMutation({
+    mutationFn: () => api.ai.provider.models(),
+    onSuccess: async (result) => {
+      if (!result.ok) {
+        toast.error(result.reason ? t(`provider.test_failure.${result.reason}`) : t("provider.fetch_models_failed"));
+        return;
+      }
+      if (result.models.length && config) {
+        await qc.cancelQueries({ queryKey: qk.aiModels });
+        qc.setQueryData<AIModels>(qk.aiModels, (old) => ({
+          data: modelsFromIds(result.models, old?.data),
+          default: old?.default ?? config.models.default,
+          fast: old?.fast ?? config.models.fast,
+        }));
+      }
+      toast.success(result.models.length ? t("provider.models_loaded", { count: result.models.length }) : t("provider.models_empty"));
+    },
+    onError: (e) => toast.error(errorMessage(e, t("provider.fetch_models_failed"))),
+  });
+
   const set = (patch: Partial<AISettings>) => setDraft((d) => ({ ...d, ...patch }));
   const off = !canEdit || !draft.enabled;
+  const translationOff = !canEditTranslation || !draft.enabled;
+  const assistantOff = off || !draft.assistant;
+  // These permissions save independently, so the AI and assistant switches must
+  // already be saved when they are used.
+  const autoRunNeedsSave = !assistantOff && (!base.enabled || !base.assistant);
 
   return (
     <SettingsPage title={t("settings.title")} description={t("settings.description")}>
@@ -111,22 +185,30 @@ export default function AiSettings() {
             <Skeleton className="h-16 rounded-lg" />
             <Skeleton className="h-40 rounded-lg" />
           </div>
+        ) : !config ? (
+          <div role="alert" className="flex flex-wrap items-center gap-2 text-[12.5px] text-fg-3">
+            {t("settings.load_failed")}
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>{t("common:actions.retry")}</Button>
+          </div>
         ) : !available ? (
-          <NotConfigured />
+          <NotConfigured canConfigure={isAdmin} onConfigure={configureProvider} translationOnly={translationOnly} />
         ) : (
-          !atLeast(role, "admin") && <p className="-mt-3 text-[12.5px] text-fg-3">{t("settings.read_only")}</p>
+          !isAdmin && <p className="-mt-3 text-[12.5px] text-fg-3">{t("settings.read_only")}</p>
         )}
 
         <Section>
           <div className="flex items-center gap-3.5 py-3.5">
-            <IconTile tone={available && draft.enabled ? AI_TONE : "gray"} className="size-9 transition-colors duration-200">
-              <AiIcon className={cn(!(available && draft.enabled) && "text-current")} />
+            <IconTile tone={(available || translationAvailable) && draft.enabled ? AI_TONE : "gray"} className="size-9 transition-colors duration-200">
+              <AiIcon className={cn(!((available || translationAvailable) && draft.enabled) && "text-current")} />
             </IconTile>
             <div className="min-w-0 flex-1">
               <div className="text-[12.5px] font-medium text-fg">{t("settings.enabled")}</div>
-              <div className="mt-0.5 text-[12px] leading-[18px] text-fg-3">{t("settings.enabled_hint")}</div>
+              <div className="mt-0.5 text-[12px] leading-[18px] text-fg-3">
+                {t("settings.enabled_hint")}
+                {canEditMaster && !draft.enabled && <>{" "}{t("settings.enable_to_edit")}</>}
+              </div>
             </div>
-            <Switch checked={available && draft.enabled} disabled={!canEdit} onCheckedChange={(enabled) => set({ enabled })} aria-label={t("settings.enabled")} />
+            <Switch checked={(available || translationOnly) && draft.enabled} disabled={!canEditMaster} onCheckedChange={(enabled) => set({ enabled })} aria-label={t("settings.enabled")} />
           </div>
         </Section>
 
@@ -141,15 +223,21 @@ export default function AiSettings() {
           />
           <FeatureRow
             label={t("settings.assistant_peer", { name: assistantName })}
-            description={t("settings.assistant_peer_hint", { name: assistantName })}
+            description={
+              <>
+                {t("settings.assistant_peer_hint", { name: assistantName })}
+                {!off && !draft.assistant && <>{" "}{t("settings.assistant_required", { name: assistantName })}</>}
+              </>
+            }
             cost={config?.costs?.assistant_peer}
             checked={draft.assistant && !!draft.assistant_peer}
-            disabled={off || !draft.assistant}
+            disabled={assistantOff}
             onChange={(assistant_peer) => set({ assistant_peer })}
           />
         </Section>
 
-        <AutoRunSettings name={assistantName} disabled={off || !draft.assistant} />
+        <AutoRunSettings name={assistantName} disabled={assistantOff || autoRunNeedsSave}
+          disabledReason={autoRunNeedsSave ? t("settings.auto_run_save_first") : !off && !draft.assistant ? t("settings.assistant_required", { name: assistantName }) : undefined} />
 
         <Section title={t("settings.automatic")} description={t("settings.automatic_hint")}>
           <FeatureRow
@@ -187,7 +275,7 @@ export default function AiSettings() {
 
         <Section title={t("settings.writing")} description={t("settings.writing_hint")}>
           <Row label={t("settings.tone")} description={t("settings.tone_hint")} stack>
-            <div className={cn("flex flex-col items-start gap-2", off && "pointer-events-none opacity-60")} aria-disabled={off || undefined}>
+            <fieldset className={cn("flex flex-col items-start gap-2", off && "opacity-60")} disabled={off}>
               <Segmented<ToneChoice>
                 value={custom ? "custom" : toneChoice(draft.tone)}
                 onChange={(v) => {
@@ -220,10 +308,10 @@ export default function AiSettings() {
                   <Counter n={draft.tone.length} max={TONE_MAX} />
                 </div>
               )}
-            </div>
+            </fieldset>
           </Row>
           <Row label={t("settings.reply_language")} description={t("settings.reply_language_hint")}>
-            <div className={cn(off && "pointer-events-none opacity-60")} aria-disabled={off || undefined}>
+            <fieldset className={cn(off && "opacity-60")} disabled={off}>
               <Segmented<AISettings["reply_language"]>
                 value={draft.reply_language}
                 onChange={(reply_language) => set({ reply_language })}
@@ -232,8 +320,44 @@ export default function AiSettings() {
                   { value: "workspace", label: t("settings.reply_workspace") },
                 ]}
               />
-            </div>
+            </fieldset>
           </Row>
+          {translation && (
+            <Row label={t("settings.translation_provider")} htmlFor="translation-provider" description={
+              <>
+                {t("settings.translation_provider_hint")}
+                {!translationAvailable && <span className="mt-1 block">{t("settings.translation_unavailable")}</span>}
+              </>
+            }>
+              <Select<TranslationProviderChoice>
+                id="translation-provider"
+                value={translationChoice}
+                onChange={(translation_provider) => set({ translation_provider })}
+                disabled={!isAdmin}
+                options={[
+                  { value: "default", label: t("settings.translation_default", { provider: t(translation.default_provider === "bilibili" ? "settings.translation_bilibili" : "settings.translation_workspace") }) },
+                  { value: "workspace_ai", label: t("settings.translation_workspace"), hint: translation.workspace_ai_available ? undefined : t("settings.translation_unconfigured") },
+                  { value: "bilibili", label: t("settings.translation_bilibili"), hint: translation.bilibili_available ? undefined : t("settings.translation_unconfigured") },
+                ]}
+              />
+            </Row>
+          )}
+          <FeatureRow
+            label={t("settings.auto_translate_incoming")}
+            description={t("settings.auto_translate_incoming_hint")}
+            cost={translationCost}
+            checked={draft.auto_translate_incoming ?? false}
+            disabled={translationOff || (!translationAvailable && !draft.auto_translate_incoming)}
+            onChange={(auto_translate_incoming) => set({ auto_translate_incoming })}
+          />
+          <FeatureRow
+            label={t("settings.auto_translate_outgoing")}
+            description={t("settings.auto_translate_outgoing_hint")}
+            cost={translationCost}
+            checked={draft.auto_translate_outgoing ?? false}
+            disabled={translationOff || (!translationAvailable && !draft.auto_translate_outgoing)}
+            onChange={(auto_translate_outgoing) => set({ auto_translate_outgoing })}
+          />
           <Row label={t("settings.instructions")} description={t("settings.instructions_hint")} stack>
             <div className="flex flex-col gap-1">
               <Textarea
@@ -258,10 +382,19 @@ export default function AiSettings() {
           />
         </Section>
 
-        {available && <ProviderSection canEdit={canEdit} />}
+        {isAdmin && (
+          <div ref={providerRef} className="scroll-mt-5">
+            <ProviderSection editing={editingProvider} onEditingChange={setEditingProvider} />
+          </div>
+        )}
 
         {available && config && (
-          <Section title={t("settings.model")}>
+          <Section title={t("settings.model")} actions={config.own_key && isAdmin && (
+            <Button type="button" size="sm" variant="secondary" loading={fetchModels.isPending}
+              disabled={editingProvider || fetchModels.isPending} onClick={() => fetchModels.mutate()}>
+              {t("provider.fetch_models")}
+            </Button>
+          )}>
             <Row label={t("settings.provider")}>
               <span className="mono text-[12px] text-fg-2">{config.provider}</span>
             </Row>
@@ -312,7 +445,7 @@ export default function AiSettings() {
           >
             <table className="w-full text-[12.5px]">
               <tbody>
-                {FEATURE_ORDER.filter((f) => config.costs[f] !== undefined).map((f) => (
+                {FEATURE_ORDER.filter((f) => config.costs[f] !== undefined && (f !== "translate" || config.translation?.provider !== "bilibili")).map((f) => (
                   <tr key={f} className="border-b border-line-soft last:border-0">
                     <td className="px-4 py-2.5 text-fg-2">{t(`features.${f}`)}</td>
                     <td className="px-4 py-2.5 text-right">
@@ -327,10 +460,10 @@ export default function AiSettings() {
       </div>
 
       <SaveBar
-        dirty={dirty && canEdit}
+        dirty={dirty && canEditTranslation}
         saving={save.isPending}
         disabled={invalid}
-        onSave={() => save.mutate({ ...draft, tone: draft.tone.trim() })}
+        onSave={() => save.mutate(draft)}
         onDiscard={() => {
           setDraft(base);
           setCustom(toneChoice(base.tone) === "custom");
@@ -385,7 +518,7 @@ function Counter({ n, max }: { n: number; max: number }) {
   );
 }
 
-function NotConfigured() {
+function NotConfigured({ canConfigure, onConfigure, translationOnly }: { canConfigure: boolean; onConfigure: () => void; translationOnly: boolean }) {
   const { t } = useTranslation("ai");
   return (
     <div className="flex animate-rise-in gap-3.5 rounded-lg border border-line bg-surface px-4 py-4 shadow-xs">
@@ -394,22 +527,12 @@ function NotConfigured() {
       </IconTile>
       <div className="min-w-0 text-[12.5px] leading-5">
         <p className="text-[13px] font-medium text-fg">{t("settings.not_configured")}</p>
-        <p className="mt-1 text-fg-3">
-          <Trans
-            t={t}
-            i18nKey="settings.not_configured_hint"
-            components={{ code: <code className="mono rounded bg-sunken px-1 py-px text-[11.5px] text-fg-2" /> }}
-          />
-        </p>
-        <a
-          href="https://docs.opendesk.sh/self-hosting/ai"
-          target="_blank"
-          rel="noreferrer"
-          className="mt-2 inline-flex items-center gap-1 text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg"
-        >
-          {t("settings.docs_link")}
-          <ArrowUpRight className="size-3.5" />
-        </a>
+        <p className="mt-1 text-fg-3">{t(translationOnly ? "settings.translation_only_hint" : canConfigure ? "settings.not_configured_hint" : "settings.not_configured_no_access")}</p>
+        {canConfigure && (
+          <Button className="mt-2" size="sm" variant="secondary" onClick={onConfigure}>
+            {t("settings.configure_provider")}
+          </Button>
+        )}
       </div>
     </div>
   );

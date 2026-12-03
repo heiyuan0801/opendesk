@@ -50,6 +50,14 @@ it exists, and this file is the contract the parts are built against.
   with `collab:draft` acts in Collab as the member who created it, while they are a member
   (contracts/collab.md "AI drafts").
 
+## Public website settings
+
+`GET /v1/public/site-settings` returns the effective public name and optional logo, icon,
+website, documentation, terms and privacy URLs in the browser `Brand` format
+`{name, logoUrl?, iconUrl?, websiteUrl?, docsUrl?, termsUrl?, privacyUrl?}`. It requires no
+session and carries no private deployment settings. Instance admins edit it through the
+admin API (contracts/admin.md).
+
 ## Resource shapes
 
 ```ts
@@ -173,7 +181,7 @@ type FieldFilter = { key: string; op: FieldOp; value: string };
 type FieldOp = "eq" | "ne" | "contains" | "not_contains" | "gt" | "gte" | "lt" | "lte" | "any" | "all" | "none" | "set" | "not_set";
 
 type SavedReply = { id: string; title: string; shortcut: string; body_html: string; team_id: string | null /* offered only on that team's tickets */; created_at: string; updated_at: string };
-type View = { id: string; name: string; shared: boolean; filters: TicketFilters; position: number; team_id: string | null /* shared with that team's members; shared is then false */; section: string | null /* the sidebar heading it shows under, with the other views that name it */; icon: ViewIcon | null /* what the sidebar shows beside the name; null: the default icon */; section_icon: ViewIcon | null /* its section's icon (PATCH /v1/view-sections), the same on every view that names the section; null: none */ };
+type View = { id: string; name: string; default_name_key?: "unassigned" | "mine" | "open" /* optional display key for an untouched shared starter view */; shared: boolean; filters: TicketFilters; position: number; team_id: string | null /* shared with that team's members; shared is then false */; section: string | null /* the sidebar heading it shows under, with the other views that name it */; icon: ViewIcon | null /* what the sidebar shows beside the name; null: the default icon */; section_icon: ViewIcon | null /* its section's icon (PATCH /v1/view-sections), the same on every view that names the section; null: none */ };
 type ViewIcon = { kind: "emoji" | "icon" | "text"; value: string /* emoji: one emoji; icon: a name of the list (internal/helpdesk/resources/view_icons.go, the web app's web/src/components/tickets/viewIcons.ts); text: one or two letters or digits */; color: LabelColor | null /* tints an icon or text; always null for an emoji */ };
 type TicketFilters = { status?: TicketStatus[]; priority?: Priority[]; severity?: (Severity | "none")[] /* "none": no severity */; assignee?: "me" | "none" | string; team_id?: "mine" | "none" | string /* comma-separated team ids, mine (the caller's teams) and none: tickets of any of them */; team_not?: string /* same values as team_id: tickets of none of them; a ticket without a team is kept unless none is listed */; brand_id?: string; widget_id?: string; mailbox_id?: string; mailbox_not?: string /* comma-separated mailbox ids: tickets whose reply address is none of them */; contact_not?: string /* comma-separated contact ids: tickets whose contact is none of them; a ticket without a contact is kept */; company_not?: string /* comma-separated company ids: tickets whose contact belongs to none of them; a ticket whose contact has no company is kept */; received_at?: string /* the address a ticket was first written to */; tag?: string /* comma-separated label names (a name never contains a comma), case-insensitive: tickets carrying any of them; one name is one label */; tag_not?: string /* comma-separated label names: tickets carrying none of them */; untagged?: boolean /* tickets carrying no label */; channel?: Channel; channel_not?: Channel[] /* tickets on none of them */; q?: string; fields?: FieldFilter[] /* max 20, ANDed */ }; /* every filter is ANDed with the others; lists take at most 50 values */
 type SlaPolicy = { id: string; name: string; priority: Priority | null; team_id: string | null /* only that team's tickets; null = any */; first_response_minutes: number; resolution_minutes: number;
@@ -492,10 +500,14 @@ Core notes:
   `"opendesk-app-attest/v1\n" + action + "\n" + challenge` (action `register`, `login`, `password_forgot`,
   `password_reset`). A refused proof is `400 captcha_failed`; a key over its 30 protected requests per hour is `429`.
   A proof sent by a request with `Origin` is ignored (Turnstile applies).
-- OAuth: `start` sets an `od_oauth` binding cookie (Path=`/v1/auth/oauth`) and an `oauth_state` JWT (`data.flow = "login"`).
+- OAuth: `start` sets an `od_oauth` binding cookie (Path=`/v1/auth/oauth`). Google, GitHub, Microsoft and
+  OIDC use an `oauth_state` JWT (`data.flow = "login"`). X uses a short, single-use state stored
+  as a hash with an expiration, and verifies the browser binding before marking the state used.
+  For an admin-configured provider, the callback must match its current settings revision.
   Callback errors: `access_denied`, `invalid_state`, `invalid_request`, `provider_error`, `provider_unavailable`,
   `email_unverified`, `signup_disabled`, `server_error`. A first sign-in needs a provider-verified email (GitHub: verified
-  primary; Microsoft: personal account or the `xms_edov` claim).
+  primary; Microsoft: personal account or the `xms_edov` claim; X: the `confirmed_email` field
+  of the authenticated `/2/users/me` response, requested using the `users.email` scope).
 - Owner-level operations (`DELETE /v1/workspace`, `/v1/workspace/transfer`, `/v1/workspace/widget-secret/rotate`, `/v1/widgets/{id}/secret/rotate`,
   `/v1/auth/totp/disable`) answer `403 mfa_required` when 2FA is on but this session did not pass it, and
   `403 reauth_required` when the session is older than 12 hours (sign in again).
@@ -544,6 +556,7 @@ Core notes:
   `/.well-known/oauth-authorization-server`, `POST /oauth/register`, `GET /oauth/authorize`, `POST /oauth/token`,
   `POST /oauth/revoke`. A user acting through an OAuth grant is bound by the granted scopes like an API key, on top of
   their role; account routes and routes API keys may not call refuse it.
+  The metadata includes a link to the MCP guide when the instance has configured a documentation URL.
 
 #### Notification preferences and emails
 
@@ -1364,6 +1377,8 @@ interface WidgetConfig {
   chat_welcome: boolean                 // false: a new chat opens empty, without the greeting and intro
   language: string                     // the brand's, else the workspace's locale when the workspace fixes it (locale_fixed); used before the visitor's browser languages, after the page's data-lang or opendesk("locale"); "" = none
   help_center_url: string | null        // the brand's help center url (contracts/teams.md) when its help center is on
+  site_url?: string                    // the instance's public website for the widget attribution link
+  site_name?: string                   // the instance's public name for widget attribution
   locale: string | null                 // the brand's, else the workspace's
   avatar_url: string | null             // the widget's avatar, else the brand logo, else the workspace logo
   launcher_icon_url: string | null

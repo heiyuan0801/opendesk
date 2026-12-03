@@ -106,11 +106,14 @@ export function cleanFilters(f: TicketFilters): TicketFilters {
   if (f.contact_not) out.contact_not = f.contact_not;
   if (f.company_not) out.company_not = f.company_not;
   if (f.received_at) out.received_at = f.received_at;
+  if (f.brand_id) out.brand_id = f.brand_id;
+  if (f.widget_id) out.widget_id = f.widget_id;
   if (f.tag) out.tag = f.tag;
   if (f.tag_not) out.tag_not = f.tag_not;
   if (f.untagged) out.untagged = true;
   if (f.channel) out.channel = f.channel;
   if (f.channel_not?.length) out.channel_not = f.channel_not;
   if (f.q?.trim()) out.q = f.q.trim();
+  if (f.fields?.length) out.fields = f.fields;
   return out;
 }

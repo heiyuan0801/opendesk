@@ -80,6 +80,7 @@ func newEnv(t *testing.T, o opts) *env {
 	}
 	s.WithProvider(p, em, cfg.AIModel, cfg.AIFastModel)
 	if o.disabled {
+		cfg.AIProvider = "none"
 		s.provider = nil
 	}
 	var ts *fakeTypeSafe

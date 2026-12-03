@@ -180,7 +180,7 @@ func fetchOpenRouterModels(ctx context.Context, base, key string) (map[string]Mo
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, statusError(res.StatusCode)
+		return nil, modelListStatusError(res.StatusCode)
 	}
 	var body struct {
 		Data []struct {

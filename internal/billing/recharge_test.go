@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river/rivertype"
@@ -61,6 +62,33 @@ func (e *env) recharge(wid uuid.UUID) (snoozed bool) {
 
 func customerOf(e *env, wid uuid.UUID) string {
 	return e.scalar(`SELECT stripe_customer_id FROM subscriptions WHERE workspace_id = $1`, wid).(string)
+}
+
+func TestAIBalancePeriodStartsAtUTCMonth(t *testing.T) {
+	e := newEnv(t, true)
+	wid := e.signup("owner").newWorkspace("Acme")
+	ctx := context.Background()
+	tx, err := e.d.DB.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SET LOCAL TIME ZONE 'Asia/Shanghai'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM ai_balances WHERE workspace_id = $1`, wid); err != nil {
+		t.Fatal(err)
+	}
+	if err := plan.Ensure(ctx, tx, wid); err != nil {
+		t.Fatal(err)
+	}
+	var got, want time.Time
+	if err := tx.QueryRow(ctx, `SELECT period_start, date_trunc('month', now(), 'UTC') FROM ai_balances WHERE workspace_id = $1`, wid).Scan(&got, &want); err != nil {
+		t.Fatal(err)
+	}
+	if !got.Equal(want) {
+		t.Fatalf("AI period starts at %s, want %s", got, want)
+	}
 }
 
 func TestAutoRechargeSettingsNeedAPaymentMethod(t *testing.T) {

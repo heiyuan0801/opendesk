@@ -42,6 +42,19 @@ describe("picture and workspace events", () => {
     expect(qc.getQueryData<Workspace>(qk.workspace)?.avatar_url).toBe(w.avatar_url);
     expect(useSession.getState().memberships[0].workspace.avatar_url).toBe(w.avatar_url);
   });
+
+  it("invalidates only the workspace whose AI settings changed", () => {
+    const qc = new QueryClient();
+    const one = inWorkspace("w1", () => qk.aiConfig);
+    const other = inWorkspace("w2", () => qk.aiConfig);
+    qc.setQueryData(one, { features: { auto_translate_incoming: false } });
+    qc.setQueryData(other, { features: { auto_translate_incoming: false } });
+
+    applyEnvelope(qc, env(4, { workspace_id: "w1", type: "ai_settings.updated", data: {} }), { me: "u1" });
+
+    expect(qc.getQueryState(one)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(other)?.isInvalidated).toBe(false);
+  });
 });
 
 describe("support channel events", () => {

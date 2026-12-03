@@ -1,0 +1,133 @@
+{
+  "adminPill": "管理后台",
+  "thisInstance": "当前实例",
+  "loading": "正在加载",
+  "none": "无",
+  "noData": "暂无数据",
+  "noReason": "未填写原因。",
+  "saved": "已保存",
+  "id": "ID",
+  "action": "操作",
+  "copyNamed": "复制{{name}}",
+  "more_other": "另有 {{count}} 项",
+  "clearFilters": "清除搜索和筛选",
+  "actions": {
+    "cancel": "取消",
+    "confirm": "确认",
+    "save": "保存",
+    "restore": "恢复",
+    "tryAgain": "重试",
+    "loadMore": "加载更多",
+    "copy": "复制",
+    "copied": "已复制",
+    "undo": "撤销",
+    "close": "关闭",
+    "change": "更改"
+  },
+  "errors": {
+    "notFound": "未找到",
+    "notFoundHint": "该内容可能已删除，或链接有误。",
+    "didntLoad": "加载失败",
+    "requestId": "请求 ID",
+    "copyRequestId": "复制请求 ID",
+    "generic": "操作失败",
+    "network": "无法连接 API，请检查网络连接。",
+    "rateLimited": "尝试次数过多，请稍后再试。",
+    "forbidden": "你的管理员角色没有此操作权限。"
+  },
+  "time": {
+    "never": "从未",
+    "justNow": "刚刚",
+    "inAMoment": "片刻后",
+    "short": {
+      "s": "{{n}} 秒",
+      "m": "{{n}} 分钟",
+      "h": "{{n}} 小时",
+      "d": "{{n}} 天"
+    }
+  },
+  "table": {
+    "shown_other": "已显示 {{count}} 项",
+    "end": "已到列表末尾"
+  },
+  "chart": {
+    "total_other": "{{count}} 天内共 <n>{{total}}</n>",
+    "summary_other": "{{label}}，{{count}} 天内共 {{total}}"
+  },
+  "reason": {
+    "label": "原因",
+    "tooLong": "请少于 {{max}} 个字符。",
+    "placeholder": "说明发生了什么，并注明相关工单或报告"
+  },
+  "ui": {
+    "remove": "移除{{name}}",
+    "areYouSure": "确定继续吗？",
+    "typeToConfirm": "输入 <v>{{text}}</v> 以确认",
+    "confirmText": "确认文本",
+    "dialog": "对话框",
+    "hidePassword": "隐藏密码",
+    "showPassword": "显示密码",
+    "search": "搜索",
+    "clearSearch": "清除搜索",
+    "optional": "可选",
+    "select": "选择"
+  },
+  "plan": {
+    "free": "免费版",
+    "pro": "Pro",
+    "premium": "Premium",
+    "self_hosted": "自托管"
+  },
+  "subscription": {
+    "active": "有效",
+    "trialing": "试用中",
+    "past_due": "已逾期",
+    "unpaid": "未付款",
+    "canceled": "已取消",
+    "incomplete": "未完成",
+    "incomplete_expired": "未完成且已过期",
+    "paused": "已暂停"
+  },
+  "suspended": "已停用",
+  "test": "测试",
+  "mailbox": {
+    "active": "正常",
+    "error": "异常",
+    "disabled": "已禁用"
+  },
+  "check": {
+    "ok": "正常",
+    "warn": "警告",
+    "fail": "失败"
+  },
+  "jobState": {
+    "available": "可执行",
+    "running": "执行中",
+    "retryable": "可重试",
+    "scheduled": "已排程",
+    "pending": "待执行",
+    "completed": "已完成",
+    "cancelled": "已取消",
+    "discarded": "已丢弃"
+  },
+  "memberRole": {
+    "owner": "所有者",
+    "admin": "管理员",
+    "agent": "客服",
+    "viewer": "查看者"
+  },
+  "role": {
+    "viewer": "查看者",
+    "support": "支持管理员",
+    "super": "超级管理员"
+  },
+  "roleHint": {
+    "viewer": "可查看所有页面",
+    "support": "可管理会话、停用操作、用量限制、AI 额度、测试工作区和任务",
+    "super": "拥有全部权限，包括双因素认证、删除操作和管理员管理"
+  },
+  "denied": {
+    "super": "需要超级管理员权限",
+    "role": "需要{{role}}或超级管理员权限"
+  }
+}

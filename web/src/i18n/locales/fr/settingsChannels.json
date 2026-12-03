@@ -578,17 +578,17 @@
   },
   "supportChannels": {
     "title": "Canaux de support",
-    "description": "Reproduisez les tickets par e-mail dans Slack, Discord, Telegram et Google Chat. Les collègues peuvent répondre, ajouter des notes et traiter les tickets depuis leur fil de discussion.",
+    "description": "Synchronisez les tickets par e-mail avec des outils de discussion comme Feishu et Slack. Les collègues peuvent répondre, ajouter des notes et traiter les tickets depuis leur fil de discussion.",
     "linkAccount": "Lier mon compte",
     "linkError": "Impossible de créer un code de liaison.",
     "link": {
       "title": "Lier votre compte de chat",
-      "description": "Envoyez ce code au bot depuis votre compte de chat : /opendesk link {{code}} dans Slack ou Google Chat, ou /link {{code}} dans Discord et Telegram. Il est utilisable une seule fois et expire dans 10 minutes.",
+      "description": "Envoyez /link {{code}} au bot dans Feishu, Discord ou Telegram. Utilisez /opendesk link {{code}} dans Slack ou Google Chat. Le code est à usage unique et expire dans 10 minutes.",
       "done": "Terminé"
     },
     "connections": {
       "title": "Connexions",
-      "description": "Les identifiants du bot sont stockés chiffrés. opendesk configure Discord et Telegram pour vous ; Slack et Google Chat nécessitent quelques étapes dans leurs paramètres.",
+      "description": "Les identifiants du bot sont chiffrés. Une fois le bot connecté, suivez les instructions de votre fournisseur.",
       "webhook": "Adresse des événements"
     },
     "operations": {

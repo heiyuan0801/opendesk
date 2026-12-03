@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/useopendesk/opendesk/internal/ai/decide"
 	"github.com/useopendesk/opendesk/internal/auth"
@@ -51,6 +52,8 @@ type Service struct {
 	anthropicBase string
 	// guardDev relaxes the SSRF guard for user-chosen endpoints on a development instance.
 	guardDev bool
+	// Translations of the same message may be requested by multiple agents at once.
+	translationFlights singleflight.Group
 }
 
 // New builds the service from configuration. It never fails: a missing provider turns
@@ -142,12 +145,36 @@ func vectorTable(ctx context.Context, q db.Querier) bool {
 	return ok
 }
 
-// Enabled reports whether an AI provider is configured.
+// Enabled reports whether the instance has its own AI provider.
 func (s *Service) Enabled() bool { return s != nil && s.provider != nil }
 
-// canTriage reports whether triage can run: an AI provider or a calibrated decision
-// engine (Jev) is configured.
-func (s *Service) canTriage() bool { return s != nil && (s.provider != nil || s.jev()) }
+func (s *Service) llmConfigured(ctx context.Context, wid uuid.UUID) (bool, error) {
+	return hd.LLMConfigured(ctx, s.d.DB.Pool, wid, s.Enabled())
+}
+
+func (s *Service) requireLLM(ctx context.Context, wid uuid.UUID) error {
+	configured, err := s.llmConfigured(ctx, wid)
+	if err != nil {
+		return err
+	}
+	if !configured {
+		return errDisabled
+	}
+	return nil
+}
+
+// canTriage reports whether the workspace can use an LLM or a calibrated decision engine.
+func (s *Service) canTriage(ctx context.Context, wid uuid.UUID) (bool, error) {
+	if s.jev() {
+		return true, nil
+	}
+	configured, err := s.llmConfigured(ctx, wid)
+	if err != nil || configured {
+		return configured, err
+	}
+	dr, err := s.decisionsFor(ctx, wid, nil)
+	return err == nil && dr.dc != nil && dr.dc.Calibrated(), err
+}
 
 // jev reports whether decisions run on a calibrated engine.
 func (s *Service) jev() bool { return s.decider != nil && s.decider.Calibrated() }
@@ -155,13 +182,13 @@ func (s *Service) jev() bool { return s.decider != nil && s.decider.Calibrated()
 // semantic reports whether embeddings can be used for retrieval.
 func (s *Service) semantic() bool { return s.embedder != nil && s.vectors }
 
-var errDisabled = httpx.E(http.StatusNotFound, "ai_disabled", "AI is not enabled on this instance.")
+var errDisabled = httpx.E(http.StatusNotFound, "ai_disabled", "Configure an AI provider for the workspace first.")
 var errOff = httpx.E(http.StatusForbidden, "ai_off", "AI features are turned off for this workspace.")
 
 // workspaceAI loads the workspace's AI settings and refuses when AI is off.
 func (s *Service) workspaceAI(ctx context.Context, wid uuid.UUID) (hd.AISettings, error) {
-	if !s.Enabled() {
-		return hd.AISettings{}, errDisabled
+	if err := s.requireLLM(ctx, wid); err != nil {
+		return hd.AISettings{}, err
 	}
 	return s.workspaceOn(ctx, wid)
 }
@@ -241,6 +268,9 @@ func (c *call) reserve(ctx context.Context, model string, in, maxOut int) error 
 	if err != nil {
 		return err
 	}
+	if rt.p == nil {
+		return errDisabled
+	}
 	if rt.own {
 		return nil
 	}
@@ -285,6 +315,11 @@ func (c *call) resolveModel(ctx context.Context, requested string) string {
 // run reserves and calls the model; onDelta non-nil streams.
 func (c *call) run(ctx context.Context, req Request, onDelta func(string)) (Response, error) {
 	req.Model = c.resolveModel(ctx, req.Model)
+	return c.runResolved(ctx, req, onDelta)
+}
+
+// runResolved keeps the model used to look up a cached result and the model called on a miss in sync.
+func (c *call) runResolved(ctx context.Context, req Request, onDelta func(string)) (Response, error) {
 	if err := c.reserve(ctx, req.Model, requestTokens(req), req.MaxTokens); err != nil {
 		return Response{}, err
 	}

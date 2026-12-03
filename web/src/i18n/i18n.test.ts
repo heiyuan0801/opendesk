@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AGENT_LOCALES, i18n, inSentence, intlLocale, isPublicPath, loadAgentCatalogs, matchLocale, pickAgentLocale, pickLocale, resetLocale, RTL, setLocale, SUPPORTED } from "./index";
+import { AGENT_LOCALES, i18n, inSentence, intlLocale, isPublicPath, loadAgentCatalogs, matchLocale, pickAgentLocale, pickAuthLocale, pickLocale, rememberAuthLocale, resetLocale, RTL, setAgentLocale, setLocale, SUPPORTED } from "./index";
 import { NAMESPACES } from "./resources";
 
 const files = import.meta.glob<Record<string, unknown>>("./locales/*/*.json", { eager: true, import: "default" });
@@ -18,7 +18,10 @@ function expected(lng: string, enKeys: string[]): string[] {
   const cats = new Intl.PluralRules(lng).resolvedOptions().pluralCategories;
   const out = new Set<string>();
   for (const k of enKeys) {
-    if (PLURAL.test(k)) cats.forEach((c) => out.add(k.replace(PLURAL, `_${c}`)));
+    if (PLURAL.test(k)) {
+      cats.forEach((c) => out.add(k.replace(PLURAL, `_${c}`)));
+      if (k.endsWith("_zero")) out.add(k);
+    }
     else out.add(k);
   }
   return [...out].sort();
@@ -130,6 +133,7 @@ describe("intlLocale", () => {
 describe("agent language", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    sessionStorage.removeItem("od-auth-lang");
     resetLocale();
   });
 
@@ -178,6 +182,59 @@ describe("agent language", () => {
     expect(i18n.language).toBe("fr");
     expect(document.documentElement.lang).toBe("fr");
     expect(document.documentElement.dir).toBe("ltr");
+  });
+
+  it("switches the agent language in place and remembers it after leaving a public page", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await setAgentLocale("zh-CN");
+    expect(document.documentElement.lang).toBe("zh-CN");
+    expect(i18n.t("public:footer.language")).toBe("语言");
+    expect(i18n.t("setup:checklist.title")).toBe("开始设置");
+    await setLocale("ar", ["public", "common"]);
+    resetLocale();
+    expect(i18n.language).toBe("zh-CN");
+    expect(document.documentElement.lang).toBe("zh-CN");
+    expect(document.documentElement.dir).toBe("ltr");
+  });
+});
+
+describe("auth language", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    sessionStorage.removeItem("od-auth-lang");
+    resetLocale();
+  });
+
+  it("uses the website choice or the first supported browser preference", () => {
+    expect(pickAuthLocale("pt-BR", ["en-US"])).toBe("pt");
+    expect(pickAuthLocale("ar", ["nl-NL", "ko-KR", "en"])).toBe("ko");
+    expect(pickAuthLocale("zh-cn", ["fr-CA"])).toBe("zh-CN");
+    expect(pickAuthLocale(undefined, ["tr", "az"])).toBe("en");
+  });
+
+  it("keeps the language chosen before sign-in in the workspace when supported", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+    rememberAuthLocale("zh-CN");
+    await loadAgentCatalogs();
+    resetLocale();
+    expect(document.documentElement.lang).toBe("zh-CN");
+    expect(i18n.t("setup:checklist.title", { lng: "zh-CN" })).toBe("开始设置");
+
+    rememberAuthLocale("ja");
+    resetLocale();
+    expect(document.documentElement.lang).toBe("en");
+  });
+
+  it.each([
+    ["it", "Crea il tuo account"],
+    ["ja", "アカウントを作成"],
+    ["ko", "계정 만들기"],
+    ["pt", "Crie sua conta"],
+  ] as const)("loads the %s registration catalog", async (locale, label) => {
+    await setLocale(locale, ["auth", "navigation"]);
+    expect(document.documentElement.lang).toBe(locale);
+    expect(i18n.t("auth:createYourAccount")).toBe(label);
+    expect(i18n.t("navigation:titles.createYourAccount")).toBe(label);
   });
 });
 
@@ -231,8 +288,8 @@ describe("catalogs", () => {
     }
   }
 
-  // The agent app's translations are partial by design: an English string added
-  // without a translation falls back to English (fallbackLng). What they have must be sound.
+  // The Chinese agent catalog covers the English strings. Other agent locales can
+  // use the English fallback while new translations are being prepared.
   for (const lng of AGENT_LOCALES.filter((l) => l !== "en")) {
     for (const ns of NAMESPACES.filter((ns) => ns !== "common" && ns !== "public")) {
       it(`${lng}/${ns}.json has only English keys, valid plurals, and keeps variables, tags and Ollie`, () => {
@@ -245,11 +302,14 @@ describe("catalogs", () => {
         const vars = (t: string) => (t.match(/\{\{[^}]+\}\}/g) ?? []).map((v) => v.replace(/\s/g, "")).sort();
         const tags = (t: string) => (t.match(/<\/?[A-Za-z0-9]+\s*\/?>/g) ?? []).map((v) => v.replace(/\s/g, "")).sort();
         const catKeys = flatten(cat);
+        if (lng === "zh-CN") expect([...catKeys].sort()).toEqual(expected(lng, [...enKeys]));
         for (const k of catKeys) {
           const base = k.replace(PLURAL, "");
           const plural = PLURAL.test(k) && enPlurals.has(base);
+          // i18next accepts an explicit zero-count override in every language.
+          const explicitZero = k.endsWith("_zero") && enKeys.has(k);
           if (plural) {
-            expect(cats, `${ns}.${k} is not a ${lng} plural form`).toContain(k.match(PLURAL)![1]);
+            if (!explicitZero) expect(cats, `${ns}.${k} is not a ${lng} plural form`).toContain(k.match(PLURAL)![1]);
             for (const c of cats) expect(catKeys, `${ns}.${k} lacks its ${c} form`).toContain(`${base}_${c}`);
           } else {
             expect(enKeys.has(k), `${ns}.${k} is not an English key`).toBe(true);

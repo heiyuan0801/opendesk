@@ -13,10 +13,10 @@
     "low": "低"
   },
   "severity": {
-    "sev1": "Sev 1",
-    "sev2": "Sev 2",
-    "sev3": "Sev 3",
-    "sev4": "Sev 4"
+    "sev1": "严重度 1",
+    "sev2": "严重度 2",
+    "sev3": "严重度 3",
+    "sev4": "严重度 4"
   },
   "severityHint": {
     "sev1": "严重故障",

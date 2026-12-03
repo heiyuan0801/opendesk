@@ -88,6 +88,8 @@ export function resolveConfig(raw: Partial<WidgetConfig> | null | undefined): Wi
     brand_color: isHex(r.brand_color) ? r.brand_color.trim() : brandColor,
     greeting: typeof r.greeting === "string" ? r.greeting : "",
     help_center_url: url(r.help_center_url),
+    site_url: url(r.site_url),
+    site_name: str(r.site_name, 80),
     require_email: r.require_email === true,
     locale: r.locale ?? null,
     avatar_url: url(r.avatar_url),

@@ -3,18 +3,20 @@ title: Quickstart (Cloud)
 description: Create an opendesk account and workspace, connect a mailbox, add live chat to your site, invite your team and answer your first ticket.
 ---
 
+import { appURL } from '../../../lib/links';
+
 import Screenshot from '../../../components/Screenshot.astro';
 import Steps from '../../../components/Steps.astro';
 import Step from '../../../components/Step.astro';
 import Callout from '../../../components/Callout.astro';
 import Legend from '../../../components/Legend.astro';
 
-The hosted service runs at [app.opendesk.sh](https://app.opendesk.sh). It is the same code as the self-hosted install, operated for you, so there is nothing to install. Plan for about ten minutes.
+Start at {appURL ? <a href={appURL}>your app</a> : "the address your instance provides"}. It is the same code as the self-hosted install, operated for you, so there is nothing to install. Plan for about ten minutes.
 
 <Steps>
 <Step title="Create your account">
 
-Open [app.opendesk.sh/register](https://app.opendesk.sh/register).
+{appURL ? <>Open the <a href={new URL("/register", appURL).href}>registration page</a>.</> : "Open the registration page on your instance."}
 
 <Screenshot src="/guides/start/sign-up" alt="The Create your account page: the sign-up buttons ringed as 1, the name, work email and password fields ringed as 2, and the Create account button ringed as 3" />
 

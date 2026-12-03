@@ -18,12 +18,21 @@ struct AIFeatures: Codable, Hashable, Sendable {
 
 /// `GET /v1/ai/config`.
 struct AIConfig: Codable, Hashable, Sendable {
+    struct TranslationCapabilities: Codable, Hashable, Sendable {
+        var incomingCache: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case incomingCache = "incoming_cache"
+        }
+    }
+
     var enabled: Bool
     var assistantName: String?
     var features: AIFeatures?
+    var translation: TranslationCapabilities?
 
     enum CodingKeys: String, CodingKey {
-        case enabled, features
+        case enabled, features, translation
         case assistantName = "assistant_name"
     }
 

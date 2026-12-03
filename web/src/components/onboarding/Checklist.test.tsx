@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
-import "@/i18n";
+import { i18n, loadAgentCatalogs } from "@/i18n";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Checklist, progressOf, stepsLeft, type Onboarding, type OnboardingStepId } from "./Checklist";
 
@@ -29,6 +29,20 @@ describe("onboarding checklist", () => {
     expect(html).toContain('aria-valuenow="3"');
     expect(html).toContain('aria-valuemax="6"');
     expect(html).toContain("Get set up");
+  });
+
+  it("renders Chinese step copy even when the API sends an English description", async () => {
+    await loadAgentCatalogs("zh-CN");
+    await i18n.changeLanguage("zh-CN");
+    try {
+      const html = render(<Checklist data={data(0)} onDismiss={() => {}} />);
+      expect(html).toContain("开始设置");
+      expect(html).toContain("连接客服邮箱");
+      expect(html).toContain("接入客服邮箱，让收到的邮件自动成为工单。");
+      expect(html).not.toContain("Step connect_mailbox");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("disables admin steps for non-admins with a reason", () => {

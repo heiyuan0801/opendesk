@@ -93,7 +93,9 @@ export async function dispatch(input: string, init: RequestInit): Promise<Respon
   const parts = pathPart.split("/").filter(Boolean);
 
   let body: Record<string, unknown> = {};
-  if (typeof init.body === "string" && init.body) {
+  if (init.body instanceof FormData) {
+    body = Object.fromEntries(init.body);
+  } else if (typeof init.body === "string" && init.body) {
     try {
       const parsed: unknown = JSON.parse(init.body);
       body = isRecord(parsed) ? parsed : {};

@@ -14,31 +14,35 @@ type Column struct {
 // Columns is every sealed column. A new one goes here in the same change that adds it;
 // TestRegistryCoversEveryByteaColumn fails until it is here or in NotSealed.
 var Columns = []Column{
-	{"brands", "id", "portal_oidc_client_secret_enc"},        // customer portal OIDC client secrets
-	{"users", "id", "totp_secret_enc"},                       // TOTP secrets
-	{"workspaces", "id", "widget_secret_enc"},                // the first widget's identity secret, from before widgets had rows
-	{"widgets", "id", "secret_enc"},                          // widget identity secrets
-	{"mailboxes", "id", "credentials_enc"},                   // SMTP/IMAP passwords and OAuth tokens
-	{"webhooks", "id", "secret_enc"},                         // webhook signing secrets
-	{"webhooks", "id", "headers_enc"},                        // webhook request headers
-	{"invitations", "id", "token_enc"},                       // invitation link tokens
-	{"push_devices", "id", "token_sealed"},                   // APNs device or relay tokens
-	{"web_push_subscriptions", "id", "sealed"},               // Web Push endpoints and keys
-	{"idempotency_keys", "id", "body_enc"},                   // stored responses for replays
-	{"ai_provider_keys", "workspace_id", "key_enc"},          // BYOK AI provider keys
-	{"ai_decision_keys", "workspace_id", "key_enc"},          // BYOK TypeSafe keys for Jev decisions
-	{"ai_widget_actions", "id", "args"},                      // tool calls waiting for a visitor
-	{"ai_mcp_servers", "id", "secrets_enc"},                  // MCP server credentials and OAuth tokens
-	{"ai_mcp_oauth_states", "state_hash", "flow_enc"},        // MCP OAuth flows in progress
-	{"integrations", "id", "credentials_enc"},                // integration tokens
-	{"integrations", "id", "oauth_enc"},                      // integration OAuth clients
-	{"imports", "id", "credentials_enc"},                     // import source credentials
-	{"support_channel_connections", "id", "credentials_enc"}, // Slack, Discord and Telegram credentials
-	{"collab_accounts", "id", "credentials_enc"},             // Collab mail account credentials
-	{"phone_connections", "id", "credentials_enc"},           // phone provider API credentials
-	{"phone_connections", "id", "webhook_secret_enc"},        // phone provider webhook tokens
-	{"ticket_panels", "id", "secret_enc"},                    // ticket panel Shopify tokens and signing secrets
-	{"whatsapp_connections", "id", "credentials_enc"},        // WhatsApp Cloud API token, app secret and verify token
+	{"brands", "id", "portal_oidc_client_secret_enc"},             // customer portal OIDC client secrets
+	{"users", "id", "totp_secret_enc"},                            // TOTP secrets
+	{"workspaces", "id", "widget_secret_enc"},                     // the first widget's identity secret, from before widgets had rows
+	{"widgets", "id", "secret_enc"},                               // widget identity secrets
+	{"mailboxes", "id", "credentials_enc"},                        // SMTP/IMAP passwords and OAuth tokens
+	{"webhooks", "id", "secret_enc"},                              // webhook signing secrets
+	{"webhooks", "id", "headers_enc"},                             // webhook request headers
+	{"invitations", "id", "token_enc"},                            // invitation link tokens
+	{"push_devices", "id", "token_sealed"},                        // APNs device or relay tokens
+	{"web_push_subscriptions", "id", "sealed"},                    // Web Push endpoints and keys
+	{"idempotency_keys", "id", "body_enc"},                        // stored responses for replays
+	{"ai_provider_keys", "workspace_id", "key_enc"},               // BYOK AI provider keys
+	{"ai_decision_keys", "workspace_id", "key_enc"},               // BYOK TypeSafe keys for Jev decisions
+	{"ai_widget_actions", "id", "args"},                           // tool calls waiting for a visitor
+	{"ai_mcp_servers", "id", "secrets_enc"},                       // MCP server credentials and OAuth tokens
+	{"ai_mcp_oauth_states", "state_hash", "flow_enc"},             // MCP OAuth flows in progress
+	{"integrations", "id", "credentials_enc"},                     // integration tokens
+	{"integrations", "id", "oauth_enc"},                           // integration OAuth clients
+	{"imports", "id", "credentials_enc"},                          // import source credentials
+	{"support_channel_connections", "id", "credentials_enc"},      // Slack, Discord and Telegram credentials
+	{"collab_accounts", "id", "credentials_enc"},                  // Collab mail account credentials
+	{"phone_connections", "id", "credentials_enc"},                // phone provider API credentials
+	{"phone_connections", "id", "webhook_secret_enc"},             // phone provider webhook tokens
+	{"ticket_panels", "id", "secret_enc"},                         // ticket panel Shopify tokens and signing secrets
+	{"whatsapp_connections", "id", "credentials_enc"},             // WhatsApp Cloud API token, app secret and verify token
+	{"platform_mail_settings", "singleton", "smtp_password_enc"},  // Platform mail delivery credentials
+	{"platform_social_login", "provider", "client_secret_enc"},    // Third-party user sign-in
+	{"platform_billing_settings", "id", "ciphertext"},             // Platform billing provider settings
+	{"platform_translation_settings", "singleton", "api_key_enc"}, // Platform translation provider key
 }
 
 // NotSealed are the bytea columns that hold no d.Box output: hashes, public keys and

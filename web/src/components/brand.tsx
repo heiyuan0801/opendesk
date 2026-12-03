@@ -1,5 +1,22 @@
 // The opendesk mark ("Module") and lockup, drawn in currentColor so they follow the theme.
 import { cn } from "@/lib/cn";
+import { customBrand, hasCustomIdentity, publicURL } from "@/lib/config";
+
+export function ProductMark({ className }: { className?: string }) {
+  if (!customBrand || !hasCustomIdentity(customBrand)) return <Mark turn className={className} />;
+  const icon = publicURL(customBrand.iconUrl, true) || publicURL(customBrand.logoUrl, true);
+  if (icon) return <img src={icon} alt="" className={cn("object-contain", className)} />;
+  return <span aria-hidden className={cn("grid place-items-center rounded bg-surface text-[0.7em] font-semibold", className)}>{Array.from(customBrand.name)[0]}</span>;
+}
+
+export function ProductLockup({ className }: { className?: string }) {
+  if (!customBrand || !hasCustomIdentity(customBrand)) return <Lockup className={className} />;
+  const logo = publicURL(customBrand.logoUrl, true);
+  if (logo) {
+    return <img src={logo} alt={customBrand.name} className={cn("w-auto max-w-48 object-contain object-left", className)} />;
+  }
+  return <span className={cn("inline-flex max-w-48 items-center gap-2 font-semibold", className)}><ProductMark className="size-4 shrink-0" /><span className="truncate">{customBrand.name}</span></span>;
+}
 
 /**
  * The mark as four modules. `turn` gives the bottom-right module a quarter turn on its

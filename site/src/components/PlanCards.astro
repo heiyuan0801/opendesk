@@ -3,19 +3,48 @@
  * The four plans, on the home page and on /pricing. Each card carries a small
  * picture of what it buys: one seat on Free, a team of seats on Pro (viewers
  * free), more room on Premium (its AI and mail meters past where Pro's stop),
- * the one command on Self-hosted. Pro, the plan most teams pick, stands forward
+ * a server on Self-hosted. Pro, the plan most teams pick, stands forward
  * inside a slowly turning ring of the brand's blues and violet.
  */
 import Icon from './Icon.astro';
-import CopyCommand from './CopyCommand.astro';
-import { PLANS, AI_ALLOWANCE, COLLAB_STORAGE_GB } from '../lib/pricing';
+import { PLANS, AI_ALLOWANCE, COLLAB_STORAGE_GB, IMPORT_STORAGE_GB } from '../lib/pricing';
+import { appEntry, policyURL } from '../lib/site';
+import { messages, type SiteLocale } from '../i18n';
 
 interface Props {
   /** Over a painting: the quieter cards turn to frosted glass. */
   glass?: boolean;
   class?: string;
+  locale?: SiteLocale;
 }
-const { glass = false, class: className = '' } = Astro.props;
+const { glass = false, class: className = '', locale = 'en' } = Astro.props;
+const t = messages(locale);
+const amounts = (message: string, values: Record<string, number | string>) =>
+  message.replace(/\{(ai|mail|imports)\}/g, (token, key) => String(values[key] ?? token));
+const copy = {
+  free: {
+    unit: t.forever,
+    blurb: t.freeBlurb,
+    limits: [t.mailboxOne, t.memberOne, amounts(t.freeAI, { ai: '$' + AI_ALLOWANCE.free.toFixed(2) }), t.everyHelpdeskFeature],
+  },
+  pro: {
+    unit: t.perUserMonth,
+    blurb: t.proBlurb,
+    limits: [t.mailboxesAndMembers, amounts(t.pooledAI, { ai: '$' + AI_ALLOWANCE.perSeat }), t.collabIncluded,
+      amounts(t.proStorage, { mail: COLLAB_STORAGE_GB.pro, imports: IMPORT_STORAGE_GB.pro }), t.everyHelpdeskFeature],
+  },
+  premium: {
+    unit: t.perUserMonth,
+    blurb: t.premiumBlurb,
+    limits: [t.everythingPro, amounts(t.pooledAI, { ai: '$' + AI_ALLOWANCE.premiumPerSeat }),
+      amounts(t.premiumMail, { mail: COLLAB_STORAGE_GB.premium }), amounts(t.premiumImports, { imports: IMPORT_STORAGE_GB.premium })],
+  },
+  self_hosted: {
+    unit: t.freeUnlimited,
+    blurb: t.selfHostedBlurb,
+    limits: [t.unlimitedMailboxes, t.unlimitedMembers, t.ownAI, t.everyFeatureCollab],
+  },
+};
 
 const seats = [
   ['LH', '#1e3a5f', '#fff'],
@@ -27,13 +56,18 @@ const seats = [
 
 // Premium's room per seat, each meter full, with Pro's share of it solid.
 const room = [
-  { label: 'AI', tone: 't-violet', value: `$${AI_ALLOWANCE.premiumPerSeat}`, pro: AI_ALLOWANCE.perSeat / AI_ALLOWANCE.premiumPerSeat },
-  { label: 'Mail', tone: 't-teal', value: `${COLLAB_STORAGE_GB.premium} GB`, pro: COLLAB_STORAGE_GB.pro / COLLAB_STORAGE_GB.premium },
+  { label: t.ai, tone: 't-violet', value: `$${AI_ALLOWANCE.premiumPerSeat}`, pro: AI_ALLOWANCE.perSeat / AI_ALLOWANCE.premiumPerSeat },
+  { label: t.mail, tone: 't-teal', value: `${COLLAB_STORAGE_GB.premium} GB`, pro: COLLAB_STORAGE_GB.pro / COLLAB_STORAGE_GB.premium },
 ];
 ---
 <div class={`grid items-stretch gap-3 md:grid-cols-2 lg:gap-4 xl:grid-cols-[1fr_1.1fr_1fr_1fr] ${className}`}>
   {PLANS.map((p) => {
     const pro = p.id === 'pro';
+    const selfHosted = p.id === 'self_hosted';
+    const content = copy[p.id];
+    const action = selfHosted
+      ? { href: policyURL('contact', locale), label: t.contact }
+      : { href: appEntry('signup', locale), label: t.startFree };
     const card = (
       <div class={`relative flex h-full flex-col rounded-[20px] p-6 text-fg md:p-8 ${pro
         ? 'pro-card bg-bg'
@@ -41,16 +75,16 @@ const room = [
           ? 'bg-bg/88 shadow-[0_40px_80px_-40px_rgb(10_30_80/0.5)] ring-1 ring-black/5 backdrop-blur-xl dark:ring-white/10'
           : 'bg-bg ring-1 ring-line'}`}>
         <div class="flex items-center gap-2.5">
-          <span class="text-[15px] font-semibold tracking-[-0.01em]">{p.name}</span>
-          {pro && <span class="pill t-blue ml-auto">Most teams</span>}
+          <span class="text-[15px] font-semibold tracking-[-0.01em]">{selfHosted ? t.selfHosted : p.name}</span>
+          {pro && <span class="pill t-blue ml-auto">{t.mostTeams}</span>}
         </div>
 
         <!-- What the plan buys, drawn small. -->
         <div class="mt-6 flex h-9 items-center">
           {p.id === 'free' && (
             <span class="flex items-center gap-2.5 text-[12.5px] text-muted" aria-hidden="true">
-              <span class="flex size-8 items-center justify-center rounded-full bg-surface text-[11px] font-semibold text-body ring-1 ring-line">You</span>
-              One seat, one mailbox
+              <span class="flex size-8 items-center justify-center rounded-full bg-surface text-[11px] font-semibold text-body ring-1 ring-line">{t.you}</span>
+              {t.seatAndMailbox}
             </span>
           )}
           {pro && (
@@ -61,7 +95,7 @@ const room = [
                 ))}
                 <span class="flex size-8 items-center justify-center rounded-full bg-surface text-[13px] text-muted ring-2 ring-[var(--bg)]">+</span>
               </span>
-              <span class="pill t-green">Viewers free</span>
+              <span class="pill t-green">{t.viewersFree}</span>
             </span>
           )}
           {p.id === 'premium' && (
@@ -81,19 +115,17 @@ const room = [
               </span>
             </span>
           )}
-          {p.id === 'self_hosted' && (
-            <CopyCommand class="!h-9 w-full" />
-          )}
+          {selfHosted && <span class="flex size-8 items-center justify-center rounded-full bg-surface text-fg ring-1 ring-line" aria-hidden="true"><Icon name="server" size={14} /></span>}
         </div>
 
         <div class="mt-6 flex items-baseline gap-2">
           <span class={`font-semibold leading-none tracking-[-0.05em] tabular-nums ${pro ? 'pro-price text-[64px]' : 'text-[52px]'}`}>{p.price}</span>
-          <span class="text-[14px] text-muted">{p.unit}</span>
+          <span class="text-[14px] text-muted">{content.unit}</span>
         </div>
-        <p class="mt-4 text-[14.5px] leading-relaxed text-muted">{p.blurb}</p>
+        <p class="mt-4 text-[14.5px] leading-relaxed text-muted">{content.blurb}</p>
 
         <ul class="mt-6 flex-1 space-y-3 border-t border-line pt-6 text-[14px] text-body">
-          {p.limits.map((f) => (
+          {content.limits.map((f) => (
             <li class="flex items-start gap-2.5">
               <span class={`mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full ${pro ? 'bg-[color-mix(in_oklab,var(--c-blue)_14%,transparent)] text-[var(--c-blue)]' : 'bg-surface text-fg'}`}><Icon name="check" size={11} stroke={2.6} /></span>
               {f}
@@ -101,7 +133,7 @@ const room = [
           ))}
         </ul>
 
-        <a href={p.cta.href} class={`btn btn-lg mt-8 w-full ${pro ? 'pro-btn' : 'btn-ghost'}`}>{p.cta.label}{pro && <Icon name="arrowRight" size={15} />}</a>
+        <a href={action.href} class={`btn btn-lg mt-8 w-full ${pro ? 'pro-btn' : 'btn-ghost'}`}>{action.label}{pro && <Icon name="arrowRight" size={15} />}</a>
       </div>
     );
     return pro ? <div class="pro-ring relative rounded-[22px] p-[2px] xl:-my-4">{card}</div> : card;

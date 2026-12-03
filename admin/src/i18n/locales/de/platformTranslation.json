@@ -1,0 +1,20 @@
+{
+  "title": "Übersetzungseinstellungen",
+  "defaultSection": "Plattformstandard",
+  "defaultProvider": "Standardkanal für Übersetzungen",
+  "defaultHint": "Arbeitsbereiche mit der Einstellung „Plattformstandard“ verwenden diesen Kanal.",
+  "workspaceAI": "KI-Anbieter des Arbeitsbereichs",
+  "bilibili": "Bilibili Index-Translate",
+  "enabled": "Index-Translate aktivieren",
+  "enabledHint": "Arbeitsbereiche können den aktiven Kanal auswählen. Zu übersetzender Text wird an die konfigurierte Adresse gesendet.",
+  "baseURL": "API-Adresse",
+  "model": "Modell",
+  "apiKey": "API-Schlüssel",
+  "keyHint": "Für die öffentliche API kann das Feld leer bleiben. Gib einen Schlüssel an, falls dein eigener Dienst einen benötigt.",
+  "keySaved": "Ein Schlüssel ist gespeichert. Lass dieses Feld leer, um ihn beizubehalten.",
+  "clearKey": "Gespeicherten Schlüssel entfernen",
+  "clearPending": "Beim Speichern wird der Schlüssel entfernt.",
+  "test": "Verbindung testen",
+  "testResult": "Beispielübersetzung  {{translation}}",
+  "saved": "Übersetzungseinstellungen gespeichert."
+}

@@ -24,6 +24,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/displayname"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/events"
+	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/helpdesk/brands"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
@@ -592,7 +593,10 @@ func (s *svc) registerWorkspaces(api huma.API) {
 			var w CoreWorkspace
 			err = s.tx(ctx, func(tx pgx.Tx) error {
 				w, err = s.createWorkspace(ctx, tx, p, p.UserID, name)
-				return err
+				if err != nil {
+					return err
+				}
+				return growth.AssignWorkspace(ctx, tx, p.UserID, w.ID)
 			})
 			if err != nil {
 				return nil, httpx.Wrap(err)

@@ -77,6 +77,8 @@
       "vscode": "Añade esto como .vscode/mcp.json en tu espacio de trabajo. VS Code pide la clave la primera vez y la guarda de forma segura.",
       "other": "Cualquier cliente que hable Streamable HTTP funciona: con OAuth si admite la especificación de autorización de MCP, o con una clave de API en el encabezado Authorization."
     },
+    "keyLocation": "Si un cliente usa una clave de API, abre <keys>Configuración → Claves de API</keys> y selecciona «Nueva clave». También puedes crear una clave para un cliente concreto más abajo.",
+    "keyLocationAsk": "Si un cliente usa una clave de API, pide a la administración del espacio de trabajo que la cree en «Configuración → Claves de API».",
     "keyNeeded": "Este cliente envía una clave de API en un encabezado.",
     "keyCreate": "Crear una clave",
     "keyAskAdmin": "Pide a un administrador que cree una clave de API.",

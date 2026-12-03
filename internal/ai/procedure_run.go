@@ -159,8 +159,8 @@ type procedureTool struct {
 // nothing when AI is off, the procedure is gone or off, the workspace ran 200 this hour,
 // or it already ran.
 func (s *Service) RunProcedure(ctx context.Context, a jobs.AIProcedureRunArgs) error {
-	if !s.Enabled() {
-		return nil
+	if configured, err := s.llmConfigured(ctx, a.WorkspaceID); err != nil || !configured {
+		return err
 	}
 	st, err := hd.LoadSettings(ctx, s.d.DB.Pool, a.WorkspaceID)
 	if err != nil {

@@ -6,6 +6,7 @@ struct AccountAboutView: View {
     @State private var web: AccountWebPage?
 
     private var instance: Instance { env.session.instance }
+    private var links: InstanceLinks { env.session.links }
 
     var body: some View {
         AccountPage(title: "About") {
@@ -18,7 +19,7 @@ struct AccountAboutView: View {
                     .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
                     .accessibilityHidden(true)
                 VStack(spacing: 3) {
-                    Text("opendesk for \(AppInfo.device)").font(ODFont.sans(18, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Text("\(links.name) for \(AppInfo.device)").font(ODFont.sans(18, weight: .semibold)).foregroundStyle(Theme.fg)
                     Text("Version \(AppInfo.version) (\(AppInfo.build))").font(ODFont.mono(12.5)).foregroundStyle(Theme.fg3)
                 }
             }
@@ -28,28 +29,34 @@ struct AccountAboutView: View {
             AccountSection(title: "Server") {
                 AccountRow(symbol: "server.rack", tone: .cyan, title: "Address") { value(instance.displayHost) }
                 AccountDivider()
-                AccountRow(symbol: instance.isCloud ? "cloud" : "house", tone: instance.isCloud ? .blue : .green, title: "Kind") {
-                    value(instance.isCloud ? "opendesk Cloud" : "Self-hosted")
+                AccountRow(symbol: instance.selfHosted ? "house" : "cloud", tone: instance.selfHosted ? .green : .blue, title: "Kind") {
+                    value(instance.selfHosted ? "Self-hosted" : "Hosted")
                 }
                 AccountDivider()
                 AccountRow(symbol: "bell.badge", tone: .rose, title: "Push") { value(pushValue) }
             }
 
             AccountSection(title: "More") {
-                link("Documentation", symbol: "book", tone: .violet, url: "https://docs.opendesk.sh")
-                AccountDivider()
-                link("Source code", symbol: "chevron.left.forwardslash.chevron.right", tone: .gray, url: "https://github.com/useopendesk/opendesk")
-                AccountDivider()
-                link("Privacy", symbol: "hand.raised", tone: .green, url: "https://opendesk.sh/privacy")
-                AccountDivider()
-                link("Terms", symbol: "doc.text", tone: .amber, url: "https://opendesk.sh/terms")
+                if let website = links.website {
+                    link("Website", symbol: "globe", tone: .blue, url: website)
+                }
+                if let docs = links.documentation {
+                    AccountDivider()
+                    link("Documentation", symbol: "book", tone: .violet, url: docs)
+                }
+                if let source = links.sourceCode {
+                    AccountDivider()
+                    link("Source code", symbol: "chevron.left.forwardslash.chevron.right", tone: .gray, url: source)
+                }
+                if let privacy = links.policy(.privacy) {
+                    AccountDivider()
+                    link("Privacy", symbol: "hand.raised", tone: .green, url: privacy)
+                }
+                if let terms = links.policy(.terms) {
+                    AccountDivider()
+                    link("Terms", symbol: "doc.text", tone: .amber, url: terms)
+                }
             }
-
-            Text("opendesk is open source. Questions or a problem to report: team@opendesk.sh.")
-                .font(ODFont.footnote)
-                .foregroundStyle(Theme.fg3)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
         }
         .accountWebSheet($web)
     }
@@ -66,10 +73,10 @@ struct AccountAboutView: View {
         Text(text).font(ODFont.sans(14.5)).foregroundStyle(Theme.fg3).lineLimit(1)
     }
 
-    private func link(_ title: String, symbol: String, tone: Tone, url: String) -> some View {
+    private func link(_ title: String, symbol: String, tone: Tone, url: URL) -> some View {
         Button {
             Haptics.tap()
-            web = URL(string: url).map(AccountWebPage.init)
+            web = AccountWebPage(url: url)
         } label: {
             AccountRow(symbol: symbol, tone: tone, title: title) {
                 Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)

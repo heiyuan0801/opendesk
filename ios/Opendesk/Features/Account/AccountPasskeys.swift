@@ -207,7 +207,7 @@ struct AccountPasskeysSection: View {
 
     private func registerPasskey() async throws {
         let begin = try await store.beginPasskey()
-        let rp = env.session.instance.appOrigin.host() ?? "app.opendesk.sh"
+        guard let rp = env.session.instance.appOrigin.host() else { throw InstanceError.invalid }
         let credential = try await registrar.register(options: begin.options, fallbackRP: rp)
         try await store.finishPasskey(token: begin.passkeyToken, credential: credential, name: UIDevice.current.name)
         Haptics.success()

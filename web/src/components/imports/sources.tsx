@@ -2,6 +2,7 @@
 // where its people find it, and its logo.
 
 import { FileSpreadsheet } from "lucide-react";
+import { docsURL } from "@/lib/config";
 import type { ImportSource, ImportStatus } from "@/lib/api/types";
 import { AppMark } from "@/components/appmark";
 import type { ItemState } from "@/components/settings2/bits";
@@ -150,7 +151,7 @@ export const statusState: Record<ImportStatus, ItemState> = {
 /** Whether an import holds the workspace's one import slot. */
 export const isActive = (s: ImportStatus) => s === "running" || s === "paused" || s === "undoing";
 
-export const DOCS = "https://docs.opendesk.sh/guides/importing/";
+export const DOCS = docsURL("guides/importing/");
 
 /** Where an imported ticket came from (its custom.import), as "Zendesk #1234" with a link back. */
 export function importedFrom(custom: Record<string, unknown> | undefined): { label: string; url: string | null } | null {

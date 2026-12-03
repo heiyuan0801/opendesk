@@ -262,6 +262,7 @@ describe("stream", () => {
     onPlanLimit((e) => heard.push(e.code));
     await expect(stream("/v1/ai/rewrite", {})).rejects.toBeInstanceOf(ApiError);
     await http.post("/v1/mailboxes").catch(() => {});
+    await expect(http.post("/v1/ai/translate", {}, { silentPlanLimit: true })).rejects.toMatchObject({ code: "ai_balance_empty" });
     expect(heard).toEqual(["ai_balance_empty", "ai_balance_empty"]);
   });
 });

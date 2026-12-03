@@ -6,7 +6,7 @@
  * headings and anchors stay in one place.
  */
 import Layout from './Layout.astro';
-import { EMAIL } from '../lib/site';
+import { policyURL } from '../lib/site';
 
 interface Props {
   title: string;
@@ -16,7 +16,7 @@ interface Props {
   /** Where questions about this page go. */
   email?: string;
 }
-const { title, description, updated, toc, email = EMAIL } = Astro.props;
+const { title, description, updated, toc, email } = Astro.props;
 const here = Astro.url.pathname.replace(/\/?$/, '/');
 const docs = [
   ['/privacy/', 'Privacy policy'],
@@ -32,7 +32,7 @@ const docs = [
         ))}
       </nav>
       <h1 class="mt-8 text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[56px]">{title}</h1>
-      <p class="mt-4 text-[15px] text-muted">Last updated {updated}. Questions go to <a href={`mailto:${email}`} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">{email}</a>.</p>
+      <p class="mt-4 text-[15px] text-muted">Last updated {updated}. Questions go to <a href={email ? `mailto:${email}` : policyURL('contact')} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">{email || 'the contact page'}</a>.</p>
     </header>
 
     <div class="grid gap-10 pb-24 pt-10 md:pt-14 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-20">

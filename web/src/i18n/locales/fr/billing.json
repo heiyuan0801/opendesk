@@ -1,4 +1,13 @@
 {
+  "referrals": {
+    "title": "Campagnes de parrainage",
+    "description": "Partagez un lien de campagne et gagnez une commission sur le premier achat admissible d’un nouvel espace de travail.",
+    "copied": "Lien copié",
+    "stats": "{{rate}} % de commission · {{invited}} espaces inscrits · {{converted}} ont payé",
+    "copy": "Copier le lien",
+    "create": "Créer un lien",
+    "earnings": "Gagné {{earned}} · Annulé {{reversed}}"
+  },
   "page": {
     "title": "Offre et facturation",
     "description": "Votre offre, vos licences et votre solde IA. Les offres diffèrent par leurs limites, et Collab est inclus dans Pro et Premium.",
@@ -78,6 +87,11 @@
     "confirmInCheckout": "Votre banque demande une confirmation de ce paiement. Ouverture de Stripe Checkout.",
     "premium": "Vous utilisez Premium",
     "premiumBody": "Davantage d’utilisation de l’IA chaque mois et plus de place pour la messagerie Collab et les imports."
+  },
+  "trial": {
+    "start": "Essayer gratuitement pendant {{count}} j",
+    "terms": "Stripe enregistre un moyen de paiement. L’abonnement est renouvelé au tarif affiché sauf résiliation avant la fin de l’essai.",
+    "ends": "Fin de l’essai"
   },
   "upgrade": {
     "title": "Passer à Pro",
@@ -187,7 +201,7 @@
   },
   "selfHosted": {
     "title": "Auto-hébergé : illimité",
-    "body": "Cette instance n’a pas de facturation. Chaque espace de travail dispose de boîtes de réception, de membres et d’IA illimités, avec la propre clé fournisseur d’IA de l’instance.",
+    "body": "Les paiements sont désactivés. Les espaces de travail disposent de boîtes de réception, de membres et d’IA illimités via le fournisseur de l’instance. Les offres payantes apparaissent ici après l’activation des paiements et l’application des réglages par un administrateur de l’instance.",
     "mailboxes": "Boîtes de réception illimitées",
     "members": "Membres illimités",
     "ai": "IA illimitée avec votre propre clé",

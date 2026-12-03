@@ -2,7 +2,8 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import Backdrop from '../components/home/Backdrop.astro';
-import { LINKS } from '../lib/site';
+import { docsURL } from '../lib/site';
+const documentation = docsURL();
 
 const links = [
   ['Features', '/features/'],
@@ -30,7 +31,7 @@ const links = [
         <p class="mt-6 max-w-[520px] text-[17px] leading-[1.55] [text-shadow:0_1px_2px_rgb(10_30_80/0.35),0_2px_24px_rgb(10_30_80/0.5)] md:text-[19px]">The page you asked for does not exist, or it moved.</p>
         <div class="mt-9 flex flex-col items-center gap-3 sm:flex-row">
           <a href="/" class="btn btn-lg bg-white text-[#0a0a0a] shadow-[0_10px_30px_-10px_rgb(10_30_80/0.5)] hover:bg-white/90">Go home<Icon name="arrowRight" size={15} /></a>
-          <a href={LINKS.docs} class="btn btn-lg bg-white/10 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/20"><Icon name="search" size={15} />Search the documentation</a>
+          <a href={documentation} hidden={!documentation} data-brand-docs="" class="btn btn-lg bg-white/10 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/20"><Icon name="search" size={15} />Search the documentation</a>
         </div>
         <nav class="mt-12 flex max-w-[560px] flex-wrap justify-center gap-2" aria-label="Popular pages">
           {links.map(([t, h]) => (

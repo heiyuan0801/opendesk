@@ -30,7 +30,7 @@ export interface SettingsIndex {
 }
 
 export interface DocEntry {
-  /** Path on docs.opendesk.sh, such as "guides/sidebar/". */
+  /** Path in the documentation, such as "guides/sidebar/". */
   u: string;
   /** The section's anchor; none for the page itself. */
   h?: string;

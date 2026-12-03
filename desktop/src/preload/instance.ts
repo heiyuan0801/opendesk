@@ -13,7 +13,7 @@ type UpdateState =
   | { status: "ready"; version: string; notes_url: string }
   | { status: "error" };
 
-const info = (ipcRenderer.sendSync("od:info") ?? {}) as { version?: string; platform?: Platform };
+const info = (ipcRenderer.sendSync("od:info") ?? {}) as { version?: string; platform?: Platform; canSwitchServer?: boolean };
 
 const listeners = new Set<(path: string) => void>();
 let queued: string | null = null;
@@ -70,6 +70,7 @@ const update = {
 const api = {
   version: String(info.version ?? ""),
   platform: (info.platform ?? "linux") as Platform,
+  canSwitchServer: info.canSwitchServer === true,
   notify(n: { id: string; title: string; body?: string; path?: string }) {
     if (!n || typeof n !== "object") return;
     ipcRenderer.send("od:notify", { id: n.id, title: n.title, body: n.body, path: n.path });
@@ -84,7 +85,7 @@ const api = {
     ipcRenderer.send("od:open-external", url);
   },
   switchServer() {
-    ipcRenderer.send("od:switch-server");
+    if (info.canSwitchServer === true) ipcRenderer.send("od:switch-server");
   },
   onNavigate(cb: (path: string) => void): () => void {
     if (typeof cb !== "function") return () => {};

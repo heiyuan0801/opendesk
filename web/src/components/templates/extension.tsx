@@ -13,9 +13,12 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { placeBelowOrAbove, useCaretAnchor } from "@/components/editor/anchor";
+import { docsURL } from "@/lib/config";
 import { cn } from "@/lib/cn";
 import { localNames, TAG_RE, tagState } from "./catalog";
 import { matchSnippets } from "./snippets";
+
+const VARIABLES_DOCS = docsURL("guides/email-templates/variables/");
 
 export type VarItem = {
   key: string;
@@ -307,15 +310,15 @@ export function VarSuggestPopup() {
       </div>
       <div className="flex shrink-0 items-center gap-2 border-t border-line px-3 py-1.5 text-[11px] text-fg-4">
         <span className="min-w-0 flex-1 truncate">{tip}</span>
-        <a
-          href="https://docs.opendesk.sh/guides/email-templates/variables/"
+        {VARIABLES_DOCS && <a
+          href={VARIABLES_DOCS}
           target="_blank"
           rel="noreferrer"
           onMouseDown={(e) => e.preventDefault()}
           className="shrink-0 text-fg-3 underline-offset-2 hover:text-fg hover:underline"
         >
           {ui("guide")}
-        </a>
+        </a>}
       </div>
     </div>,
     document.body,

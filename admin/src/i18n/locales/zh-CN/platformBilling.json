@@ -1,0 +1,60 @@
+{
+  "title": "订阅与支付",
+  "status": "当前计费",
+  "active": "当前收款渠道 {{providers}}。",
+  "selfHosted": "当前未启用收款，工作区使用自托管套餐。",
+  "pending": "配置已保存。重启 API 和后台任务进程后生效。",
+  "restartHint": "保存后重启 API 和后台任务进程，新的计费配置才会生效。",
+  "saved": "计费配置已保存。",
+  "plans": "套餐目录",
+  "planHint": "留空使用套餐默认值。订阅套餐的 AI 额度和存储按席位计算，预付套餐按每个工作区一份额度计算。",
+  "prepaid": "人民币预付价格",
+  "prepaidHint": "金额单位为分。某个周期留空则不提供该选项。已有订单按记录的金额和时长处理。",
+  "webhook": "支付回调地址",
+  "credentialSaved": "已保存，留空保留。",
+  "enable": "启用 {{provider}}",
+  "provider": {
+    "stripe": "Stripe",
+    "wechat": "微信支付",
+    "alipay": "支付宝"
+  },
+  "hint": {
+    "stripe": "填写 Stripe Price ID，用于按席位自动续费和可选的 AI 余额充值。保存时只核验密钥和价格，不会扣款。",
+    "wechat": "用于一次性预付，支付回调需要公开的 HTTPS API 地址。",
+    "alipay": "用于一次性预付，支付回调需要公开的 HTTPS API 地址。"
+  },
+  "plan": {
+    "free": "免费版",
+    "pro": "专业版",
+    "premium": "高级版"
+  },
+  "trialHint": "填 0 关闭试用，填 1–730 为符合条件的工作区设置首次 Stripe 订阅的试用天数。Stripe 会在试用开始前收集付款方式。",
+  "field": {
+    "trial_days": "Stripe 免费试用天数",
+    "name": "显示名称",
+    "description": "套餐介绍",
+    "max_mailboxes": "邮箱数量上限",
+    "max_members": "成员数量上限",
+    "monthly_ai_usd": "每月 AI 额度（美元）",
+    "import_files_per_message": "每封邮件可导入的附件数",
+    "import_message_bytes": "每封邮件导入容量（字节）",
+    "import_bytes": "导入总容量（字节）",
+    "collab_storage_bytes": "协作邮箱容量（字节）",
+    "pro_month": "专业版月付",
+    "pro_year": "专业版年付",
+    "premium_month": "高级版月付",
+    "premium_year": "高级版年付",
+    "top_up": "AI 充值套餐 Price ID",
+    "secret_key": "Stripe API 密钥",
+    "webhook_secret": "回调签名密钥",
+    "app_id": "应用 ID",
+    "merchant_id": "商户号",
+    "serial": "商户证书序列号",
+    "private_key": "商户私钥",
+    "api_v3_key": "API v3 密钥",
+    "public_key_id": "微信支付公钥 ID",
+    "public_key": "支付平台公钥",
+    "seller_id": "收款账号 ID",
+    "sandbox": "沙箱模式"
+  }
+}

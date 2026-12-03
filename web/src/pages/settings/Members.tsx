@@ -28,6 +28,7 @@ import type { Invitation, Member, MemberProfile, Role } from "@/lib/api/types";
 import { relLong, shortDate } from "@/lib/format";
 import { q, qk, removeFromList } from "@/lib/queries";
 import { atLeast, reloadSession, useRole, useSession } from "@/lib/session";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { cn } from "@/lib/cn";
 import { filterMembers, memberCounts } from "@/lib/memberFilters";
 import { PlanLimitHint, showLimit } from "@/components/billing/PlanLimit";
@@ -158,7 +159,7 @@ function MembersList({ onInvite }: { onInvite?: () => void }) {
         }
         qc.clear();
         const s = await reloadSession();
-        void navigate(s.workspaceId ? { to: "/" } : { to: "/onboarding" });
+        void navigate(s.workspaceId ? { to: WORKSPACE_HOME } : { to: "/onboarding" });
       },
       { title: "Leave this workspace?", confirmLabel: "Leave", danger: true },
     );

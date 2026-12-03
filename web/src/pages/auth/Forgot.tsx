@@ -1,3 +1,4 @@
+import { brandText } from "@/lib/config";
 import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -64,7 +65,7 @@ export default function Forgot() {
 
   return (
     <div>
-      <AuthHeading title={a("resetYourPassword")} subtitle={a("enterTheEmailYouUseForOpendeskAnd")} />
+      <AuthHeading title={a("resetYourPassword")} subtitle={brandText(a("enterTheEmailYouUseForOpendeskAnd"))} />
       {error && <Notice className="mb-4">{error}</Notice>}
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
         <AuthField label={a("email")}>

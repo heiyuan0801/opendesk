@@ -18,9 +18,10 @@
 # for it: COMPOSE_FILE=docker-compose.yml:compose.external-proxy.yml in .env.
 #
 # Optional profiles (COMPOSE_PROFILES in .env, or --profile on the command line):
-#   minio         S3-compatible attachment storage instead of the opendesk-data volume
-#   smtp-inbound  publish the built-in SMTP receiver so mail can be pointed at this host
-#   ollama        local models for the AI features, nothing leaves the machine
+#   minio              S3-compatible attachment storage instead of the opendesk-data volume
+#   smtp-inbound       publish the built-in SMTP receiver so mail can be pointed at this host
+#   ollama             local models for the AI features, nothing leaves the machine
+#   cache              Redis for reusable application results
 #
 # Every app service has both image: and build:. `docker compose pull && docker
 # compose up -d` runs the published release pinned by OPENDESK_VERSION and
@@ -69,7 +70,15 @@ services:
       # host of its own (docs: self-hosting/admin-panel).
       ADMIN_URL: ${ADMIN_URL:-}
       ADMIN_ENV_LABEL: ${ADMIN_ENV_LABEL:-}
-      SITE_URL: ${OPENDESK_URL:-https://localhost}
+      SITE_URL: ${SITE_URL:-${OPENDESK_URL:-https://localhost}}
+      DOCS_URL: ${DOCS_URL:-}
+      APP_BRAND_NAME: ${APP_BRAND_NAME:-}
+      APP_BRAND_LOGO_URL: ${APP_BRAND_LOGO_URL:-}
+      APP_BRAND_ICON_URL: ${APP_BRAND_ICON_URL:-}
+      APP_BRAND_WEBSITE_URL: ${APP_BRAND_WEBSITE_URL:-}
+      APP_BRAND_DOCS_URL: ${APP_BRAND_DOCS_URL:-}
+      APP_BRAND_TERMS_URL: ${APP_BRAND_TERMS_URL:-}
+      APP_BRAND_PRIVACY_URL: ${APP_BRAND_PRIVACY_URL:-}
       # Caddy is the only way in, and it replaces X-Forwarded-For with the peer.
       TRUST_PROXY: "true"
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
@@ -144,7 +153,7 @@ services:
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
       # AI (optional; contracts/ai.md). Empty provider = detected from the keys,
-      # and no key at all turns the AI features off. Self-hosted never bills.
+      # and no key at all turns the AI features off.
       AI_PROVIDER: ${AI_PROVIDER:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -152,6 +161,7 @@ services:
       AI_MODEL: ${AI_MODEL:-}
       AI_FAST_MODEL: ${AI_FAST_MODEL:-}
       AI_AGENT_INSTRUCTIONS: ${AI_AGENT_INSTRUCTIONS:-}
+      REDIS_URL: ${REDIS_URL:-}
       EMBEDDINGS_DRIVER: ${EMBEDDINGS_DRIVER:-}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
       EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
@@ -159,6 +169,34 @@ services:
       TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
       TYPESAFE_API_URL: ${TYPESAFE_API_URL:-https://api.typesafe.ai}
       TYPESAFE_MODEL: ${TYPESAFE_MODEL:-jev-latest}
+      # Optional SaaS billing. Empty credentials keep self-hosted entitlements.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_PRO: ${STRIPE_PRICE_PRO:-}
+      STRIPE_PRICE_PRO_YEARLY: ${STRIPE_PRICE_PRO_YEARLY:-}
+      STRIPE_PRICE_PREMIUM: ${STRIPE_PRICE_PREMIUM:-}
+      STRIPE_PRICE_PREMIUM_YEARLY: ${STRIPE_PRICE_PREMIUM_YEARLY:-}
+      STRIPE_PRICE_AI_TOPUP: ${STRIPE_PRICE_AI_TOPUP:-}
+      STRIPE_PRICE_CREDITS: ${STRIPE_PRICE_CREDITS:-}
+      AI_USAGE_MARKUP: ${AI_USAGE_MARKUP:-1.5}
+      BILLING_PLAN_CATALOG: ${BILLING_PLAN_CATALOG:-}
+      # CNY prepaid offers and direct payment providers.
+      BILLING_CNY_PRO_MONTH: ${BILLING_CNY_PRO_MONTH:-}
+      BILLING_CNY_PRO_YEAR: ${BILLING_CNY_PRO_YEAR:-}
+      BILLING_CNY_PREMIUM_MONTH: ${BILLING_CNY_PREMIUM_MONTH:-}
+      BILLING_CNY_PREMIUM_YEAR: ${BILLING_CNY_PREMIUM_YEAR:-}
+      WECHAT_PAY_APP_ID: ${WECHAT_PAY_APP_ID:-}
+      WECHAT_PAY_MERCHANT_ID: ${WECHAT_PAY_MERCHANT_ID:-}
+      WECHAT_PAY_MERCHANT_SERIAL: ${WECHAT_PAY_MERCHANT_SERIAL:-}
+      WECHAT_PAY_MERCHANT_PRIVATE_KEY: ${WECHAT_PAY_MERCHANT_PRIVATE_KEY:-}
+      WECHAT_PAY_API_V3_KEY: ${WECHAT_PAY_API_V3_KEY:-}
+      WECHAT_PAY_PUBLIC_KEY_ID: ${WECHAT_PAY_PUBLIC_KEY_ID:-}
+      WECHAT_PAY_PUBLIC_KEY: ${WECHAT_PAY_PUBLIC_KEY:-}
+      ALIPAY_APP_ID: ${ALIPAY_APP_ID:-}
+      ALIPAY_SELLER_ID: ${ALIPAY_SELLER_ID:-}
+      ALIPAY_PRIVATE_KEY: ${ALIPAY_PRIVATE_KEY:-}
+      ALIPAY_PUBLIC_KEY: ${ALIPAY_PUBLIC_KEY:-}
+      ALIPAY_SANDBOX: ${ALIPAY_SANDBOX:-false}
       # Integrations: OAuth apps registered in advance (MCP_<KEY>_CLIENT_ID / _SECRET).
       MCP_SLACK_CLIENT_ID: ${MCP_SLACK_CLIENT_ID:-}
       MCP_SLACK_CLIENT_SECRET: ${MCP_SLACK_CLIENT_SECRET:-}
@@ -365,6 +403,33 @@ services:
       ollama:
         condition: service_started
 
+  # ── profile: cache ──────────────────────────────────────────────────────
+  # Set REDIS_URL=redis://redis:6379/0 in .env to use the bundled cache.
+  redis:
+    <<: *hardening
+    profiles: [cache, translation-cache]
+    image: redis:7.4.12-alpine
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
 configs:
   smtp-relay:
     content: |
@@ -383,7 +448,7 @@ configs:
         server opendesk opendesk:2525 check
 
 networks:
-  # Postgres, NATS and the app ports live here and are never published.
+  # Postgres, NATS, optional Redis and the app ports are never published.
   internal:
   # Only Caddy (and the optional SMTP relay) face the host.
   edge:

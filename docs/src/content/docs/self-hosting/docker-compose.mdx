@@ -142,6 +142,17 @@ EMBEDDINGS_MODEL=nomic-embed-text
 
 An `ollama-init` job pulls `AI_MODEL`, `AI_FAST_MODEL` and `EMBEDDINGS_MODEL` once into the `ollama-data` volume. CPU is enough for small models; a GPU needs the host's NVIDIA container toolkit. The installer's `--ollama` flag sets all of this. See [Self-hosting AI](/self-hosting/ai/).
 
+### cache
+
+Runs Redis on the private Compose network. It can reuse incoming ticket message translations for 30 minutes, public help center homepages for 60 seconds, and eligible helpdesk overview aggregates for 30 seconds. The cache has a 64 MiB memory budget, no published port and no disk persistence.
+
+```sh
+COMPOSE_PROFILES=cache
+REDIS_URL=redis://redis:6379/0
+```
+
+The existing `translation-cache` profile is an alias. Use a private external `REDIS_URL` if you already operate Redis. Leave the profile and URL unset to run without the cache.
+
 Combine profiles with commas: `COMPOSE_PROFILES=minio,ollama`.
 
 ## Routing

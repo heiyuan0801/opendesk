@@ -17,6 +17,22 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>ODDefaultAppURL</key>
+	<string>$(OPENDESK_IOS_APP_URL)</string>
+	<key>ODDefaultAPIURL</key>
+	<string>$(OPENDESK_IOS_API_URL)</string>
+	<key>ODDefaultGatewayURL</key>
+	<string>$(OPENDESK_IOS_GATEWAY_URL)</string>
+	<key>ODWebsiteURL</key>
+	<string>$(OPENDESK_IOS_SITE_URL)</string>
+	<key>ODDocumentationURL</key>
+	<string>$(OPENDESK_IOS_DOCS_URL)</string>
+	<key>ODSupportEmail</key>
+	<string>$(OPENDESK_IOS_SUPPORT_EMAIL)</string>
+	<key>ODSourceURL</key>
+	<string>$(OPENDESK_IOS_SOURCE_URL)</string>
+	<key>ODAssociatedHost</key>
+	<string>$(OPENDESK_IOS_ASSOCIATED_HOST)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

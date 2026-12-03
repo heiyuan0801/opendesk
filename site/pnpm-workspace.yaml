@@ -1,3 +1,9 @@
+packageExtensions:
+  # astro2tsx uses emnapi core 1.11.3 and needs the matching runtime.
+  '@astrojs/astro2tsx@0.1.2':
+    dependencies:
+      '@emnapi/runtime': 1.11.3
+
 minimumReleaseAgeExclude:
   - satori@0.56.1
 auditConfig:

@@ -4,8 +4,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publicEnv, publicOrigin } from './public-env.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const env = publicEnv();
 
 const files = [];
 const walk = (dir) => {
@@ -31,7 +33,10 @@ for (const f of files) {
 
 // PostHog, only when the build includes it.
 const scriptSrc = [...hashes];
-const connectSrc = [];
+const api = publicOrigin(env, 'PUBLIC_OPENDESK_API_URL');
+const brandImageSources = ['PUBLIC_OPENDESK_API_URL', 'PUBLIC_OPENDESK_APP_URL']
+  .map((name) => publicOrigin(env, name)).filter((value) => value.startsWith('http:'));
+const connectSrc = api ? [api] : [];
 const key = process.env.PUBLIC_POSTHOG_KEY;
 if (key) {
   const host = new URL(process.env.PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com');
@@ -43,6 +48,7 @@ if (key) {
 const headersPath = join(dist, '_headers');
 const headers = readFileSync(headersPath, 'utf8')
   .replaceAll('__SCRIPT_SRC__', scriptSrc.join(' '))
+  .replaceAll('__BRAND_IMAGE_SRC__', brandImageSources.join(' '))
   .replaceAll('__CONNECT_SRC__', connectSrc.join(' '))
   .replace(/ {2,}(?=;)/g, '')
   .replace(/ ;/g, ';');
@@ -50,12 +56,45 @@ writeFileSync(headersPath, headers);
 console.log(`[postbuild] CSP written with ${hashes.size} inline script hash(es) across ${files.length} pages`);
 if (headers.includes('__')) throw new Error('[postbuild] an unfilled placeholder is left in dist/_headers');
 
-// Before the first desktop release, the short download links lead to /download/,
-// which says the app is coming, instead of to files that do not exist yet.
+// Use the same published assets as the download page, including its platform filter.
 const download = join(dist, 'download/index.html');
+const downloadHtml = existsSync(download) ? readFileSync(download, 'utf8') : '';
+const desktopApp = [...downloadHtml.matchAll(/<script\b[^>]*\btype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)]
+  .map(([, json]) => JSON.parse(json))
+  .flatMap((schema) => schema['@graph'] ?? [schema])
+  .find((schema) => schema['@type'] === 'SoftwareApplication');
+const desktopFormats = new Map([['dmg', 'mac'], ['exe', 'windows'], ['appimage', 'linux']]);
+const desktopLinks = new Map();
+for (const value of desktopApp?.downloadUrl ?? []) {
+  const url = URL.parse(value);
+  if (url?.protocol !== 'https:' || url.username || url.password) continue;
+  const format = url.pathname.split('.').at(-1)?.toLowerCase();
+  const platform = desktopFormats.get(format);
+  if (platform && !desktopLinks.has(platform)) desktopLinks.set(platform, url.href);
+}
+
 const redirectsPath = join(dist, '_redirects');
-if (existsSync(download) && readFileSync(download, 'utf8').includes('data-desktop-unpublished')) {
-  const redirects = readFileSync(redirectsPath, 'utf8').replace(/https:\/\/github\.com\/\S+\/releases\/download\/desktop-latest\/\S+/g, '/download/');
-  writeFileSync(redirectsPath, redirects);
-  console.log('[postbuild] no desktop release yet: /download/<os> leads to /download/');
+const app = publicOrigin(env, 'PUBLIC_OPENDESK_APP_URL');
+const docs = publicOrigin(env, 'PUBLIC_OPENDESK_DOCS_URL', { allowPath: true });
+const site = publicOrigin(env, 'PUBLIC_OPENDESK_SITE_URL');
+const localDocs = site && docs === `${site}/docs`;
+const redirects = [
+  `/app ${app && app === site ? '/app/' : app || '/login'} 302`,
+  `/api ${api ? api + (docs === `${api}/docs` ? '/v1/docs' : '/docs') : docs ? docs + '/api/' : '/v1/openapi.json'} 302`,
+  `/signup ${app}/register 302`,
+  ...(app && app !== site ? [`/login ${app}/login 302`] : []),
+  ...(docs && docs !== site ? [
+    ...(!localDocs ? [`/docs ${docs}/ 301`, `/docs/* ${docs}/:splat 301`] : []),
+    ...['/self-host', '/selfhost', '/self-hosting', '/self-hosting/'].map((alias) => `${alias} ${docs}/self-hosting/ 301`),
+  ] : []),
+];
+const staticRedirects = readFileSync(redirectsPath, 'utf8').replace(
+  /^(\/download\/(mac|windows|linux)\/?[ \t]+)\S+([ \t]+302)$/gm,
+  (_, source, platform, status) => `${source}${desktopLinks.get(platform) ?? '/download/'}${status}`,
+);
+writeFileSync(redirectsPath, redirects.join('\n') + '\n' + staticRedirects);
+if (site && existsSync(join(dist, 'sitemap-index.xml'))) {
+  const robots = join(dist, 'robots.txt');
+  const sitemaps = [`${site}/sitemap-index.xml`, ...(localDocs ? [`${docs}/sitemap-index.xml`] : [])];
+  writeFileSync(robots, `${readFileSync(robots, 'utf8')}\n${sitemaps.map((url) => `Sitemap: ${url}`).join('\n')}\n`);
 }

@@ -46,6 +46,9 @@ func (s *svc) registerPlansAPI(api huma.API) {
 // interval, prorated, keeping the seats. The change is stored at once (the webhook that
 // follows finds it applied).
 func (s *svc) changePlan(ctx context.Context, wid uuid.UUID, target string) (Billing, error) {
+	if err := rejectPrepaidStripeCheckout(ctx, s.d.DB.Pool, wid); err != nil {
+		return Billing{}, httpx.Wrap(err)
+	}
 	if err := plan.Ensure(ctx, s.d.DB.Pool, wid); err != nil {
 		return Billing{}, httpx.Wrap(err)
 	}

@@ -37,6 +37,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/displayname"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
+	"github.com/useopendesk/opendesk/internal/sitebrand"
 )
 
 // OAuth endpoints, on the API host next to /mcp.
@@ -100,21 +101,25 @@ func (o *oauth) mount(r chi.Router) {
 
 func (o *oauth) resourceMetadata(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=300")
-	writeJSON(w, http.StatusOK, map[string]any{
+	brand := sitebrand.Current(r.Context(), o.d)
+	body := map[string]any{
 		"resource":                 Resource(o.d),
 		"authorization_servers":    []string{o.issuer()},
 		"scopes_supported":         oauthgrant.Scopes,
 		"bearer_methods_supported": []string{"header"},
-		"resource_name":            "opendesk",
-		"resource_documentation":   "https://docs.opendesk.sh/api/mcp/",
-	})
+		"resource_name":            brand.Name,
+	}
+	if brand.DocsURL != "" {
+		body["resource_documentation"] = strings.TrimRight(brand.DocsURL, "/") + "/api/mcp/"
+	}
+	writeJSON(w, http.StatusOK, body)
 }
 
 func (o *oauth) serverMetadata(w http.ResponseWriter, r *http.Request) {
 	iss := o.issuer()
 	methods := []string{"none", "client_secret_post", "client_secret_basic"}
 	w.Header().Set("Cache-Control", "public, max-age=300")
-	writeJSON(w, http.StatusOK, map[string]any{
+	body := map[string]any{
 		"issuer":                                         iss,
 		"authorization_endpoint":                         iss + pathAuthorize,
 		"token_endpoint":                                 iss + pathToken,
@@ -128,8 +133,11 @@ func (o *oauth) serverMetadata(w http.ResponseWriter, r *http.Request) {
 		"revocation_endpoint_auth_methods_supported":     methods,
 		"code_challenge_methods_supported":               []string{"S256"},
 		"authorization_response_iss_parameter_supported": true,
-		"service_documentation":                          "https://docs.opendesk.sh/api/mcp/",
-	})
+	}
+	if docs := sitebrand.Current(r.Context(), o.d).DocsURL; docs != "" {
+		body["service_documentation"] = strings.TrimRight(docs, "/") + "/api/mcp/"
+	}
+	writeJSON(w, http.StatusOK, body)
 }
 
 // --- registration (RFC 7591) -------------------------------------------------------

@@ -3,6 +3,7 @@
 // whose window has closed.
 
 import type { Contact, UserRef, WhatsAppConnection, WhatsAppTemplate } from "@/lib/api/types";
+import { appOrigin, config } from "@/lib/config";
 import type { WsData } from "./db";
 import { addMessage, newTicket } from "./tickets";
 import { uuid } from "./util";
@@ -26,7 +27,7 @@ export function whatsappConnection(over: Partial<WhatsAppConnection> = {}): What
     status: "connected",
     last_error: "",
     last_event_at: iso(Date.now() - 20 * 60_000),
-    webhook_url: `https://api.opendesk.sh/v1/whatsapp/hooks/${id}`,
+    webhook_url: `${config.apiUrl || appOrigin()}/v1/whatsapp/hooks/${id}`,
     created_at: iso(Date.now() - 12 * 24 * HOUR),
     updated_at: iso(Date.now() - HOUR),
     ...over,

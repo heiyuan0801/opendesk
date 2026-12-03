@@ -45,6 +45,8 @@
       "vscode": "Add this as .vscode/mcp.json in your workspace. VS Code asks for the key the first time and stores it securely.",
       "other": "Any client that speaks Streamable HTTP works: with OAuth if it supports the MCP authorization spec, otherwise with an API key in the Authorization header."
     },
+    "keyLocation": "For clients that use an API key, open <keys>Settings → API keys</keys> and select New key. You can also create a key below for a specific client.",
+    "keyLocationAsk": "For clients that use an API key, ask a workspace administrator to create one under Settings → API keys.",
     "keyNeeded": "This client sends an API key in a header.",
     "keyCreate": "Create a key for it",
     "keyAskAdmin": "Ask an admin to create an API key for it.",

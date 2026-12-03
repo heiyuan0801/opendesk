@@ -10,7 +10,7 @@ import { SidebarRow, useRowEdit } from "@/components/collab/SidebarRow";
 import { useBuiltinSectionEdit } from "@/components/collab/SectionMenu";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Check, ChevronRight, ChevronsUpDown, CircleCheck, CircleDashed, Clock, Copy, EyeOff, Inbox, Layers, Keyboard, Lock, LogOut, Monitor, Moon, NotebookText, PanelLeftClose, PanelLeftOpen, Pencil, PencilRuler, Plus, Server, Settings, ShieldAlert, SlidersHorizontal, Sun, User, UserPlus, Users } from "lucide-react";
+import { BarChart3, BookOpen, Check, ChevronRight, ChevronsUpDown, CircleCheck, CircleDashed, Clock, Copy, EyeOff, Globe, Inbox, Layers, Keyboard, Lock, LogOut, Monitor, Moon, NotebookText, PanelLeftClose, PanelLeftOpen, Pencil, PencilRuler, Plus, Server, Settings, ShieldAlert, SlidersHorizontal, Sun, User, UserPlus, Users } from "lucide-react";
 import { DropdownMenu as M } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
@@ -19,6 +19,7 @@ import { useShownPrefs } from "@/components/spaces/arranged";
 import { iconOf, nameOf } from "@/lib/collab/sidebarPrefs";
 import { RowEmoji } from "@/components/spaces/rows";
 import { useTranslation } from "react-i18next";
+import { AGENT_LOCALES, LOCALE_NAMES, setAgentLocale } from "@/i18n";
 import { ChecklistMini, ProgressRing, stepsLeft } from "@/components/onboarding/Checklist";
 import { useUrgentChats, useWaitingFor } from "@/components/tickets/useUrgentChats";
 import { useNow } from "@/lib/useNow";
@@ -27,7 +28,7 @@ import { AvailabilityMenuItems } from "@/components/presence/availability";
 import { Avatar } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { Kbd } from "@/components/ui/kbd";
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuTrigger } from "@/components/ui/menu";
+import { Menu, MenuChoice, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuTrigger } from "@/components/ui/menu";
 import { Picker } from "@/components/ui/picker";
 import { sortTeams, TeamDot, useTeamsCtx } from "@/components/tickets/teams";
 import { ViewIcon, viewName } from "@/components/tickets/ViewIcon";
@@ -44,7 +45,7 @@ import { atLeast, loadAccounts, useRole, useSession, useUser, useWorkspace } fro
 import { canWriteView, viewRights } from "@/components/settings2/viewCopy";
 import { quickAdd } from "./quickAdd";
 import { useTheme, type ThemePref } from "@/lib/theme";
-import { desktop } from "@/lib/desktop";
+import { desktopServerSwitcher } from "@/lib/desktop";
 import { groupViews } from "@/lib/viewSections";
 import { useFoldedSections, useOpenView, ViewSectionGroup } from "./ViewSectionGroup";
 import { shell, toggleNav, useNav } from "./shellStore";
@@ -759,6 +760,7 @@ export function Sidebar({ drawer }: { drawer?: boolean }) {
             </button>
           </Tooltip>
         )}
+        <SidebarLanguageMenu rail={rail} />
       </div>
 
       <div className="shrink-0 border-t border-chrome-line">
@@ -767,6 +769,35 @@ export function Sidebar({ drawer }: { drawer?: boolean }) {
     </nav>
     </SectionEditCtx.Provider>
     </PillCtx.Provider>
+  );
+}
+
+function SidebarLanguageMenu({ rail }: { rail: boolean }) {
+  const { t, i18n } = useTranslation("public");
+  const label = t("footer.language");
+  const selected = i18n.resolvedLanguage ?? i18n.language;
+  return (
+    <Menu>
+      <NavTip rail={rail} label={label}>
+        <MenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            className={cn(rowBase, rowShape(rail), rowIdle, "data-[state=open]:bg-chrome-hover")}
+          >
+            <Globe aria-hidden />
+            <Label rail={rail}>{label}</Label>
+          </button>
+        </MenuTrigger>
+      </NavTip>
+      <MenuContent align="start" side={rail ? "right" : "top"}>
+        {AGENT_LOCALES.map((locale) => (
+          <MenuChoice key={locale} checked={locale === selected} onSelect={() => void setAgentLocale(locale)}>
+            <span lang={locale}>{LOCALE_NAMES[locale]}</span>
+          </MenuChoice>
+        ))}
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -1072,8 +1103,8 @@ function UserMenu({ rail }: { rail: boolean }) {
             {t("account.shortcuts")} <Kbd>?</Kbd>
           </span>
         </MenuItem>
-        {desktop && (
-          <MenuItem icon={<Server />} onSelect={() => desktop?.switchServer()}>
+        {desktopServerSwitcher && (
+          <MenuItem icon={<Server />} onSelect={() => desktopServerSwitcher?.switchServer()}>
             {t("desktop.switchServer")}
           </MenuItem>
         )}

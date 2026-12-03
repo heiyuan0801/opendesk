@@ -19,9 +19,6 @@ import (
 // TriageTicket is POST /v1/tickets/{id}/ai/triage. With apply, the result is written
 // (suggested tags are created) and the ticket_updated trigger runs, as for any edit.
 func (s *Service) TriageTicket(ctx context.Context, p *auth.Principal, rawID string, apply bool) (*Triage, error) {
-	if !s.canTriage() {
-		return nil, errDisabled
-	}
 	tid, err := resolveVisibleTicket(ctx, s.d.DB.Pool, p, rawID)
 	if err != nil {
 		return nil, err
@@ -59,9 +56,6 @@ func skippable(err error) bool {
 // autoTriage is the hd.AIHooks.AutoTriage hook: triage a new ticket when the
 // workspace turned it on, once.
 func (s *Service) autoTriage(ctx context.Context, wid, tid uuid.UUID) error {
-	if !s.canTriage() {
-		return nil
-	}
 	st, err := hd.LoadSettings(ctx, s.d.DB.Pool, wid)
 	if err != nil {
 		return err
@@ -78,7 +72,7 @@ func (s *Service) autoTriage(ctx context.Context, wid, tid uuid.UUID) error {
 	}
 	res, c, err := s.triage(ctx, s.d.DB.Pool, wid, nil, tid)
 	if err != nil {
-		if isNoBalance(err) {
+		if isNoBalance(err) || errors.Is(err, errDisabled) {
 			return nil
 		}
 		return err
@@ -96,9 +90,6 @@ func (s *Service) autoTriage(ctx context.Context, wid, tid uuid.UUID) error {
 // triageAction is the hd.AIHooks.Triage hook for the ai_triage automation action. It
 // reads and writes through the trigger's transaction.
 func (s *Service) triageAction(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID) ([]string, error) {
-	if !s.canTriage() {
-		return nil, nil
-	}
 	res, c, err := s.triage(ctx, tx, wid, nil, tid)
 	if err != nil {
 		if skippable(err) {
@@ -183,8 +174,8 @@ type SummarizeWorker struct {
 
 func (w *SummarizeWorker) Work(ctx context.Context, job *river.Job[jobs.AISummarizeArgs]) error {
 	s, a := w.S, job.Args
-	if !s.Enabled() {
-		return nil
+	if configured, err := s.llmConfigured(ctx, a.WorkspaceID); err != nil || !configured {
+		return err
 	}
 	st, err := hd.LoadSettings(ctx, s.d.DB.Pool, a.WorkspaceID)
 	if err != nil {

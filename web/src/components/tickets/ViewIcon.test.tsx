@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
+import { i18n, loadAgentCatalogs } from "@/i18n";
 import type { ViewIcon as ViewIconValue } from "@/lib/api/types";
 import { ViewIcon, isOneEmoji, viewIconTone, viewName } from "./ViewIcon";
 import { VIEW_ICONS, searchViewIcons, viewIconDef } from "./viewIcons";
@@ -89,6 +90,18 @@ it("lists each icon once, by a stable lucide name, and finds them by their words
 it("tells one emoji from anything else", () => {
   for (const s of ["🔥", "☑️", "👨‍👩‍👧", "🇧🇪", "👋🏽", "1️⃣", "#⃣"]) expect(isOneEmoji(s), s).toBe(true);
   for (const s of ["", "a", "🔥🔥", "🔥 x", "PO", "<b>", "1"]) expect(isOneEmoji(s), s).toBe(false);
+});
+
+it("translates a starter title and preserves an identical author-chosen name", async () => {
+  const originalLanguage = i18n.language;
+  await loadAgentCatalogs("zh-CN");
+  try {
+    await i18n.changeLanguage("zh-CN");
+    expect(viewName({ name: "Unassigned", default_name_key: "unassigned" })).toBe("未分配");
+    expect(viewName({ name: "Unassigned" })).toBe("Unassigned");
+  } finally {
+    await i18n.changeLanguage(originalLanguage);
+  }
 });
 
 it("shows a name's leading emoji once when it is the view's icon", () => {

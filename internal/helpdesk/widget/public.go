@@ -26,6 +26,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/images"
 	"github.com/useopendesk/opendesk/internal/jobs"
+	"github.com/useopendesk/opendesk/internal/sitebrand"
 )
 
 // widgetRow is a widget with what its public routes show of its brand and workspace.
@@ -157,6 +158,8 @@ type widgetConfig struct {
 		ChatWelcome     bool          `json:"chat_welcome" doc:"A new chat opens with the greeting and intro; false: empty"`
 		Language        string        `json:"language" doc:"The language the widget always uses (locale, when the workspace fixes it); empty = the visitor's browser"`
 		HelpCenterURL   string        `json:"help_center_url" doc:"The brand's help center, when it is on"`
+		SiteURL         string        `json:"site_url,omitempty" doc:"The instance's public website for widget attribution"`
+		SiteName        string        `json:"site_name,omitempty" doc:"The instance's public name for widget attribution"`
 		RequireEmail    bool          `json:"require_email"`
 		Locale          string        `json:"locale" doc:"The brand's language, else the workspace's (BCP 47); empty when not set"`
 		AvatarURL       domain.Avatar `json:"avatar_url" doc:"The widget avatar, else the brand logo, else the workspace logo"`
@@ -308,6 +311,9 @@ func (h *handler) registerPublic(api huma.API) {
 			out := &widgetConfig{}
 			b := &out.Body
 			b.WorkspaceName = g.BrandName
+			platform := sitebrand.Current(ctx, h.d)
+			b.SiteURL = platform.WebsiteURL
+			b.SiteName = platform.Name
 			b.Brand.Name = g.BrandName
 			b.Brand.Color = g.WSSettings.BrandColor
 			if hexColor.MatchString(g.BrandColor) {
@@ -355,7 +361,12 @@ func (h *handler) registerPublic(api huma.API) {
 				}
 			}
 			ai := g.WSSettings.AI()
-			b.AIAnswers = h.d.Cfg.AIEnabled() && ai.Enabled && ai.WidgetAnswers
+			if ai.Enabled && ai.WidgetAnswers {
+				b.AIAnswers, err = hd.LLMConfigured(ctx, h.d.DB.Pool, g.WorkspaceID, h.d.Cfg.AIEnabled())
+				if err != nil {
+					return nil, httpx.Wrap(err)
+				}
+			}
 			bot, err := bots.ForWidget(ctx, h.d.DB.Pool, g.WorkspaceID, &g.ID)
 			if err != nil {
 				return nil, httpx.Wrap(err)

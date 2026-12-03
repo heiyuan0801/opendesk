@@ -11,6 +11,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/collab"
 	"github.com/useopendesk/opendesk/internal/db"
+	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/products"
 )
@@ -36,12 +37,12 @@ type Onboarding struct {
 // seededLabels are the labels every new workspace starts with (createWorkspace).
 var seededLabels = []string{"question", "problem", "bug", "feature request", "billing", "vip", "feedback"}
 
-// loadOnboarding computes every step from the workspace's real state. instanceAI
-// reports an AI provider on the instance (the AI agent step's checklist needs it).
+// loadOnboarding computes every step from the workspace's real state. workspaceAI
+// reports an effective AI provider (the AI agent step's checklist needs it).
 // The steps follow the products that are on: with Tickets on they are the help desk's;
 // with Tickets off they are Mail's (when Mail is on) and the team's. The Mail steps count only
 // accounts the member sees (contracts/collab.md "Who sees what").
-func loadOnboarding(ctx context.Context, q db.Querier, wid, uid uuid.UUID, instanceAI bool, on products.State) (Onboarding, error) {
+func loadOnboarding(ctx context.Context, q db.Querier, wid, uid uuid.UUID, workspaceAI bool, on products.State) (Onboarding, error) {
 	var mailbox, teammate, photo, widget, article, triage, label, ollie, mailAccount, mailShared, dismissed bool
 	err := q.QueryRow(ctx, `SELECT
 		EXISTS (SELECT 1 FROM mailboxes WHERE workspace_id = $1),
@@ -66,7 +67,7 @@ func loadOnboarding(ctx context.Context, q db.Querier, wid, uid uuid.UUID, insta
 	}
 	var steps []OnboardingStep
 	if on.Tickets {
-		agent, err := agentsetup.Load(ctx, q, wid, instanceAI)
+		agent, err := agentsetup.Load(ctx, q, wid, workspaceAI)
 		if err != nil {
 			return Onboarding{}, err
 		}
@@ -113,7 +114,11 @@ func (s *svc) registerOnboarding(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			o, err := loadOnboarding(ctx, s.d.DB.Pool, p.WorkspaceID, p.UserID, s.d.Cfg.AIEnabled(), on)
+			configured, err := hd.LLMConfigured(ctx, s.d.DB.Pool, p.WorkspaceID, s.d.Cfg.AIEnabled())
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			o, err := loadOnboarding(ctx, s.d.DB.Pool, p.WorkspaceID, p.UserID, configured, on)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}

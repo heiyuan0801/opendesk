@@ -1,0 +1,16 @@
+{
+  "titles": {
+    "logIn": "Entrar",
+    "createYourAccount": "Crie sua conta",
+    "resetYourPassword": "Redefina sua senha",
+    "chooseANewPassword": "Escolha uma nova senha",
+    "verifyYourEmail": "Verifique seu e-mail",
+    "signingIn": "Entrando",
+    "notificationEmails": "E-mails de notificação",
+    "joinWorkspace": "Entrar no espaço de trabalho",
+    "connectAnApp": "Conectar um aplicativo",
+    "createAWorkspace": "Criar um espaço de trabalho",
+    "connectAMailbox": "Conectar uma caixa de e-mail",
+    "whatIsItFor": "Qual é a finalidade?"
+  }
+}

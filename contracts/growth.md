@@ -1,0 +1,11 @@
+# Campaigns and referrals
+
+Instance super admins manage campaigns in `/admin/campaigns`. A campaign has a schedule, an enable switch, a referral commission in basis points and an optional Stripe `promo_` ID. It has a direct sign-up link for marketing. Workspace owners and admins can create their own links under **Settings → Plan and billing**. Each workspace gets one link per campaign.
+
+The active campaign's terms are captured when a new account registers from its link, including OAuth registration. The attribution applies to the first workspace the account creates. An existing account and an account using a workspace membership invitation keep their ordinary sign-in and invitation flow. Inactive or invalid links still allow ordinary registration when registration is open.
+
+Stripe Checkout applies a configured promotion to the attributed workspace while the campaign is active and before a qualified purchase. A verified successful subscription Checkout consumes that automatic promotion, including a zero-dollar Checkout. Commission still requires a positive payment. The promotion is a Stripe object and follows the restrictions set in Stripe. Domestic payments participate in paid conversion and referral commission accounting. The automatic promotion applies to Stripe Checkout.
+
+A qualified conversion is the first confirmed subscription payment with a positive amount for the attributed workspace. Commission is calculated and stored in the actual payment currency's minor units, rounded down. Direct campaign links count conversions with no recipient commission. A transaction records the payment and commission together. Provider and payment ID are unique, and each workspace can convert once. Refund processing can reverse a commission and retains its original entry. Stripe full refunds use `charge.refunded` and the invoice payment API. The ledger tracks commissions for reconciliation and exposes earned and reversed totals by currency.
+
+The account app reads `GET /v1/referrals` and creates a link with `POST /v1/referrals/{campaignId}/link`. The instance admin API uses `GET` and `POST /v1/admin/campaigns` and `PUT /v1/admin/campaigns/{id}`. The Workspace controller reads only the caller's campaign links and amounts. Campaign changes use the instance audit log.

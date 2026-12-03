@@ -3,7 +3,7 @@ title: AI
 description: Turn on opendesk's AI features with Anthropic, OpenAI or a local model, and set up semantic search.
 ---
 
-AI features are off until you configure a provider. Self-hosted instances have no AI balance or usage limits: you pay your provider directly, or nothing at all with a local model. Workspace admins can still turn AI off for their workspace. See [AI features](/guides/ai/).
+Drafting, summarization and other general AI features use your configured provider. Self-hosted instances pay their providers directly and can run local models. Workspace admins can turn AI off for their workspace. See [AI features](/guides/ai/).
 
 ## Anthropic
 
@@ -16,6 +16,9 @@ With only this key set, the provider is detected as `anthropic`, and the models 
 ## OpenAI and compatible endpoints
 
 `AI_PROVIDER=openai` works with any OpenAI-compatible API: OpenAI, Azure OpenAI, Ollama, vLLM or LM Studio. Set the model names your endpoint serves.
+
+To configure a single workspace from the app, an owner or admin can open **Settings → AI → Configure AI**.
+Enter the compatible API base URL, key and model, then test and save the connection. The workspace can use its own provider while the instance has no default.
 
 ```sh
 # OpenAI
@@ -47,6 +50,12 @@ AI_MODEL=<the served model name>
 ```
 
 When `AI_FAST_MODEL` is empty, `AI_MODEL` is used for everything.
+
+## Ticket translation
+
+Open **Platform settings → Translation settings** in the super-admin panel to enable Index-Translate, test the endpoint and choose the platform default. The public endpoint is prefilled with `https://index-translate.bilibili.com/v1` and `Index-Translate-35B-A3B`. Leave the API key blank for the public endpoint. [Index-Translate documentation](https://github.com/bilibili/Index-Translate/blob/main/README.md)
+
+Workspace admins choose the platform default, the workspace's AI provider, or Index-Translate under **Settings → AI**. Turn on incoming and outgoing translation separately. Index-Translate can translate ticket text and reply drafts without a general-purpose AI provider. An outgoing translation is a preview until the agent sends it.
 
 ## Embeddings and semantic search
 

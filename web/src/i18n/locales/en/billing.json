@@ -1,10 +1,52 @@
 {
+  "referrals": {
+    "title": "Referral campaigns",
+    "description": "Share a campaign link and earn a commission on a new workspace’s first qualifying purchase.",
+    "copied": "Link copied",
+    "stats": "{{rate}}% commission · {{invited}} workspaces joined · {{converted}} paid",
+    "copy": "Copy link",
+    "create": "Create link",
+    "earnings": "Earned {{earned}} · Reversed {{reversed}}"
+  },
   "page": {
     "title": "Plan and billing",
     "description": "Your plan, seats and AI balance. Plans differ in their limits, and Collab comes with Pro and Premium.",
     "descriptionSelfHosted": "Limits and AI for this self-hosted instance."
   },
+  "domestic": {
+    "title": "Pay in CNY",
+    "stripeActive": "Prepaid checkout is available after your card subscription ends.",
+    "description": "Prepay for this workspace in Chinese yuan.",
+    "term": "{{plan}} prepaid through {{date}}",
+    "wechat_pay": "WeChat Pay",
+    "alipay": "Alipay",
+    "scan": "Scan with WeChat to pay",
+    "openAlipay": "Open Alipay",
+    "check": "Check payment",
+    "pending": "Awaiting payment",
+    "paid": "Paid",
+    "expired": "Payment window expired",
+    "providerUnavailable": "Payment is temporarily unavailable."
+  },
   "retry": "Retry",
+  "catalog": {
+    "pageDescription": "Your plan, seats, limits and AI balance.",
+    "upgrade": "Upgrade to {{plan}}",
+    "subscribe": "Subscribe to {{plan}}",
+    "switch": "Switch to {{plan}}",
+    "switchTitle": "Switch to {{plan}}?",
+    "unavailable": "{{plan}} can't be bought on this workspace yet.",
+    "mailboxes_one": "{{count}} mailbox",
+    "mailboxes_other": "{{count}} mailboxes",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "ai": "{{amount}} of AI usage per seat each month, pooled",
+    "collabStorage": "Collab mail storage per seat: {{limit}}",
+    "importStorage": "Imported files per seat: {{limit}}",
+    "limits": "What your current plan includes.",
+    "overLimit": "You've reached your plan limit. Your existing data stays available.",
+    "limitAction": "See which plans fit your workspace."
+  },
   "plans": {
     "free": "Free",
     "pro": "Pro",
@@ -76,6 +118,11 @@
     "confirmInCheckout": "Your bank wants to confirm this payment. Opening Stripe Checkout.",
     "premium": "You're on Premium",
     "premiumBody": "More AI usage each month and more room for Collab mail and imports."
+  },
+  "trial": {
+    "start": "Start {{count}}-day free trial",
+    "terms": "Stripe collects a payment method. The subscription renews at the price shown unless you cancel before the trial ends.",
+    "ends": "Trial ends"
   },
   "upgrade": {
     "title": "Upgrade to Pro",
@@ -180,7 +227,7 @@
   },
   "selfHosted": {
     "title": "Self-hosted: unlimited",
-    "body": "This instance has no billing. Every workspace has unlimited mailboxes, members and AI, using the instance's own AI provider key.",
+    "body": "Payments are currently disabled. Workspaces have unlimited mailboxes, members and AI through the instance's AI provider. Available paid plans appear here after an instance administrator enables payments and applies the settings.",
     "mailboxes": "Unlimited mailboxes",
     "members": "Unlimited members",
     "ai": "Unlimited AI with your own key",

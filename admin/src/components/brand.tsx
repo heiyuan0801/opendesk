@@ -2,6 +2,7 @@
 // theme, and the pills that mark this as the privileged surface.
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { hasCustomIdentity, useSiteBrand } from "@/lib/config";
 import { tone, type Tone } from "@/lib/tones";
 
 /** The mark as four modules; the admin panel lights the bottom-right one in its accent. */
@@ -46,6 +47,11 @@ export function EnvPill({ label, className }: { label: string; className?: strin
 }
 
 export function Lockup({ className }: { className?: string }) {
+  const brand = useSiteBrand();
+  if (brand?.logoUrl) {
+    return <img src={brand.logoUrl} alt={brand.name} className={cn("w-auto max-w-32 object-contain object-left", className)} />;
+  }
+  if (brand && hasCustomIdentity(brand)) return <span className={cn("max-w-32 truncate font-semibold", className)}>{brand.name}</span>;
   return (
     <svg viewBox="0 0 562 88" className={cn("h-6 w-auto", className)} role="img" aria-label="opendesk" fill="none">
       <path transform="translate(0 0) scale(1.375)" fill="currentColor" fillRule="evenodd" d="M11 4h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M47 4a13 13 0 1 1 0 26a13 13 0 1 1 0-26Z M11 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M41 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z" />

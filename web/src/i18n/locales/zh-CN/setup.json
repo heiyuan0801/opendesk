@@ -42,7 +42,55 @@
     "step_done": "已完成",
     "step_todo": "待办",
     "needs_admin": "由管理员设置",
-    "needs_ai": "在设置中开启 AI 即可试用"
+    "needs_ai": "在设置中开启 AI 即可试用",
+    "steps": {
+      "connect_mailbox": {
+        "title": "连接客服邮箱",
+        "description": "接入客服邮箱，让收到的邮件自动成为工单。"
+      },
+      "invite_teammate": {
+        "title": "邀请队友",
+        "description": "与队友一起回复工单，分担客服任务。",
+        "description_mail": "与队友一起工作，分担邮件回复任务。"
+      },
+      "upload_photo": {
+        "title": "上传头像",
+        "description": "让客户和队友知道是谁在回复。",
+        "description_mail": "让队友知道是谁在回复。"
+      },
+      "install_widget": {
+        "title": "安装聊天组件",
+        "description": "在网站插入一行脚本，即可添加在线聊天。"
+      },
+      "publish_article": {
+        "title": "发布帮助文章",
+        "description": "预先解答常见问题，减少重复咨询。"
+      },
+      "setup_triage": {
+        "title": "设置工单分类和分配",
+        "description": "让 Ollie 分类新工单，并将其分配给当前可用的客服。"
+      },
+      "create_label": {
+        "title": "创建标签",
+        "description": "按主题、产品或客户类型给工单分组。"
+      },
+      "try_ollie": {
+        "title": "试用 Ollie",
+        "description": "让 Ollie 起草回复、总结工单或查找答案。"
+      },
+      "setup_ai_agent": {
+        "title": "设置 AI 客服",
+        "description": "为 Ollie 提供参考答案，测试后再让它回复聊天。"
+      },
+      "connect_mail_account": {
+        "title": "连接邮件账号",
+        "description": "连接 Gmail、Outlook 或 IMAP 邮箱。可保持私有，也可与队友共享。"
+      },
+      "share_mail_account": {
+        "title": "与团队共享邮箱",
+        "description": "被添加的成员可以查看、回复和分配邮件，也可以发表评论。"
+      }
+    }
   },
   "availability": {
     "label": "在线状态",

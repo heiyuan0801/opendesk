@@ -134,7 +134,9 @@ The `system` outbound option sends replies through platform email instead, from 
 
 ## Platform email
 
-Verification, password reset and invitation emails come from `MAIL_FROM` through `MAIL_DRIVER`:
+For verification, password reset and invitation emails, open **Platform settings → Registration and email** in the super-admin panel. Select the SMTP option, enter the sender address and server settings, then save and send a test email. Check the recipient inbox after the provider accepts the message.
+
+With deployment settings selected, these emails come from `MAIL_FROM` through `MAIL_DRIVER`.
 
 | Driver | Use |
 | --- | --- |

@@ -77,6 +77,8 @@
       "vscode": "将其作为 .vscode/mcp.json 添加到你的工作区。VS Code 会在首次使用时要求输入密钥，并安全存储。",
       "other": "任何支持 Streamable HTTP 的客户端都可以：如果它支持 MCP 授权规范，就用 OAuth；否则在 Authorization 请求头中使用 API 密钥。"
     },
+    "keyLocation": "需要 API 密钥的客户端可以前往<keys>设置 → API 密钥</keys>，点击「新建密钥」。也可以在下方为指定客户端创建密钥。",
+    "keyLocationAsk": "需要 API 密钥时，请工作区管理员前往「设置 → API 密钥」创建。",
     "keyNeeded": "此客户端会在请求头中发送 API 密钥。",
     "keyCreate": "为它创建密钥",
     "keyAskAdmin": "请管理员为它创建 API 密钥。",

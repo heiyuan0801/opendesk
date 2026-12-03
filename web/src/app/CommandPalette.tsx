@@ -44,7 +44,7 @@ import { quickAdd } from "@/app/quickAdd";
 import { inArea, pageTo } from "@/lib/wiki/area";
 import { atLeast, useRole, useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
-import { desktop } from "@/lib/desktop";
+import { desktopServerSwitcher } from "@/lib/desktop";
 import { NEW_TICKET_PATH, shell, usePageCommands, useShell } from "./shellStore";
 import { ShortcutKeys } from "@/components/ui/shortcut-keys";
 import { ShortcutCommands } from "./ShortcutCommands";
@@ -277,7 +277,7 @@ export function CommandPalette() {
                       : null
                   }
                   onAnswer={() =>
-                    appHelp.mutate({ question: aiQuery, language: uiLanguage(), sources: [...app.settings.slice(0, 4), ...app.docs.slice(0, 4)].map(asSource) })
+                    appHelp.mutate({ question: aiQuery, language: uiLanguage(), sources: [...app.settings.slice(0, 4), ...app.docSources.slice(0, 4)].map(asSource) })
                   }
                   ticket={(id) => link({ to: "/inbox/$folder/{-$ticketId}", params: { folder: "open", ticketId: id } })}
                   contact={(id) => link({ to: "/contacts/{-$contactId}", params: { contactId: id } })}
@@ -548,8 +548,8 @@ export function CommandPalette() {
                 <Item value="keyboard shortcuts help" keywords={[tNav("command.shortcuts")]} icon={<Keyboard />} hint={<ShortcutKeys id="global.help" />} onSelect={() => go(() => shell.shortcuts())}>
                   {tNav("command.shortcuts")}
                 </Item>
-                {desktop && (
-                  <Item value="switch server instance cloud self-hosted" keywords={[tShell("desktop.switchServer")]} icon={<Server />} onSelect={() => go(() => desktop?.switchServer())}>
+                {desktopServerSwitcher && (
+                  <Item value="switch server instance cloud self-hosted" keywords={[tShell("desktop.switchServer")]} icon={<Server />} onSelect={() => go(() => desktopServerSwitcher?.switchServer())}>
                     {tShell("desktop.switchServer")}
                   </Item>
                 )}

@@ -1,0 +1,108 @@
+{
+  "title": "运行状况",
+  "updated": "更新时间",
+  "stale": "上次刷新失败，当前数据可能已经过时。",
+  "down": "不可用",
+  "on": "已开启",
+  "off": "已关闭",
+  "checks": {
+    "title": "检查项",
+    "failing_other": "{{count}} 项失败",
+    "warning_other": "{{count}} 项告警",
+    "allPassing": "全部通过"
+  },
+  "instance": {
+    "title": "实例",
+    "version": "版本",
+    "commit": "提交版本",
+    "role": "运行角色",
+    "started": "启动时间"
+  },
+  "database": {
+    "title": "数据库",
+    "status": "状态",
+    "latency": "延迟",
+    "schema": "数据库结构版本",
+    "dirty": "迁移未完成",
+    "pool": "连接池",
+    "poolLine": "使用中 {{inUse}}，空闲 {{idle}}，总计 {{total}}，上限 {{max}}"
+  },
+  "events": {
+    "title": "事件",
+    "embedded": "内嵌模式",
+    "cluster": "集群模式",
+    "unpublished": "待发布",
+    "oldestUnpublished": "最早待发布事件"
+  },
+  "mail": {
+    "title": "邮件与 Webhook",
+    "driver": "平台邮件服务",
+    "inboundFailed": "接收失败，最近 24 小时",
+    "inboundPending": "待处理的入站邮件",
+    "mailboxesInError": "异常邮箱",
+    "webhooksFailing": "Webhook 失败，最近 24 小时"
+  },
+  "jobs": {
+    "title": "任务",
+    "available": "待执行",
+    "running": "运行中",
+    "retrying": "等待重试",
+    "scheduled": "已排期",
+    "discarded": "已丢弃，最近 24 小时",
+    "oldestWaiting": "最早等待的任务"
+  },
+  "config": {
+    "title": "配置",
+    "billing": "计费",
+    "signup": "注册",
+    "aiProvider": "AI 服务商",
+    "decisions": "决策服务",
+    "embeddings": "向量嵌入",
+    "storage": "存储",
+    "imap": "邮箱 IMAP",
+    "systemSend": "系统发信",
+    "push": "推送",
+    "helpDomain": "帮助中心域名"
+  },
+  "update": {
+    "available": "opendesk {{version}} 已发布",
+    "releaseNotes": "发行说明",
+    "auto": "此实例当前运行 {{current}}。下次自动更新会先备份，再安装新版。",
+    "major": "这是一个新的主版本，需要手动升级。请先阅读发行说明。",
+    "runs": "此实例当前运行 {{current}}。",
+    "both": "opendesk {{inMajor}} 和 {{latest}} 已发布",
+    "inMajorAuto": "此实例当前运行 {{current}}。{{series}} 系列的最新版本是 {{version}}，下次自动更新会先备份，再安装它。",
+    "inMajorRuns": "此实例当前运行 {{current}}。{{series}} 系列的最新版本是 {{version}}。可在服务器上运行以下命令，先备份再升级。",
+    "majorLater": "{{version}} 是一个新的主版本，需要手动升级。请先阅读发行说明，再运行下方命令。",
+    "how": "可在服务器上运行以下命令，先备份再升级。",
+    "copyCommand": "复制命令"
+  },
+  "updates": {
+    "title": "版本更新",
+    "checkNow": "立即检查",
+    "versionAvailable": "{{version}} 已发布",
+    "unreachable": "无法连接 GitHub",
+    "newest": "当前已是最新版本",
+    "running": "当前运行",
+    "from": "从 {{version}} 更新，",
+    "newestRelease": "最新版本",
+    "newestIn": "{{series}} 系列最新版本",
+    "notChecked": "尚未检查",
+    "newMajor": "新主版本",
+    "availableBadge": "可更新",
+    "current": "当前版本",
+    "noneFound": "暂未发现新版本",
+    "lastChecked": "上次检查",
+    "checkOff": "已关闭（UPDATE_CHECK=false）",
+    "notRelease": "非正式发布版本",
+    "automatic": "自动更新",
+    "notSetUp": "此主机尚未配置",
+    "result": {
+      "none": "尚未运行",
+      "current": "已是最新版本",
+      "updated": "更新成功",
+      "skipped": "已跳过",
+      "failed": "更新失败，已回滚"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "title": "网站政策",
+  "editor": "编辑政策",
+  "documentType": "政策类型",
+  "language": "政策语言",
+  "documentTitle": "标题",
+  "body": "政策正文",
+  "bodyHint": "请输入纯文本，段落之间留一行空行。",
+  "lengthError": "标题最多 {{titleMax}} 个字符，正文最多 {{bodyMax}} 个字符。",
+  "published": "已发布",
+  "unpublished": "未发布",
+  "changesToPublish": "有待发布的更改。",
+  "openPublished": "打开公开页面",
+  "saveDraft": "保存草稿",
+  "publish": "发布",
+  "unpublish": "下架",
+  "unpublishDescription": "要从公开网站下架此语言版本吗？",
+  "translation": "自动翻译",
+  "sourceLanguage": "来源语言",
+  "sourceMissing": "请先保存另一种语言的标题与正文，作为翻译原文。",
+  "translationUnavailable": "配置 OpenAI 兼容接口后即可生成译文。",
+  "generate": "生成译文",
+  "translationPreview": "审阅译文",
+  "applyTranslation": "将译文填入编辑器",
+  "kinds": {
+    "privacy": "隐私政策",
+    "terms": "服务条款",
+    "refund": "退款与取消政策",
+    "contact": "联系与支持"
+  },
+  "saved": {
+    "draft": "草稿已保存",
+    "publish": "政策已发布",
+    "unpublish": "政策已下架"
+  }
+}

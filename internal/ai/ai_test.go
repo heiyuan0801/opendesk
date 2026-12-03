@@ -74,6 +74,34 @@ func TestConfigAndSettings(t *testing.T) {
 	}
 }
 
+func TestAutoTranslationSettings(t *testing.T) {
+	e := newEnv(t, opts{})
+	var cfg AIConfig
+	e.Do("GET", "/v1/ai/config", e.viewer(), nil).Want(t, 200).JSON(t, &cfg)
+	if cfg.Features.AutoTranslateIncoming || cfg.Features.AutoTranslateOutgoing {
+		t.Fatalf("automatic translation was enabled by default: %+v", cfg.Features)
+	}
+	e.Do("PATCH", "/v1/ai/settings", e.agent(), map[string]any{"auto_translate_incoming": true}).Want(t, 403)
+
+	var got hd.AISettings
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]any{"auto_translate_incoming": true}).Want(t, 200).JSON(t, &got)
+	if !got.AutoTranslateIncoming || got.AutoTranslateOutgoing {
+		t.Fatalf("enabling incoming translation affected outgoing translation: %+v", got)
+	}
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]any{"auto_translate_outgoing": true}).Want(t, 200).JSON(t, &got)
+	if !got.AutoTranslateIncoming || !got.AutoTranslateOutgoing {
+		t.Fatalf("outgoing translation patch failed to preserve incoming translation: %+v", got)
+	}
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]any{"auto_translate_incoming": false}).Want(t, 200)
+	e.Do("GET", "/v1/ai/config", e.viewer(), nil).Want(t, 200).JSON(t, &cfg)
+	if cfg.Features.AutoTranslateIncoming || !cfg.Features.AutoTranslateOutgoing {
+		t.Fatalf("explicitly disabling incoming did not persist independently: %+v", cfg.Features)
+	}
+	if n := e.count(`SELECT count(*) FROM events WHERE workspace_id = $1 AND type = 'ai_settings.updated' AND data = '{}'::jsonb`, e.WS.ID); n != 3 {
+		t.Fatalf("AI settings invalidation events = %d, want 3", n)
+	}
+}
+
 func TestDisabledInstance(t *testing.T) {
 	e := newEnv(t, opts{disabled: true})
 	var cfg AIConfig
@@ -86,8 +114,9 @@ func TestDisabledInstance(t *testing.T) {
 	if problemCode(t, r) != "ai_disabled" {
 		t.Fatal(string(r.Body))
 	}
-	if hd.GetAIHooks() != nil {
-		t.Fatal("hooks installed without a provider")
+	e.Exec(`UPDATE workspaces SET settings = settings || '{"ai":{"auto_triage":true}}'::jsonb WHERE id = $1`, e.WS.ID)
+	if err := hd.GetAIHooks().AutoTriage(context.Background(), e.WS.ID, tk.ID); err != nil || e.F.calls() != 0 {
+		t.Fatalf("auto-triage without a provider: %v", err)
 	}
 }
 

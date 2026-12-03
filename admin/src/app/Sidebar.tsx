@@ -4,6 +4,7 @@
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Keyboard, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { AdminPill, Lockup } from "@/components/brand";
 import { AdminRolePill } from "@/components/pills";
@@ -50,28 +51,33 @@ export function Sidebar({ onSignOut, onShortcuts }: { onSignOut: () => void; onS
         <AdminPill />
       </div>
 
-      <ul className="flex flex-col gap-px px-2.5 pt-1">
-        {NAV.filter((n) => !n.perm || can(me, n.perm)).map((n) => (
-          <li key={n.to}>
-            <Link
-              to={n.to}
-              activeOptions={{ exact: n.to === "/" }}
-              className="group relative isolate flex h-7 items-center gap-2.5 rounded-md px-2 text-[12.5px] text-fg-2 outline-none transition-colors hover:bg-chrome-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[status=active]:font-medium data-[status=active]:text-fg data-[status=active]:hover:bg-transparent [&>svg]:size-[15px] [&>svg]:text-fg-3 data-[status=active]:[&>svg]:text-fg"
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && <ActivePill />}
-                  <n.icon />
-                  <span className="flex-1 truncate">{t(`nav.${n.id}`)}</span>
-                  <Kbd className="opacity-0 transition-opacity group-hover:opacity-100 [&_kbd]:h-4 [&_kbd]:min-w-4 [&_kbd]:text-[9.5px]">{n.keys}</Kbd>
-                </>
-              )}
-            </Link>
-          </li>
+      <ul className="flex min-h-0 flex-col gap-px overflow-y-auto px-2.5 pt-1 pb-1">
+        {NAV.filter((n) => !n.perm || can(me, n.perm)).map((n, index, visible) => (
+          <Fragment key={n.to}>
+            {n.platformSettings && !visible[index - 1]?.platformSettings && (
+              <li className="px-2 pt-2 pb-1 text-[11px] font-medium text-fg-4">{t("platformSettings")}</li>
+            )}
+            <li>
+              <Link
+                to={n.to}
+                activeOptions={{ exact: n.to === "/" }}
+                className="group relative isolate flex h-7 items-center gap-2.5 rounded-md px-2 text-[12.5px] text-fg-2 outline-none transition-colors hover:bg-chrome-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[status=active]:font-medium data-[status=active]:text-fg data-[status=active]:hover:bg-transparent [&>svg]:size-[15px] [&>svg]:text-fg-3 data-[status=active]:[&>svg]:text-fg"
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && <ActivePill />}
+                    <n.icon />
+                    <span className="flex-1 truncate">{t(`nav.${n.id}`)}</span>
+                    <Kbd className="opacity-0 transition-opacity group-hover:opacity-100 [&_kbd]:h-4 [&_kbd]:min-w-4 [&_kbd]:text-[9.5px]">{n.keys}</Kbd>
+                  </>
+                )}
+              </Link>
+            </li>
+          </Fragment>
         ))}
       </ul>
 
-      <div className="mt-auto p-2.5">
+      <div className="mt-auto shrink-0 p-2.5">
         <Menu>
           <MenuTrigger asChild>
             <button
@@ -97,7 +103,7 @@ export function Sidebar({ onSignOut, onShortcuts }: { onSignOut: () => void; onS
             <MenuItem icon={<Keyboard />} shortcut="?" onSelect={onShortcuts}>
               {t("shortcuts.dialog")}
             </MenuItem>
-            <MenuItem icon={<ExternalLink />} onSelect={() => window.open(appUrl, "_blank", "noopener,noreferrer")}>
+            <MenuItem icon={<ExternalLink />} onSelect={() => window.open(new URL("/app/", appUrl).href, "_blank", "noopener,noreferrer")}>
               {t("openApp")}
             </MenuItem>
             <MenuSeparator />

@@ -8,6 +8,7 @@ import { Dialog as D } from "radix-ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AdminPill, EnvPill } from "@/components/brand";
+import { AdminLanguageSelect } from "@/components/AdminLanguageSelect";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
@@ -52,7 +53,7 @@ function focusSearch() {
 
 export function Shell() {
   const { t } = useTranslation("shell");
-  const authed = useSession((s) => s.status === "authed");
+  const me = useSession((s) => s.status === "authed" ? s.me : null);
   const navigate = useNavigate();
   const [drawer, setDrawer] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
@@ -68,10 +69,10 @@ export function Shell() {
     "/": () => void focusSearch(),
     "?": () => setShortcuts(true),
     "shift+?": () => setShortcuts(true),
-    ...Object.fromEntries(NAV.map((n) => [n.keys, () => void navigate({ to: n.to })])),
+    ...Object.fromEntries(NAV.filter((n) => !n.perm || me?.permissions.includes(n.perm)).map((n) => [n.keys, () => void navigate({ to: n.to })])),
   });
 
-  if (!authed) return null;
+  if (!me) return null;
 
   return (
     <div className="fixed inset-0 flex flex-col bg-chrome text-fg">
@@ -104,6 +105,7 @@ export function Shell() {
             <span className="hidden text-[12px] text-fg-3 md:inline">{t("instanceAdministration")}</span>
             <div className="ml-auto flex items-center gap-2">
               <EnvPill label={config.envLabel} />
+              <AdminLanguageSelect />
             </div>
           </div>
           <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-line bg-surface md:rounded-tl-2xl md:border-l">
@@ -116,7 +118,7 @@ export function Shell() {
 
       <Dialog open={shortcuts} onOpenChange={setShortcuts} title={t("shortcuts.dialog")} size="sm">
         <ul className="flex flex-col divide-y divide-line-soft pb-1">
-          {SHORTCUTS.map((s) => (
+          {SHORTCUTS.filter((s) => !s.perm || me.permissions.includes(s.perm)).map((s) => (
             <li key={s.keys} className="flex h-9 items-center justify-between text-[12.5px]">
               <span className="text-fg-2">{t(s.label)}</span>
               <Kbd>{s.keys}</Kbd>

@@ -1137,12 +1137,15 @@ func newTicketRecipients(ctx context.Context, tx pgx.Tx, wid uuid.UUID, pool *uu
 // the bots do (hd.EnqueueAIWidgetAnswer, internal/ai loadEmailConv).
 func botAnswers(ctx context.Context, tx pgx.Tx, d *deps.Deps, s hd.Settings, wid uuid.UUID, team, mailbox, contact *uuid.UUID, channel string) (bool, error) {
 	ai := s.AI()
-	if d.Cfg == nil || !d.Cfg.AIEnabled() || !ai.Enabled {
+	if d.Cfg == nil || !ai.Enabled {
 		return false, nil
 	}
 	switch {
 	case channel == domain.ChannelChat:
-		return ai.WidgetAnswers, nil
+		if !ai.WidgetAnswers {
+			return false, nil
+		}
+		return hd.LLMConfigured(ctx, tx, wid, d.Cfg.AIEnabled())
 	case channel != domain.ChannelEmail || mailbox == nil:
 		return false, nil
 	}
@@ -1159,6 +1162,9 @@ func botAnswers(ctx context.Context, tx pgx.Tx, d *deps.Deps, s hd.Settings, wid
 	// draft: the bot only suggests a reply a person sends, so people hear now.
 	if !on || status == "disabled" || mode != "send" {
 		return false, nil
+	}
+	if configured, err := hd.LLMConfigured(ctx, tx, wid, d.Cfg.AIEnabled()); err != nil || !configured {
+		return false, err
 	}
 	if outside {
 		bh, loc, err := hd.HoursFor(ctx, tx, wid, team)

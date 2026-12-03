@@ -26,10 +26,16 @@ const aiAnswerDelay = 30 * time.Second
 
 var errAIOff = httpx.E(http.StatusUnprocessableEntity, "ai_off", "Turn on AI in Settings > AI before Ollie answers emails.")
 
-// checkAIOn refuses turning email answers on while AI is off for the instance or the
-// workspace.
+// checkAIOn requires a provider and an enabled workspace AI switch.
 func (s *service) checkAIOn(ctx context.Context, tx pgx.Tx, wid uuid.UUID) error {
-	if s.d.Cfg == nil || !s.d.Cfg.AIEnabled() {
+	if s.d.Cfg == nil {
+		return errAIOff
+	}
+	configured, err := hd.LLMConfigured(ctx, tx, wid, s.d.Cfg.AIEnabled())
+	if err != nil {
+		return err
+	}
+	if !configured {
 		return errAIOff
 	}
 	st, err := hd.LoadSettings(ctx, tx, wid)
@@ -81,8 +87,11 @@ func aiAnswerable(pm *parsedMail, sender string) bool {
 // queueAIAnswer queues the agent for an inbound customer message when the mailbox has
 // email answers on and the message is one it may answer. It only inserts a job.
 func (s *service) queueAIAnswer(ctx context.Context, tx pgx.Tx, m *mailboxRow, ticketID, messageID uuid.UUID, pm *parsedMail, sender string) error {
-	if !m.AIAnswers || s.d.Jobs == nil || s.d.Cfg == nil || !s.d.Cfg.AIEnabled() || !aiAnswerable(pm, sender) {
+	if !m.AIAnswers || s.d.Jobs == nil || s.d.Cfg == nil || !aiAnswerable(pm, sender) {
 		return nil
+	}
+	if configured, err := hd.LLMConfigured(ctx, tx, m.WorkspaceID, s.d.Cfg.AIEnabled()); err != nil || !configured {
+		return err
 	}
 	_, err := s.d.Jobs.InsertTx(ctx, tx, jobs.AIEmailAnswerArgs{WorkspaceID: m.WorkspaceID, TicketID: ticketID, MessageID: messageID},
 		&river.InsertOpts{MaxAttempts: 2, ScheduledAt: time.Now().Add(aiAnswerDelay), UniqueOpts: river.UniqueOpts{ByArgs: true}})

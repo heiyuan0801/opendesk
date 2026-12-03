@@ -42,7 +42,55 @@
     "step_done": "Done",
     "step_todo": "To do",
     "needs_admin": "An admin sets this up",
-    "needs_ai": "Turn on AI in Settings to try this"
+    "needs_ai": "Turn on AI in Settings to try this",
+    "steps": {
+      "connect_mailbox": {
+        "title": "Connect a mailbox",
+        "description": "Bring your support email in so messages become tickets."
+      },
+      "invite_teammate": {
+        "title": "Invite a teammate",
+        "description": "Answer tickets together and share the load.",
+        "description_mail": "Work together and share the load."
+      },
+      "upload_photo": {
+        "title": "Upload your photo",
+        "description": "Customers and teammates see who is replying.",
+        "description_mail": "Teammates see who is replying."
+      },
+      "install_widget": {
+        "title": "Install the chat widget",
+        "description": "Add live chat to your site with one script tag."
+      },
+      "publish_article": {
+        "title": "Publish a help article",
+        "description": "Answer common questions before they become tickets."
+      },
+      "setup_triage": {
+        "title": "Set up triage and assignment",
+        "description": "Let Ollie sort new tickets and route them to whoever is available."
+      },
+      "create_label": {
+        "title": "Create a label",
+        "description": "Group tickets by topic, product or customer type."
+      },
+      "try_ollie": {
+        "title": "Try Ollie",
+        "description": "Ask Ollie to draft a reply, summarize a ticket or find an answer."
+      },
+      "setup_ai_agent": {
+        "title": "Set up the AI agent",
+        "description": "Teach Ollie your answers, test it, then let it reply to chats."
+      },
+      "connect_mail_account": {
+        "title": "Connect a mail account",
+        "description": "Bring a Gmail, Outlook or IMAP inbox in. Keep it private or share it."
+      },
+      "share_mail_account": {
+        "title": "Share an inbox with your team",
+        "description": "Everyone you add sees its mail and can reply, assign and comment."
+      }
+    }
   },
   "availability": {
     "label": "Availability",

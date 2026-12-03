@@ -1,0 +1,70 @@
+{
+  "refresh": "Refresh",
+  "allProviders": "All payment methods",
+  "allStatuses": "All statuses",
+  "emptyTitle": "No orders",
+  "emptyDescription": "Orders appear here when a workspace makes a payment.",
+  "emptyFiltered": "No orders match these filters.",
+  "copyOrderID": "Copy order ID",
+  "col": {
+    "order": "Order ID",
+    "workspace": "Workspace",
+    "provider": "Payment method",
+    "status": "Status",
+    "amount": "Amount",
+    "refunded": "Refunded",
+    "created": "Created",
+    "actions": "Actions"
+  },
+  "provider": {
+    "stripe": "Stripe",
+    "wechat_pay": "WeChat Pay",
+    "alipay": "Alipay"
+  },
+  "kind": {
+    "subscription": "Subscription",
+    "top_up": "AI credit top-up",
+    "auto_recharge": "Automatic top-up",
+    "prepaid": "Prepaid subscription"
+  },
+  "status": {
+    "pending": "Pending payment",
+    "paid": "Paid",
+    "failed": "Failed",
+    "expired": "Expired",
+    "partially_refunded": "Partially refunded",
+    "refunded": "Refunded",
+    "refund_pending": "Refund pending"
+  },
+  "refund": {
+    "open": "Refund",
+    "title": "Confirm Stripe refund",
+    "description": "Stripe returns the refunded amount to the original payment method.",
+    "mode": "Refund type",
+    "input": "Amount ({{currency}})",
+    "available": "Available to refund",
+    "full": "Refund the remaining amount",
+    "partial": "Partial refund",
+    "max": "Up to {{amount}}",
+    "invalid": "Enter an amount greater than zero and no more than {{amount}}.",
+    "confirm": "Refund {{amount}}",
+    "completed": "Refund completed",
+    "pending": "Refund submitted to Stripe",
+    "errors": {
+      "refund_unavailable": "This payment cannot be refunded here.",
+      "refund_in_progress": "A refund is already in progress for this order.",
+      "refund_amount_invalid": "The refund amount exceeds the remaining payment. Refresh the order to see the current amount.",
+      "refund_request_conflict": "Another payment or amount already uses this refund request.",
+      "stripe_refund_failed": "Stripe rejected the refund. Check the payment in Stripe before trying again.",
+      "stripe_refund_unconfirmed": "Stripe has not confirmed the refund. Retry this request or check its status in Stripe.",
+      "order_missing": "This payment order does not exist."
+    }
+  },
+  "import": {
+    "viewOrders": "View orders",
+    "title": "Sync Stripe history",
+    "description": "Read paid invoices and payments from Stripe for {{workspace}} and add them to the order list.",
+    "start": "Sync orders",
+    "completed": "Stripe sync complete. {{total}} orders added or updated."
+  }
+}

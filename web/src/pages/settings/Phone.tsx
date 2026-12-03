@@ -18,6 +18,7 @@ import { Field, TextInput } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
+import { docsURL } from "@/lib/config";
 import { errorMessage } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import type { Automation, PhoneConnection, PhoneProvider } from "@/lib/api/types";
@@ -71,6 +72,7 @@ export default function Phone() {
   const navigate = useNavigate();
   const { data: providers } = useQuery(q.phoneProviders());
   const { data: connections, isLoading } = useQuery(q.phoneConnections());
+  const phoneDocs = docsURL(`guides/${connections?.[0]?.provider === "voys" ? "voys" : "aircall"}/`);
   const [connecting, setConnecting] = useState<PhoneProvider | null>(null);
   const [rotating, setRotating] = useState<PhoneConnection | null>(null);
   const [newHook, setNewHook] = useState<PhoneConnection | null>(null);
@@ -254,9 +256,9 @@ export default function Phone() {
               </Button>
             )}
           </Row>
-          <Row label={t("phone.automations.docs")} description={t("phone.automations.docsHint")}>
+          {phoneDocs && <Row label={t("phone.automations.docs")} description={t("phone.automations.docsHint")}>
             <a
-              href={`https://docs.opendesk.sh/guides/${connections[0]?.provider === "voys" ? "voys" : "aircall"}/`}
+              href={phoneDocs}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] font-medium text-fg-2 hover:border-line-strong hover:text-fg"
@@ -264,7 +266,7 @@ export default function Phone() {
               <ScrollText className="size-3.5" aria-hidden />
               {t("phone.automations.openDocs")}
             </a>
-          </Row>
+          </Row>}
         </Section>
       )}
 

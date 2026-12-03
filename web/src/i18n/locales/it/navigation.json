@@ -1,0 +1,16 @@
+{
+  "titles": {
+    "logIn": "Accedi",
+    "createYourAccount": "Crea il tuo account",
+    "resetYourPassword": "Reimposta la password",
+    "chooseANewPassword": "Scegli una nuova password",
+    "verifyYourEmail": "Verifica il tuo indirizzo email",
+    "signingIn": "Accesso in corso",
+    "notificationEmails": "Email di notifica",
+    "joinWorkspace": "Unisciti allo spazio di lavoro",
+    "connectAnApp": "Collega un’app",
+    "createAWorkspace": "Crea uno spazio di lavoro",
+    "connectAMailbox": "Collega una casella di posta",
+    "whatIsItFor": "A cosa serve?"
+  }
+}

@@ -7,7 +7,7 @@ We take security reports seriously and appreciate the work of researchers who he
 
 ## How to report
 
-Email **[team@opendesk.sh](mailto:team@opendesk.sh)**, or open a private report through [GitHub security advisories](https://github.com/useopendesk/opendesk/security/advisories/new).
+For a deployment, use the instance operator’s private contact channel. For the upstream project, open a private report through [GitHub security advisories](https://github.com/useopendesk/opendesk/security/advisories/new).
 
 Please include:
 

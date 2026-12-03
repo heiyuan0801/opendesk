@@ -24,13 +24,13 @@ struct ODWordmark: View {
     var body: some View {
         HStack(spacing: size * 0.36) {
             ODLogoMark().fill(color).frame(width: size, height: size)
-            Text("opendesk")
+            Text(AppInfo.displayName)
                 .font(ODFont.sans(size * 0.92, weight: .semibold))
                 .tracking(-size * 0.03)
                 .foregroundStyle(color)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("opendesk")
+        .accessibilityLabel(AppInfo.displayName)
     }
 }
 

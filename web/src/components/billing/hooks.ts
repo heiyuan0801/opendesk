@@ -39,7 +39,9 @@ function useRedirect<A>(fn: (a: A) => Promise<{ url: string }>) {
 }
 
 /** Stripe Checkout for a subscription to Pro (the default) or Premium. */
-export const useCheckout = (plan: PaidPlan = "pro") => useRedirect((interval: "month" | "year") => api.billing.checkout(interval, plan));
+export const useCheckout = (plan: PaidPlan = "pro") => useRedirect((selection: "month" | "year" | { trial: true; interval: "month" | "year" }) => (
+  typeof selection === "string" ? api.billing.checkout(selection, plan) : api.billing.checkout(selection.interval, plan, selection.trial)
+));
 export const usePortal = () => useRedirect((_: void) => api.billing.portal());
 
 /** Switches the subscription between Pro and Premium, prorated; the page updates in place. */
@@ -50,7 +52,8 @@ export function useChangePlan() {
     mutationFn: (plan: PaidPlan) => api.billing.changePlan(plan),
     onSuccess: (b) => {
       qc.setQueryData(qk.billing, b);
-      toast.success(t("toast.switched", { plan: t(`plans.${b.plan}`) }), { description: t("toast.switchedBody") });
+      const offer = b.plan === "self_hosted" ? undefined : b.plan_catalog?.[b.plan];
+      toast.success(t("toast.switched", { plan: offer?.name ?? t(`plans.${b.plan}`) }), { description: t("toast.switchedBody") });
     },
   });
 }

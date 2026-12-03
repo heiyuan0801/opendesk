@@ -1,0 +1,20 @@
+{
+  "title": "Paramètres de traduction",
+  "defaultSection": "Choix par défaut de la plateforme",
+  "defaultProvider": "Canal de traduction par défaut",
+  "defaultHint": "Les espaces qui suivent le choix de la plateforme utilisent ce canal.",
+  "workspaceAI": "Fournisseur IA de l’espace",
+  "bilibili": "Bilibili Index-Translate",
+  "enabled": "Activer Index-Translate",
+  "enabledHint": "Les espaces peuvent choisir ce canal quand il est activé. Le texte à traduire est envoyé à l’adresse configurée.",
+  "baseURL": "Adresse de l’API",
+  "model": "Modèle",
+  "apiKey": "Clé API",
+  "keyHint": "L’API publique accepte un champ vide. Saisissez une clé si votre service auto-hébergé en exige une.",
+  "keySaved": "Une clé est enregistrée. Laissez ce champ vide pour la conserver.",
+  "clearKey": "Supprimer la clé enregistrée",
+  "clearPending": "La clé sera supprimée à l’enregistrement.",
+  "test": "Tester la connexion",
+  "testResult": "Traduction de test  {{translation}}",
+  "saved": "Paramètres de traduction enregistrés."
+}

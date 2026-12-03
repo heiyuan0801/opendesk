@@ -1,0 +1,24 @@
+{
+  "desktop": {
+    "changeServer": "変更",
+    "oauthWaiting": "ブラウザーで手続きを続けてください。完了するとここでもログインします。",
+    "oauthCancel": "キャンセル",
+    "oauthTimeout": "ログインがタイムアウトしました。最初からやり直してください。",
+    "oauthBrowser": "ブラウザーを開けませんでした。もう一度お試しください。"
+  },
+  "accounts": {
+    "addTitle": "アカウントを追加",
+    "addSubtitle": "別の opendesk アカウントにログインします。{{email}} のログイン状態は維持されます。",
+    "addSubtitleMany": "別の opendesk アカウントにログインします。現在の {{count}} 個のアカウントは引き続き利用できます。",
+    "back": "{{name}} に戻る",
+    "backPlain": "opendesk に戻る",
+    "limit": "このブラウザーでログインできる上限の {{count}} アカウントに達しました。追加するにはいずれかからログアウトしてください。",
+    "reauthAs": "{{email}} でログイン"
+  },
+  "signIn": {
+    "popupWaiting": "開いたウィンドウで {{name}} のログインを完了してください。",
+    "popupBlocked": "ブラウザーが {{name}} のウィンドウをブロックしました。アドレスバーからポップアップを許可してください。",
+    "popupThisTab": "このタブで続ける",
+    "changePassword": "パスワードが漏えいリストに含まれているか、必要な長さを満たしていません。新しいパスワードを選んでください。"
+  }
+}

@@ -14,6 +14,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 	"github.com/stripe/stripe-go/v87"
 
+	"github.com/useopendesk/opendesk/internal/config"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/events"
@@ -24,18 +25,22 @@ import (
 
 // Billing is the GET /v1/billing body and the billing.updated event data.
 type Billing struct {
-	Plan              string      `json:"plan" enum:"free,pro,premium,self_hosted"`
-	BillingEnabled    bool        `json:"billing_enabled"`
-	Status            string      `json:"status" enum:"none,trialing,active,past_due,unpaid,canceled,incomplete,incomplete_expired,paused"`
-	Interval          string      `json:"interval" enum:"month,year"`
-	Seats             int         `json:"seats" doc:"Billed seats in Stripe"`
-	BilledSeats       int         `json:"billed_seats" doc:"Current owners, admins and agents: what the next sync sets"`
-	CurrentPeriodEnd  *time.Time  `json:"current_period_end"`
-	CancelAtPeriodEnd bool        `json:"cancel_at_period_end"`
-	Limits            Limits      `json:"limits"`
-	Usage             UsageCounts `json:"usage"`
-	AI                AIBalance   `json:"ai" doc:"The AI balance, in US dollars (up to 6 decimals)"`
-	Prices            Prices      `json:"prices"`
+	Plan              string                `json:"plan" enum:"free,pro,premium,self_hosted"`
+	StripeEnabled     bool                  `json:"stripe_enabled"`
+	StripeTrialDays   int                   `json:"stripe_trial_days" doc:"Free trial days offered to this workspace; zero when unavailable"`
+	PrepaidActive     bool                  `json:"prepaid_active"`
+	BillingEnabled    bool                  `json:"billing_enabled"`
+	Status            string                `json:"status" enum:"none,trialing,active,past_due,unpaid,canceled,incomplete,incomplete_expired,paused"`
+	Interval          string                `json:"interval" enum:"month,year"`
+	Seats             int                   `json:"seats" doc:"Billed seats in Stripe"`
+	BilledSeats       int                   `json:"billed_seats" doc:"Current owners, admins and agents: what the next sync sets"`
+	CurrentPeriodEnd  *time.Time            `json:"current_period_end"`
+	CancelAtPeriodEnd bool                  `json:"cancel_at_period_end"`
+	Limits            Limits                `json:"limits"`
+	Usage             UsageCounts           `json:"usage"`
+	AI                AIBalance             `json:"ai" doc:"The AI balance, in US dollars (up to 6 decimals)"`
+	Prices            Prices                `json:"prices"`
+	PlanCatalog       map[string]plan.Offer `json:"plan_catalog,omitempty"`
 	// SubscriptionPlan is the plan a paid Stripe subscription pays for; null without one.
 	// Plan is the higher of it and a complimentary plan.
 	SubscriptionPlan *string `json:"subscription_plan" enum:"pro,premium"`
@@ -94,30 +99,34 @@ var stripeBackendURL string
 
 // svc carries what billing handlers and workers share.
 type svc struct {
-	d      *deps.Deps
-	sc     *stripe.Client
-	prices priceCache
+	d        *deps.Deps
+	sc       *stripe.Client
+	prices   priceCache
+	domestic *domesticService
 }
 
 func newSvc(d *deps.Deps) *svc {
-	s := &svc{d: d}
-	if d.Cfg.BillingEnabled() {
-		cfg := &stripe.BackendConfig{
-			HTTPClient:        &http.Client{Timeout: 30 * time.Second},
-			LeveledLogger:     &stripe.LeveledLogger{Level: stripe.LevelNull},
-			MaxNetworkRetries: stripe.Int64(2),
-		}
-		backend := stripeBackendURL
-		if backend == "" {
-			backend = d.Cfg.StripeAPIURL // development only (config refuses it in production)
-		}
-		if backend != "" {
-			cfg.URL = stripe.String(backend)
-			cfg.MaxNetworkRetries = stripe.Int64(0)
-		}
-		s.sc = stripe.NewClient(d.Cfg.StripeSecretKey, stripe.WithBackends(stripe.NewBackendsWithConfig(cfg)))
+	return &svc{d: d, sc: newStripeClient(d.Cfg)}
+}
+
+func newStripeClient(c *config.Config) *stripe.Client {
+	if c.StripeSecretKey == "" {
+		return nil
 	}
-	return s
+	cfg := &stripe.BackendConfig{
+		HTTPClient:        &http.Client{Timeout: 30 * time.Second},
+		LeveledLogger:     &stripe.LeveledLogger{Level: stripe.LevelNull},
+		MaxNetworkRetries: stripe.Int64(2),
+	}
+	backend := stripeBackendURL
+	if backend == "" {
+		backend = c.StripeAPIURL
+	}
+	if backend != "" {
+		cfg.URL = stripe.String(backend)
+		cfg.MaxNetworkRetries = stripe.Int64(0)
+	}
+	return stripe.NewClient(c.StripeSecretKey, stripe.WithBackends(stripe.NewBackendsWithConfig(cfg)))
 }
 
 func (s *svc) enabled() bool { return s.sc != nil }
@@ -207,7 +216,7 @@ func isMissing(err error) bool {
 // load builds the Billing shape. prices come from the cache (pass them in when q is a tx,
 // so no Stripe call happens while holding locks).
 func (s *svc) load(ctx context.Context, q db.Querier, wid uuid.UUID, prices Prices) (Billing, error) {
-	b := Billing{Prices: prices, Interval: "month", Status: "none"}
+	b := Billing{Prices: prices, Interval: "month", Status: "none", StripeEnabled: s.enabled()}
 	e, err := s.d.Plan.Entitlements(ctx, q, wid)
 	if err != nil {
 		return b, err
@@ -216,11 +225,18 @@ func (s *svc) load(ctx context.Context, q db.Querier, wid uuid.UUID, prices Pric
 	b.CollabEnabled, b.Complimentary = e.Collab, e.Complimentary
 	b.Limits = Limits{MaxMailboxes: e.MaxMailboxes, MaxMembers: e.MaxMembers}
 	if e.BillingEnabled {
+		b.PlanCatalog = s.d.Plan.Offers()
 		var subPlan string
-		if err := q.QueryRow(ctx, `SELECT plan, status, interval, seats, current_period_end, cancel_at_period_end
+		var firstSubscription bool
+		if err := q.QueryRow(ctx, `SELECT plan, status, interval, seats, current_period_end, cancel_at_period_end,
+			EXISTS(SELECT 1 FROM domestic_billing_terms WHERE workspace_id = $1 AND expires_at > now()),
+			stripe_subscription_id IS NULL AND stripe_trial_used_at IS NULL
 			FROM subscriptions WHERE workspace_id = $1`, wid).
-			Scan(&subPlan, &b.Status, &b.Interval, &b.Seats, &b.CurrentPeriodEnd, &b.CancelAtPeriodEnd); err != nil {
+			Scan(&subPlan, &b.Status, &b.Interval, &b.Seats, &b.CurrentPeriodEnd, &b.CancelAtPeriodEnd, &b.PrepaidActive, &firstSubscription); err != nil {
 			return b, err
+		}
+		if b.StripeEnabled && firstSubscription && !b.PrepaidActive {
+			b.StripeTrialDays = s.d.Cfg.StripeTrialDays
 		}
 		if p := paidPlan(subPlan, b.Status); p != "" {
 			b.SubscriptionPlan = &p
@@ -252,7 +268,7 @@ func (s *svc) load(ctx context.Context, q db.Querier, wid uuid.UUID, prices Pric
 		}
 		b.AI.UsedUSD = used.USD()
 	}
-	if e.BillingEnabled {
+	if s.enabled() {
 		if b.AutoRecharge, err = loadAutoRecharge(ctx, q, wid, e.MonthlyUSD); err != nil {
 			return b, err
 		}
@@ -291,14 +307,20 @@ func (s *svc) planPrice(planName, interval string) string {
 	return cfg.StripePricePro
 }
 
-// planOf is the paid plan a subscription item's price stands for: a premium price (monthly
-// or yearly) is Premium, any other Pro.
+// planOf is the paid plan associated with a currently configured Stripe price.
+// A historical price is resolved from the subscription's stored plan or metadata.
 func (s *svc) planOf(priceID string) string {
-	cfg := s.d.Cfg
-	if priceID != "" && (priceID == cfg.StripePricePremium || priceID == cfg.StripePricePremiumYear) {
-		return plan.Premium
+	if priceID == "" {
+		return ""
 	}
-	return plan.Pro
+	cfg := s.d.Cfg
+	switch priceID {
+	case cfg.StripePricePremium, cfg.StripePricePremiumYear:
+		return plan.Premium
+	case cfg.StripePricePro, cfg.StripePriceProYear:
+		return plan.Pro
+	}
+	return ""
 }
 
 // Publisher publishes billing.updated for a workspace from outside billing (the instance
@@ -340,7 +362,7 @@ func seatSyncOpts() *river.InsertOpts {
 // EnqueueSeatSync queues a Stripe seat sync for wid in tx. Call it whenever members are
 // added, removed or change role. It does nothing when billing is disabled.
 func EnqueueSeatSync(ctx context.Context, d *deps.Deps, tx pgx.Tx, wid uuid.UUID) error {
-	if !d.Cfg.BillingEnabled() || d.Jobs == nil {
+	if d.Cfg.StripeSecretKey == "" || d.Jobs == nil {
 		return nil
 	}
 	_, err := d.Jobs.InsertTx(ctx, tx, jobs.SyncSeatsArgs{WorkspaceID: wid}, seatSyncOpts())
@@ -351,7 +373,7 @@ func EnqueueSeatSync(ctx context.Context, d *deps.Deps, tx pgx.Tx, wid uuid.UUID
 // in the transaction that deletes the workspace, before the delete. It does nothing when
 // billing is disabled or the workspace never had a Stripe customer.
 func EnqueueCancel(ctx context.Context, d *deps.Deps, tx pgx.Tx, wid uuid.UUID) error {
-	if !d.Cfg.BillingEnabled() || d.Jobs == nil {
+	if d.Cfg.StripeSecretKey == "" || d.Jobs == nil {
 		return nil
 	}
 	var cus, sub *string

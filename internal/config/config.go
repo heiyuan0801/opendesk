@@ -37,7 +37,9 @@ type Config struct {
 	AppURL     string
 	GatewayURL string
 	SiteURL    string
+	DocsURL    string
 	ServeWeb   bool // serve the embedded web app and /config.js from this binary
+	Brand      *Brand
 	// AdminURL is where the instance admin panel lives (ADMIN_URL, default <APP_URL>/admin,
 	// or the panel's dev server on a development API that does not serve the web app);
 	// its origin is the only one the admin routes accept (contracts/admin.md).
@@ -47,6 +49,7 @@ type Config struct {
 	// DatabaseURLDirect is unpooled; migrations, River (LISTEN/NOTIFY) and the event relay use it.
 	DatabaseURL       string
 	DatabaseURLDirect string
+	RedisURL          string // optional Redis connection for reusable results
 
 	AuthSecret     []byte
 	CredentialsKey []byte // 32 bytes, AES-256-GCM for mailbox credentials and webhook secrets
@@ -216,12 +219,18 @@ type Config struct {
 
 	// Billing (opendesk Cloud). Billing is on only when STRIPE_SECRET_KEY is set; without it
 	// every workspace has unlimited use, which is the self-hosted default.
-	StripeSecretKey     string
-	StripeWebhookSecret string
-	StripePricePro      string // recurring per-seat price, monthly
-	StripePriceProYear  string // optional recurring per-seat price, yearly
-	StripePriceTopUp    string // one-time price for an AI usage top-up ($10 of usage each)
-	StripeAPIURL        string // development only: a local Stripe fake or stripe-mock instead of api.stripe.com
+	DomesticPayments            DomesticPaymentsConfig
+	StripeSecretKey             string
+	StripeWebhookSecret         string
+	StripePreviousWebhookSecret string
+	StripePreviousWebhookUntil  time.Time
+	PlatformBillingRevision     int64
+	StripePricePro              string // recurring per-seat price, monthly
+	StripePriceProYear          string // optional recurring per-seat price, yearly
+	StripePriceTopUp            string // one-time price for an AI usage top-up ($10 of usage each)
+	StripeTrialDays             int    // workspace trial policy from Platform Billing, 0 disables trials
+	StripeAPIURL                string // development only: a local Stripe fake or stripe-mock instead of api.stripe.com
+	BillingPlanCatalog          string // optional JSON overrides of the built-in plans
 
 	// AI. AIProvider: openrouter | anthropic | openai (any OpenAI-compatible endpoint, e.g. Ollama) | none.
 	AIProvider        string
@@ -234,6 +243,8 @@ type Config struct {
 	AIFastModel       string // triage, classification, short rewrites
 	// AIModels are the models a workspace may choose (contracts/ai.md "Models"); empty = the defaults.
 	AIModels []string
+	// AIByOKDevTunnelHosts lists public hostnames using local benchmark-range DNS on development machines.
+	AIByOKDevTunnelHosts []string
 	// AIAgentInstructions holds optional instance-wide guidance for chat and email support
 	// agents across every workspace (AI_AGENT_INSTRUCTIONS), at most MaxAIAgentInstructions characters.
 	AIAgentInstructions string
@@ -354,7 +365,7 @@ func (c *Config) CollabGooglePush() bool {
 }
 
 // BillingEnabled reports whether plans, limits and the AI balance are enforced.
-func (c *Config) BillingEnabled() bool { return c.StripeSecretKey != "" }
+func (c *Config) BillingEnabled() bool { return c.StripeSecretKey != "" || c.DomesticPaymentsEnabled() }
 
 // AIEnabled reports whether an AI provider is configured.
 func (c *Config) AIEnabled() bool { return c.AIProvider != "none" && c.AIProvider != "" }
@@ -440,6 +451,15 @@ func loadNotifyEmail(billing bool) (NotifyEmail, error) {
 	return n, n.Validate()
 }
 
+// RefreshBillingNotificationPacing reapplies the same deployment overrides after the billing mode is loaded.
+func (c *Config) RefreshBillingNotificationPacing() error {
+	n, err := loadNotifyEmail(c.BillingEnabled())
+	if err == nil {
+		c.NotifyEmail = n
+	}
+	return err
+}
+
 // Validate refuses pacing that would email without limits or never.
 func (n NotifyEmail) Validate() error {
 	longest := time.Duration(0)
@@ -479,9 +499,11 @@ func Load() (*Config, error) {
 		AppURL:             strings.TrimRight(env("APP_URL", "http://localhost:5173"), "/"),
 		GatewayURL:         strings.TrimRight(env("GATEWAY_URL", "ws://localhost:4000/socket"), "/"),
 		SiteURL:            strings.TrimRight(env("SITE_URL", "https://opendesk.sh"), "/"),
+		DocsURL:            strings.TrimSpace(os.Getenv("DOCS_URL")),
 		ServeWeb:           envBool("SERVE_WEB", false),
 		DatabaseURL:        env("DATABASE_URL", "postgres://opendesk:opendesk@localhost:5432/opendesk?sslmode=disable"),
 		DatabaseURLDirect:  env("DATABASE_URL_DIRECT", ""),
+		RedisURL:           strings.TrimSpace(os.Getenv("REDIS_URL")),
 		CookieDomain:       env("COOKIE_DOMAIN", ""),
 		SignupEnabled:      envBool("SIGNUP_ENABLED", true),
 		TrustProxy:         envBool("TRUST_PROXY", false),
@@ -545,20 +567,22 @@ func Load() (*Config, error) {
 		StripePriceProYear:  env("STRIPE_PRICE_PRO_YEARLY", ""),
 		StripePriceTopUp:    env("STRIPE_PRICE_AI_TOPUP", env("STRIPE_PRICE_CREDITS", "")),
 		StripeAPIURL:        env("STRIPE_API_URL", ""),
+		BillingPlanCatalog:  env("BILLING_PLAN_CATALOG", ""),
 
-		AIProvider:          env("AI_PROVIDER", ""),
-		AnthropicAPIKey:     env("ANTHROPIC_API_KEY", ""),
-		OpenAIAPIKey:        env("OPENAI_API_KEY", ""),
-		OpenAIBaseURL:       strings.TrimRight(env("OPENAI_BASE_URL", "https://api.openai.com/v1"), "/"),
-		OpenRouterAPIKey:    env("OPENROUTER_API_KEY", ""),
-		OpenRouterBaseURL:   strings.TrimRight(env("OPENROUTER_BASE_URL", "https://openrouter.ai/api"), "/"),
-		AIModel:             env("AI_MODEL", ""),
-		AIFastModel:         env("AI_FAST_MODEL", ""),
-		AIModels:            envList("AI_MODELS"),
-		AIAgentInstructions: strings.TrimSpace(strings.ReplaceAll(env("AI_AGENT_INSTRUCTIONS", ""), "\r\n", "\n")),
-		EmbeddingsDriver:    env("EMBEDDINGS_DRIVER", ""),
-		VoyageAPIKey:        env("VOYAGE_API_KEY", ""),
-		EmbeddingsModel:     env("EMBEDDINGS_MODEL", ""),
+		AIProvider:           env("AI_PROVIDER", ""),
+		AnthropicAPIKey:      env("ANTHROPIC_API_KEY", ""),
+		OpenAIAPIKey:         env("OPENAI_API_KEY", ""),
+		OpenAIBaseURL:        strings.TrimRight(env("OPENAI_BASE_URL", "https://api.openai.com/v1"), "/"),
+		OpenRouterAPIKey:     env("OPENROUTER_API_KEY", ""),
+		OpenRouterBaseURL:    strings.TrimRight(env("OPENROUTER_BASE_URL", "https://openrouter.ai/api"), "/"),
+		AIModel:              env("AI_MODEL", ""),
+		AIFastModel:          env("AI_FAST_MODEL", ""),
+		AIModels:             envList("AI_MODELS"),
+		AIByOKDevTunnelHosts: envList("AI_BYOK_DEV_TUNNEL_HOSTS"),
+		AIAgentInstructions:  strings.TrimSpace(strings.ReplaceAll(env("AI_AGENT_INSTRUCTIONS", ""), "\r\n", "\n")),
+		EmbeddingsDriver:     env("EMBEDDINGS_DRIVER", ""),
+		VoyageAPIKey:         env("VOYAGE_API_KEY", ""),
+		EmbeddingsModel:      env("EMBEDDINGS_MODEL", ""),
 
 		DecisionsProvider: strings.ToLower(env("DECISIONS_PROVIDER", "")),
 		TypesafeAPIKey:    env("TYPESAFE_API_KEY", ""),
@@ -673,6 +697,11 @@ func Load() (*Config, error) {
 		c.MicrosoftMailboxClientID, c.MicrosoftMailboxClientSecret = c.MicrosoftClientID, c.MicrosoftClientSecret
 	}
 	c.MicrosoftMailboxOAuth = mailboxOAuth("MICROSOFT_MAILBOX_OAUTH", c.MicrosoftMailboxClientID, c.MicrosoftMailboxClientSecret)
+	var domesticErr error
+	c.DomesticPayments, domesticErr = loadDomesticPayments(c.APIURL)
+	if domesticErr != nil {
+		return nil, domesticErr
+	}
 	c.MailhostISPDB = envBool("MAILHOST_ISPDB", c.BillingEnabled())
 	c.MailboxIMAP = envBool("MAILBOX_IMAP", true)
 	c.MailboxSystemSend = envBool("MAILBOX_SYSTEM_SEND", true)
@@ -720,7 +749,7 @@ func Load() (*Config, error) {
 	}
 	c.AdminURL = strings.TrimRight(env("ADMIN_URL", adminURL), "/")
 	c.SecurityContact, c.SecurityPolicy = env("SECURITY_CONTACT", ""), env("SECURITY_POLICY_URL", "")
-	if c.SecurityContact == "" && c.BillingEnabled() {
+	if c.SecurityContact == "" && c.BillingEnabled() && strings.TrimRight(c.APIURL, "/") == "https://api.opendesk.sh" {
 		c.SecurityContact, c.SecurityPolicy = "mailto:team@opendesk.sh", "https://docs.opendesk.sh/security/disclosure/"
 	}
 	if c.SecurityContact != "" && !strings.HasPrefix(c.SecurityContact, "mailto:") && !strings.HasPrefix(c.SecurityContact, "https://") {
@@ -818,7 +847,13 @@ func Load() (*Config, error) {
 	if c.NotifyEmail, err = loadNotifyEmail(c.BillingEnabled()); err != nil {
 		return nil, err
 	}
-	if c.BillingEnabled() && (c.StripeWebhookSecret == "" || c.StripePricePro == "") {
+	if c.Brand, err = loadBrand(); err != nil {
+		return nil, err
+	}
+	if c.DocsURL != "" && !validDocsURL(c.DocsURL, c.IsProduction()) {
+		return nil, errors.New("DOCS_URL must be an HTTPS URL or a same-origin path, without a query or fragment")
+	}
+	if c.StripeSecretKey != "" && (c.StripeWebhookSecret == "" || c.StripePricePro == "") {
 		return nil, errors.New("STRIPE_WEBHOOK_SECRET and STRIPE_PRICE_PRO are required when STRIPE_SECRET_KEY is set")
 	}
 	return c, nil

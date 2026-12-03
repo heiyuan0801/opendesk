@@ -24,7 +24,11 @@ func (s *Service) registerSetup(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			out, err := agentsetup.Load(ctx, s.d.DB.Pool, p.WorkspaceID, s.Enabled())
+			configured, err := s.llmConfigured(ctx, p.WorkspaceID)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			out, err := agentsetup.Load(ctx, s.d.DB.Pool, p.WorkspaceID, configured)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}

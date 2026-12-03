@@ -4,7 +4,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CTA from '../components/CTA.astro';
 import type { Props as CtaProps } from '../components/CTA.astro';
-import { SITE, LINKS, EMAIL, COMPANY } from '../lib/site';
+import { SITE, appEntry } from '../lib/site';
+import { LOCALES, homeURL, messages, type SiteLocale } from '../i18n';
 import { backdrop } from '../lib/backdrops';
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   article?: { published: Date; modified?: Date; tags?: string[] };
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noIndex?: boolean;
+  locale?: SiteLocale;
+  homePage?: boolean;
   /** The painted closing frame before the footer, or false for none. */
   cta?: CtaProps | false;
   /** The painting above the fold, fetched from <head> before the body is parsed. Match its Backdrop. */
@@ -30,40 +33,68 @@ const {
   article,
   jsonLd,
   noIndex = false,
+  locale = 'en',
+  homePage = false,
   cta = {},
   preload,
 } = Astro.props;
 const hero = preload ? await backdrop(preload.name) : undefined;
+const t = messages(locale);
 
-const site = Astro.site ?? new URL(SITE.url);
-const canonical = new URL(Astro.url.pathname, site).toString();
-const fullTitle = title.includes('opendesk') ? title : `${title} · opendesk`;
-const ogAbsolute = new URL(ogImage, site).toString();
+const site = SITE.url ? new URL(SITE.url) : Astro.site;
+const pagePath = homePage ? homeURL(locale) : Astro.url.pathname;
+const absolute = (path: string) => site ? new URL(path, site).href : path;
+const pageUrl = absolute(pagePath);
+const siteUrl = absolute('/');
+const fullTitle = /\bopendesk\b/i.test(title) ? title.replace(/\bopendesk\b/gi, () => SITE.name) : `${title} · ${SITE.name}`;
+const pageDescription = description.replace(/\bopendesk\b/gi, () => SITE.name);
+const ogAbsolute = absolute(ogImage);
 // public/og.jpg, from `pnpm og`: the hero's app window on its painting.
-const ogAlt = 'The opendesk inbox: live chats and email tickets in one queue, with a ticket open beside it.';
+const ogAlt = 'The customer support inbox with live chats, email tickets, and an open conversation.';
+const socialLocales: Record<SiteLocale, string> = {
+  en: 'en_US', 'zh-CN': 'zh_CN', es: 'es_ES', fr: 'fr_FR', de: 'de_DE', pt: 'pt_BR', ja: 'ja_JP', ko: 'ko_KR',
+};
 const extra = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const serializeSchema = (value: Record<string, unknown>) => JSON.stringify(value).replace(/</g, '\\u003c');
+const organizationId = `${siteUrl}#organization`;
+const websiteId = `${siteUrl}#website`;
+const applicationId = `${siteUrl}#application`;
 
 const organization = {
-  '@context': 'https://schema.org',
   '@type': 'Organization',
-  '@id': `${SITE.url}/#org`,
-  name: 'opendesk',
-  legalName: COMPANY.legalName,
-  url: SITE.url,
-  logo: `${SITE.url}/icon-512.png`,
-  email: EMAIL,
-  sameAs: [LINKS.github],
+  '@id': organizationId,
+  name: SITE.name,
+  url: siteUrl,
+  logo: absolute(SITE.icon || '/icon-512.png'),
 };
 
 const website = {
-  '@context': 'https://schema.org',
   '@type': 'WebSite',
-  '@id': `${SITE.url}/#website`,
-  name: 'opendesk',
-  url: SITE.url,
-  publisher: { '@id': `${SITE.url}/#org` },
-  inLanguage: 'en',
+  '@id': websiteId,
+  name: SITE.name,
+  url: siteUrl,
+  publisher: { '@id': organizationId },
+  inLanguage: LOCALES,
 };
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [organization, website, ...(homePage ? [
+    {
+      '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: fullTitle,
+      description: pageDescription, inLanguage: locale,
+      isPartOf: { '@id': websiteId }, mainEntity: { '@id': applicationId },
+    },
+    {
+      '@type': 'WebApplication', '@id': applicationId,
+      name: SITE.name, url: siteUrl, image: ogAbsolute, publisher: { '@id': organizationId },
+      description: pageDescription, inLanguage: locale, applicationCategory: 'BusinessApplication',
+      featureList: [t.chat, t.inbox, t.integrationTranslation, t.helpCenter, t.automations, t.reports],
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD', url: absolute(appEntry('signup', locale)) },
+    },
+  ] : [])],
+};
+const googleVerification = Astro.url.pathname === '/' && import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 
 // Analytics are a build-time choice: with no key, no script tag is emitted at all.
 // Cookieless, no person profiles, no autocapture: pageviews only, never PII.
@@ -71,34 +102,40 @@ const posthogKey = import.meta.env.PUBLIC_POSTHOG_KEY ?? '';
 const posthogHost = import.meta.env.PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com';
 ---
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     {hero && preload && <link rel="preload" as="image" type="image/avif" imagesrcset={hero.avif} imagesizes={preload.sizes} fetchpriority="high" />}
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    <meta name="description" content={pageDescription} data-brand-meta />
+    {site && <link rel="canonical" href={pageUrl} />}
+    {homePage && site && LOCALES.map((lang) => <link rel="alternate" hreflang={lang} href={absolute(homeURL(lang))} />)}
+    {homePage && site && <link rel="alternate" hreflang="x-default" href={siteUrl} />}
+    {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
     <meta name="generator" content={Astro.generator} />
     <meta name="robots" content={noIndex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'} />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141416" />
 
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {SITE.icon ? <link rel="icon" href={SITE.icon} data-brand-icon /> : <>
+      <link rel="icon" href="/favicon.svg" type="image/svg+xml" data-brand-icon />
+      <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" data-brand-icon />
+      <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" data-brand-icon />
+    </>}
+    <link rel="apple-touch-icon" href={SITE.icon || '/apple-touch-icon.png'} data-brand-icon />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-    <link rel="alternate" type="application/rss+xml" title="opendesk blog" href="/blog/rss.xml" />
+    {Astro.site && <link rel="sitemap" href="/sitemap-index.xml" />}
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} · ${t.blog}`} href="/blog/rss.xml" />
 
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content="opendesk" />
-    <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content={SITE.name} data-brand-meta />
+    <meta property="og:title" content={fullTitle} data-brand-meta />
+    <meta property="og:description" content={pageDescription} data-brand-meta />
+    {site && <meta property="og:url" content={pageUrl} />}
+    <meta property="og:locale" content={socialLocales[locale]} />
+    {homePage && LOCALES.filter((lang) => lang !== locale).map((lang) => <meta property="og:locale:alternate" content={socialLocales[lang]} />)}
     <meta property="og:image" content={ogAbsolute} />
     <meta property="og:image:secure_url" content={ogAbsolute} />
     <meta property="og:image:type" content="image/jpeg" />
@@ -109,14 +146,13 @@ const posthogHost = import.meta.env.PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog
     {article && <meta property="article:modified_time" content={(article.modified ?? article.published).toISOString()} />}
     {article?.tags?.map((t) => <meta property="article:tag" content={t} />)}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={fullTitle} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={fullTitle} data-brand-meta />
+    <meta name="twitter:description" content={pageDescription} data-brand-meta />
     <meta name="twitter:image" content={ogAbsolute} />
     <meta name="twitter:image:alt" content={ogAlt} />
 
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(organization)} />
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(website)} />
-    {extra.map((s) => <script type="application/ld+json" is:inline set:html={JSON.stringify(s)} />)}
+    <script type="application/ld+json" data-site-schema is:inline set:html={serializeSchema(schema)} />
+    {extra.map((s) => <script type="application/ld+json" is:inline set:html={serializeSchema(s)} />)}
 
     <!-- Theme before first paint. White first: dark only when someone chose it (or chose "system" on a dark system). -->
     <script is:inline>
@@ -149,18 +185,20 @@ const posthogHost = import.meta.env.PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog
     )}
   </head>
   <body class="min-h-dvh flex flex-col">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] btn btn-primary">Skip to content</a>
-    <Header />
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] btn btn-primary">{t.skip}</a>
+    <Header {locale} />
     <main id="main" class="relative flex-1">
       <slot />
-      {cta && <CTA {...cta} />}
+      {cta && <CTA {...cta} {locale} />}
     </main>
-    <Footer />
+    <Footer {locale} />
     <script>
       import { initOnscreen } from '../lib/onscreen';
       import { initScenes } from '../lib/scenes';
+      import { loadSiteBrand } from '../lib/siteBrand';
       initOnscreen();
       initScenes();
+      void loadSiteBrand();
     </script>
   </body>
 </html>

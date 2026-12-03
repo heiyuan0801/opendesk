@@ -384,10 +384,35 @@ function PlanLimits({ w, billing, onEdit }: { w: AdminWorkspace; billing: boolea
 }
 
 function Subscription({ w, billing }: { w: AdminWorkspace; billing: boolean }) {
-  const { t } = useTranslation(["workspaces", "admins", "audit", "common", "shell", "users"]);
+  const { t } = useTranslation(["workspaces", "orders"]);
+  const qc = useQueryClient();
+  const confirm = useConfirm();
   const s = w.subscription;
+
+  function confirmOrderSync() {
+    let cursor: string | undefined;
+    let imported = 0;
+    confirm.show(t("orders:import.description", { workspace: w.name }), async () => {
+      do {
+        const result = await api.orders.importStripe({ workspace_id: w.id, cursor });
+        imported += result.imported;
+        cursor = result.next_cursor ?? undefined;
+        void qc.invalidateQueries({ queryKey: qk.orders });
+      } while (cursor);
+      void qc.invalidateQueries({ queryKey: qk.audit });
+      toast.success(t("orders:import.completed", { total: number(imported) }));
+    }, { title: t("orders:import.title"), confirmLabel: t("orders:import.start") });
+  }
+
   return (
-    <Section title={t("list.col.subscription")}>
+    <Section title={t("list.col.subscription")} actions={
+      <>
+        <Button variant="ghost" size="xs" asChild><Link to="/orders">{t("orders:import.viewOrders")}</Link></Button>
+        {billing && s?.stripe_customer_id && (
+          <ActionButton perm="admins.manage" size="xs" onClick={confirmOrderSync}>{t("orders:import.title")}</ActionButton>
+        )}
+      </>
+    }>
       {!s ? (
         <p className="text-[12.5px] text-fg-3">{billing ? t("detail.sub.none") : t("detail.sub.billingOff")}</p>
       ) : (

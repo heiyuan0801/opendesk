@@ -101,6 +101,9 @@ func (w *reconcileWorker) Work(ctx context.Context, _ *river.Job[jobs.ReconcileB
 	if _, err := s.d.DB.Pool.Exec(ctx, `DELETE FROM stripe_events WHERE received_at < now() - interval '30 days'`); err != nil {
 		return err
 	}
+	if err := s.reconcileRefunds(ctx); err != nil {
+		return err
+	}
 	rows, err := s.d.DB.Pool.Query(ctx, `SELECT workspace_id FROM subscriptions
 		WHERE plan IN ('pro', 'premium') AND status IN ('active', 'trialing', 'past_due') AND stripe_subscription_id IS NOT NULL`)
 	if err != nil {

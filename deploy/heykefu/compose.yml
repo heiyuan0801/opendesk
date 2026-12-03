@@ -1,0 +1,31 @@
+# Apply after docker-compose.yml from the repository root.
+name: heykefu
+
+services:
+  opendesk:
+    environment:
+      API_URL: ${HEYKEFU_URL:-https://heykefu.com}
+      APP_URL: ${HEYKEFU_URL:-https://heykefu.com}
+      SITE_URL: ${HEYKEFU_URL:-https://heykefu.com}
+      DOCS_URL: ${HEYKEFU_URL:-https://heykefu.com}/docs/
+      ADMIN_URL: ${HEYKEFU_URL:-https://heykefu.com}/admin/
+      GATEWAY_URL: ${HEYKEFU_GATEWAY_URL:-wss://heykefu.com/socket}
+      CORS_ORIGINS: ${HEYKEFU_URL:-https://heykefu.com}
+      APP_BRAND_NAME: ${APP_BRAND_NAME:-HeyKefu}
+      APP_BRAND_WEBSITE_URL: ${APP_BRAND_WEBSITE_URL:-${HEYKEFU_URL:-https://heykefu.com}}
+      APP_BRAND_DOCS_URL: ${APP_BRAND_DOCS_URL:-${HEYKEFU_URL:-https://heykefu.com}/docs/}
+      APP_BRAND_ICON_URL: ${APP_BRAND_ICON_URL:-/heykefu-icon.png}
+      UPDATE_CHECK: ${UPDATE_CHECK:-false}
+
+  realtime:
+    environment:
+      PHX_HOST: ${HEYKEFU_DOMAIN:-heykefu.com}
+      CHECK_ORIGINS: ${HEYKEFU_URL:-https://heykefu.com}
+
+  caddy:
+    environment:
+      OPENDESK_DOMAIN: ${HEYKEFU_DOMAIN:-heykefu.com}
+    volumes:
+      - ./deploy/heykefu/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site/dist:/srv/site:ro
+      - ./docs/dist:/srv/documentation/docs:ro

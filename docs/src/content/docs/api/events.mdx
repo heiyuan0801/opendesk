@@ -64,6 +64,7 @@ Every state change that someone else should see is written as an event, in the s
 | `member.added`, `member.updated` | agents | `user:<uid>` | `{ member }`, also on a picture, availability, cap or profile change |
 | `member.removed` | agents | `user:<uid>` | `{ user_id }` |
 | `workspace.updated` | agents | | `{ workspace }`, when the name, settings, logo or a brand image changes |
+| `ai_settings.updated` | agents | | `{}` after AI settings change. Refetch `GET /v1/ai/config`. |
 | `notification.created` | agents | `user:<uid>` | `{ notification }` |
 | `saved_reply.*`, `view.*`, `automation.*`, `sla_policy.*`, `kb_article.*`, `kb_collection.*`, `changelog_entry.*`, `team.*`, `webhook.*` | agents | | `{ <resource> }` on create and update, `{ <resource>_id }` on delete |
 | `email_template.updated` | agents | | `{ brand_id, kind }`, when a brand's email layout (`layout`) or satisfaction email (`csat`) is saved or reset. See [Templates and email design](/api/resources/templates/) |

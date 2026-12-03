@@ -23,6 +23,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/audit"
 	"github.com/useopendesk/opendesk/internal/crypto"
 	"github.com/useopendesk/opendesk/internal/events"
+	"github.com/useopendesk/opendesk/internal/sitebrand"
 )
 
 // OAuth for MCP servers follows the MCP authorization spec: protected resource metadata
@@ -352,14 +353,17 @@ func (r *Registry) registerClient(ctx context.Context, cfg *authConfig) (id, sec
 			break
 		}
 	}
+	brand := sitebrand.Current(ctx, r.d)
 	meta := map[string]any{
-		"client_name":                "opendesk",
-		"client_uri":                 "https://opendesk.sh",
+		"client_name":                brand.Name,
 		"redirect_uris":              []string{r.redirectURI()},
 		"grant_types":                []string{"authorization_code", "refresh_token"},
 		"response_types":             []string{"code"},
 		"token_endpoint_auth_method": method,
 		"application_type":           "web",
+	}
+	if brand.WebsiteURL != "" {
+		meta["client_uri"] = brand.WebsiteURL
 	}
 	if len(cfg.Scopes) > 0 {
 		meta["scope"] = strings.Join(cfg.Scopes, " ")

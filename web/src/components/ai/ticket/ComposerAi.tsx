@@ -10,10 +10,11 @@ import { DropdownMenu as M, Popover as P } from "radix-ui";
 import { ChevronRight, Languages, PenLine, Square, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import type { AIFeature, KBSource, RewriteMode, Ticket } from "@/lib/api/types";
+import type { AIConfig, AIFeature, KBSource, RewriteMode, Ticket } from "@/lib/api/types";
 import { api } from "@/lib/api/endpoints";
 import { useAI } from "@/lib/ai";
 import { cn } from "@/lib/cn";
+import { qk } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
 import { floatingPanel } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/input";
@@ -71,7 +72,7 @@ export function useComposerAi(editor: RefObject<RichEditorHandle | null>, ticket
   const [review, setReview] = useState<AiReview | null>(null);
   const abort = useRef<AbortController | null>(null);
   const lang = ticketLanguage(ticket);
-  const targets = mode === "reply" ? translateTargets(isLanguage(lang) ? lang : null, uiLanguage()) : [];
+  const targets = mode === "reply" && ai.translationEnabled ? translateTargets(isLanguage(lang) ? lang : null, uiLanguage()) : [];
 
   const restore = useCallback(
     (html: string) => {
@@ -192,14 +193,17 @@ export function useComposerAi(editor: RefObject<RichEditorHandle | null>, ticket
 
   const translate = async (target: string) => {
     const prev = currentHtml(editor.current);
-    if (busy || !prev) return;
+    if (busy || !prev || !ai.translationEnabled) return;
+    const provider = ai.config?.translation?.provider;
     setBusy({ kind: "translate", started: Date.now() });
     setReview(null);
     try {
       const res = await api.ai.translate({ html: prev, target });
+      balanceSpent(qc);
+      const channel = qc.getQueryData<AIConfig | null>(qk.aiConfig)?.translation;
+      if (channel?.provider !== provider || channel?.enabled === false) return;
       const next = res.html ?? streamTextToHtml(res.text ?? "");
       editor.current?.setHtml(next);
-      balanceSpent(qc);
       setReview({ id: Date.now(), title: t("composer.translated", { language: languageName(target, uiLanguage()) }), before: htmlToPlain(prev), after: htmlToPlain(next), prev });
     } catch (e) {
       reportAiError(e, t("composer.translateFailed"));
@@ -262,7 +266,8 @@ export function ComposerAiMenu({ ai, hasDraft, disabled }: { ai: ComposerAi; has
   const [guideOpen, setGuideOpen] = useState(false);
   const [guide, setGuide] = useState("");
   const openingGuide = useRef(false);
-  if (!ai.available) return null;
+  if (!ai.available && !ai.targets.length) return null;
+  const menuLabel = t(ai.available ? "composer.menuLabel" : "composer.translateInto");
 
   const submitGuide = () => {
     setGuideOpen(false);
@@ -274,15 +279,15 @@ export function ComposerAiMenu({ ai, hasDraft, disabled }: { ai: ComposerAi; has
       <P.Anchor asChild>
         <span className="inline-flex">
           <M.Root>
-            <Tooltip content={t("composer.menuLabel")} shortcut="mod j">
-              <M.Trigger asChild disabled={disabled || !!ai.busy}>
+            <Tooltip content={menuLabel} shortcut={ai.available ? "mod j" : undefined}>
+              <M.Trigger asChild disabled={disabled || !!ai.busy || (!ai.available && !hasDraft)}>
                 <button
                   type="button"
-                  aria-label={t("composer.menuLabel")}
+                  aria-label={menuLabel}
                   className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] text-fg-3 transition-colors hover:bg-hover hover:text-fg disabled:opacity-40 data-[state=open]:bg-hover data-[state=open]:text-fg"
                 >
-                  <AiIcon />
-                  <span className="hidden sm:inline">{t("composer.menuShort")}</span>
+                  {ai.available ? <AiIcon /> : <Languages className="size-3.5" />}
+                  <span className="hidden sm:inline">{ai.available ? t("composer.menuShort") : menuLabel}</span>
                 </button>
               </M.Trigger>
             </Tooltip>
@@ -300,32 +305,36 @@ export function ComposerAiMenu({ ai, hasDraft, disabled }: { ai: ComposerAi; has
                   openingGuide.current = false;
                 }}
               >
-                <Item icon={<AiIcon />} onSelect={() => ai.draft()} hint={<Kbd>mod j</Kbd>}>
-                  {t("composer.draft")}
-                </Item>
-                <Item
-                  icon={<PenLine />}
-                  onSelect={() => {
-                    openingGuide.current = true;
-                    setTimeout(() => setGuideOpen(true), 0);
-                  }}
-                  hint={<Cost feature="draft_reply" />}
-                >
-                  {t("composer.draftWithGuide")}
-                </Item>
-                <M.Separator className="-mx-1 my-1 h-px bg-line" />
-                <M.Label className="label-caps flex items-center justify-between px-2 pb-1 pt-1.5">
-                  <span>{t("composer.rewriteLabel")}</span>
-                  <Cost feature="rewrite" />
-                </M.Label>
-                {REWRITE_MODES.map((m) => (
-                  <Item key={m} onSelect={() => ai.rewrite(m)} disabled={!hasDraft}>
-                    {t(`rewrite.${m}`)}
-                  </Item>
-                ))}
+                {ai.available && (
+                  <>
+                    <Item icon={<AiIcon />} onSelect={() => ai.draft()} hint={<Kbd>mod j</Kbd>}>
+                      {t("composer.draft")}
+                    </Item>
+                    <Item
+                      icon={<PenLine />}
+                      onSelect={() => {
+                        openingGuide.current = true;
+                        setTimeout(() => setGuideOpen(true), 0);
+                      }}
+                      hint={<Cost feature="draft_reply" />}
+                    >
+                      {t("composer.draftWithGuide")}
+                    </Item>
+                    <M.Separator className="-mx-1 my-1 h-px bg-line" />
+                    <M.Label className="label-caps flex items-center justify-between px-2 pb-1 pt-1.5">
+                      <span>{t("composer.rewriteLabel")}</span>
+                      <Cost feature="rewrite" />
+                    </M.Label>
+                    {REWRITE_MODES.map((m) => (
+                      <Item key={m} onSelect={() => ai.rewrite(m)} disabled={!hasDraft}>
+                        {t(`rewrite.${m}`)}
+                      </Item>
+                    ))}
+                  </>
+                )}
                 {ai.targets.length > 0 && (
                   <>
-                    <M.Separator className="-mx-1 my-1 h-px bg-line" />
+                    {ai.available && <M.Separator className="-mx-1 my-1 h-px bg-line" />}
                     <M.Sub>
                       <M.SubTrigger className={cn(itemCls, "data-[state=open]:bg-hover")} disabled={!hasDraft}>
                         <Languages />

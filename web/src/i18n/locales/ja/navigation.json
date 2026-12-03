@@ -1,0 +1,16 @@
+{
+  "titles": {
+    "logIn": "ログイン",
+    "createYourAccount": "アカウントを作成",
+    "resetYourPassword": "パスワードを再設定",
+    "chooseANewPassword": "新しいパスワードを設定",
+    "verifyYourEmail": "メールアドレスを確認",
+    "signingIn": "ログインしています",
+    "notificationEmails": "通知メール",
+    "joinWorkspace": "ワークスペースに参加",
+    "connectAnApp": "アプリを接続",
+    "createAWorkspace": "ワークスペースを作成",
+    "connectAMailbox": "メールボックスを接続",
+    "whatIsItFor": "何に使いますか？"
+  }
+}

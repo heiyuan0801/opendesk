@@ -408,9 +408,8 @@ Each Gmail account is watched at its next sync.
 
 ### 8. Stripe billing
 
-Billing exists only on opendesk Cloud and is on when `STRIPE_SECRET_KEY` is set
-(`contracts/billing.md`); a self-hosted instance never has it. In the Stripe
-dashboard (test mode first, then the same in live mode):
+Stripe billing is on when `STRIPE_SECRET_KEY` is set (`contracts/billing.md`). It is optional on
+self-hosted instances. Start in the Stripe dashboard's test mode:
 
 1. **Products and prices.** A "Pro" product with a recurring per-seat price in
    USD, $18 per month (`STRIPE_PRICE_PRO`), optionally a yearly price on the same
@@ -435,7 +434,7 @@ dashboard (test mode first, then the same in live mode):
    - Events: `checkout.session.completed`, `customer.subscription.created`,
      `customer.subscription.updated`, `customer.subscription.deleted`,
      `invoice.paid`, `invoice.payment_failed`, `payment_intent.succeeded`,
-     `payment_intent.payment_failed` (auto-recharge)
+     `payment_intent.payment_failed` (auto-recharge), `charge.refunded` (campaign commissions)
    - Copy the signing secret (`whsec_...`). The API checks every delivery's
      signature with it and records event ids, so Stripe's retries are harmless.
    Cloudflare proxies `api.opendesk.sh`. If the endpoint's delivery log in Stripe
@@ -445,7 +444,7 @@ dashboard (test mode first, then the same in live mode):
    Stripe retries failed deliveries for three days, which covers a deploy.
 5. **API key**: a restricted key is enough (write on Checkout Sessions, Customers,
    Customer portal sessions, Subscriptions and PaymentIntents (auto-recharge);
-   read on Prices, Products, Invoices and PaymentMethods). `sk_live_...` or `rk_live_...`.
+   read on Prices, Products, Invoices, Invoice Payments and PaymentMethods). `sk_live_...` or `rk_live_...`.
 
 Store them and switch billing on. The AI top-up price id goes in the secret
 `STRIPE_PRICE_CREDITS`, which the app still reads when `STRIPE_PRICE_AI_TOPUP`
@@ -462,6 +461,29 @@ apply`, and run the Deploy workflow from the current release tag (target `backen
 pick up the new task definitions. Test end to end in test mode with
 `stripe listen --forward-to https://api.opendesk.sh/v1/billing/stripe/webhook`
 against a staging copy, or with the dashboard's "Send test webhook".
+
+#### Website and policy pages
+
+For the single-domain HeyKefu stack, see the [HeyKefu deployment guide](heykefu/README.md).
+
+Build the marketing site with `PUBLIC_OPENDESK_SITE_URL` for its own URL and
+`PUBLIC_OPENDESK_APP_URL` and `PUBLIC_OPENDESK_API_URL` for its own app and API.
+The app and API paths can use the site's origin if the reverse proxy serves them there.
+Set `PUBLIC_OPENDESK_DOCS_URL` if you host your own documentation.
+Set the backend's `SITE_URL` to the marketing site so its public pages can link back.
+
+In the instance panel, a super admin can open **Website policies** (`/site-policies`)
+to publish privacy, terms, refund and cancellation, and contact pages by language.
+Describe your actual business and prices, how subscriptions are delivered and cancelled,
+what qualifies for a refund, and how customers can reach you. Configure the instance
+`AI_PROVIDER=openai`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `AI_MODEL` and optionally
+`AI_FAST_MODEL` to generate translations for review before publishing.
+
+Published policy links are public HTTPS URLs on your API origin, such as
+`https://api.example.com/policies/privacy` and `https://api.example.com/policies/terms`.
+Use these in the Stripe Dashboard for the business website and the customer portal's policy
+links. Verify them from outside your network before submitting your site to Stripe.
+See the [Stripe website checklist](https://docs.stripe.com/get-started/checklist/website).
 
 ### 9. AI providers
 
@@ -1015,3 +1037,30 @@ Other levers:
 
 Self-hosting needs one machine with 2 vCPU and 4 GB of RAM (about $10 to $25 a
 month at most providers) for a team of dozens; Postgres is the part that grows.
+
+
+### Prepaid CNY checkout
+
+Self-hosted instances can turn on prepaid CNY checkout alongside Stripe or on its own. Configure
+any of `BILLING_CNY_PRO_MONTH`, `BILLING_CNY_PRO_YEAR`, `BILLING_CNY_PREMIUM_MONTH` and
+`BILLING_CNY_PREMIUM_YEAR` in fen (9900 is ¥99 per workspace). A price is charged once for its term.
+Configure credentials only for the methods you offer.
+
+- **WeChat Pay Native** needs an App ID bound to a merchant with Native enabled, the merchant ID,
+  API certificate serial and private key, the API v3 key, and the WeChat Pay public key ID and
+  public key for response verification. Use the `WECHAT_PAY_*` variables in the self-host environment
+  template. The callback URL is `<API_URL>/v1/billing/domestic/wechat-pay/webhook`.
+- **Alipay PC** needs a PC website payment product, an application ID, the seller ID, the application's
+  RSA2 private key and Alipay's RSA2 public key. The `ALIPAY_*` variables set those values.
+  `ALIPAY_SANDBOX=true` uses Alipay's sandbox gateway and requires sandbox credentials.
+  The callback URL is `<API_URL>/v1/billing/domestic/alipay/webhook`.
+
+Keep the provider credentials in the deployment environment. Provide the RSA keys as PEM with
+escaped newlines or single-line base64 DER. Both providers need the configured HTTPS API host to be
+publicly reachable for callbacks. Validate checkout, settlement and renewal with accounts you control
+before accepting live payments. Keep the provider credentials active while checkout orders are
+unresolved. If the provider cannot confirm a previous order, the billing page holds new checkout
+until the provider becomes reachable. Restore access, then retry the checkout or use the current
+order's payment check. For a completed Stripe session, inspect and retry its webhook delivery.
+Domestic refunds are handled in the merchant portal and require manual reconciliation of prepaid
+terms and referral rewards.

@@ -148,7 +148,7 @@ struct PhoneSettings: View {
                 AccountRow(title: "Missed call outside opening hours", subtitle: "Reopen the caller's ticket, add a note and raise its priority. Created switched off, for you to review.")
             }
             AccountDivider(tiles: false)
-            if let url = URL(string: "https://docs.opendesk.sh/guides/\(guide)/") {
+            if let url = env.session.links.docs("guides/\(guide)/") {
                 Link(destination: url) {
                     AccountRow(title: "Phone guide", subtitle: "Setup steps and automation examples.") {
                         Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)

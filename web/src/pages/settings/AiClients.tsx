@@ -4,9 +4,10 @@
 // the clients connected with OAuth (disconnect with a confirm), and the tools.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Cable, KeyRound, LogIn, ShieldCheck, Unplug } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Section, SettingsPage } from "@/components/layout";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export default function AiClients() {
   const admin = atLeast(useRole(), "admin");
   const server = useQuery(q.aiClientServer());
   const url = server.data?.url ?? "";
+  const tools = server.data?.tools ?? [];
   // A key made on this page fills the snippets until the page is left; never stored.
   const [key, setKey] = useState<string | null>(null);
 
@@ -51,7 +53,7 @@ export default function AiClients() {
 
       <Connections admin={admin} />
 
-      {server.data && <ToolList tools={server.data.tools} />}
+      {tools.length > 0 && <ToolList tools={tools} />}
     </SettingsPage>
   );
 }
@@ -64,6 +66,18 @@ function ClientSetupSection({ url, admin, apiKey, onKey }: { url: string; admin:
 
   return (
     <Section title={t("clients.setupTitle")} description={t("clients.setupHint")} flush>
+      <p className="flex items-start gap-2 px-4 pt-3 text-[12px] leading-[18px] text-fg-3">
+        <KeyRound className="mt-0.5 size-3.5 shrink-0 text-fg-4" aria-hidden />
+        <span>
+          {admin ? (
+            <Trans
+              t={t}
+              i18nKey="clients.keyLocation"
+              components={{ keys: <Link to="/settings/api-keys" className="text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-fg" /> }}
+            />
+          ) : t("clients.keyLocationAsk")}
+        </span>
+      </p>
       <Tabs value={tab} onValueChange={(v) => setTab(v as ClientId)}>
         <TabsList className="overflow-x-auto">
           {setups.map((s) => (
@@ -297,7 +311,7 @@ function Connections({ admin }: { admin: boolean }) {
                       <span className="truncate text-[11.5px] text-fg-4">{c.client.local ? t("clients.onComputer") : c.client.redirect_host}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1">
-                      {c.scopes.map((s) => (
+                      {(c.scopes ?? []).map((s) => (
                         <MonoChip key={s} className={s.endsWith(":write") ? "border-tone-amber-line text-tone-amber" : undefined}>
                           {s}
                         </MonoChip>
@@ -360,7 +374,7 @@ function ToolList({ tools }: { tools: AIClientTool[] }) {
             </div>
             <p className="min-w-0 flex-1 text-[12px] leading-[18px] text-fg-3">{firstSentence(tl.description)}</p>
             <div className="flex shrink-0 flex-wrap gap-1">
-              {tl.scopes.map((s) => (
+              {(tl.scopes ?? []).map((s) => (
                 <MonoChip key={s}>{s}</MonoChip>
               ))}
             </div>

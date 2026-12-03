@@ -38,23 +38,9 @@ func For(d *deps.Deps) *Service {
 }
 
 func (s *Service) installHooks() {
-	if !s.canTriage() && s.decider == nil {
-		hd.SetAIHooks(nil)
-		return
-	}
-	h := &hd.AIHooks{}
-	if s.canTriage() {
-		h.AutoTriage, h.Triage = s.autoTriage, s.triageAction
-	}
-	// A workspace may bring its own decision engine (decisions_key.go), so conditions
-	// are asked whenever the instance has AI.
-	if s.decider != nil || s.Enabled() {
-		h.Decide = s.decideConditions
-	}
-	if s.Enabled() {
-		h.Engine = s.workspaceEngine
-	}
-	hd.SetAIHooks(h)
+	// Workspace keys may be added or removed while the API and workers are running.
+	hd.SetAIHooks(&hd.AIHooks{AutoTriage: s.autoTriage, Triage: s.triageAction,
+		Decide: s.decideConditions, Engine: s.workspaceEngine})
 }
 
 // Register adds this area's routes. Streaming variants are served by an operation

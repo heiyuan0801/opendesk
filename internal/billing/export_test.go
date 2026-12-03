@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
@@ -13,6 +14,8 @@ import (
 // Test hooks for the external billing_test package.
 
 func SetStripeBackend(url string) { stripeBackendURL = url }
+
+func SetDomesticTransport(rt http.RoundTripper) { domesticTransport = rt }
 
 func RunSyncSeats(ctx context.Context, d *deps.Deps, wid uuid.UUID) error {
 	return (&syncSeatsWorker{s: newSvc(d)}).Work(ctx, &river.Job[jobs.SyncSeatsArgs]{Args: jobs.SyncSeatsArgs{WorkspaceID: wid}})

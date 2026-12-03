@@ -65,6 +65,10 @@ func dsn(t *testing.T) string {
 // newEnv serves core, email and billing against Postgres. With stripe set, billing is on
 // and talks to a local fake Stripe.
 func newEnv(t *testing.T, stripeOn bool) *env {
+	return newEnvWithConfig(t, stripeOn, nil)
+}
+
+func newEnvWithConfig(t *testing.T, stripeOn bool, setConfig func(*config.Config)) *env {
 	t.Helper()
 	url := dsn(t)
 	ctx := context.Background()
@@ -97,6 +101,9 @@ func newEnv(t *testing.T, stripeOn bool) *env {
 		cfg.StripeSecretKey, cfg.StripeWebhookSecret = "sk_test_123", whSecret
 		cfg.StripePricePro, cfg.StripePriceProYear, cfg.StripePriceTopUp = "price_pro", "price_pro_y", "price_ai_topup"
 		cfg.StripePricePremium, cfg.StripePricePremiumYear = "price_premium", "price_premium_y"
+	}
+	if setConfig != nil {
+		setConfig(cfg)
 	}
 	d := &deps.Deps{Cfg: cfg, Log: log, DB: database, NATS: nc, Analytics: analytics.New("", "", log), Box: box,
 		Tokens: auth.NewTokens(cfg.AuthSecret), Captcha: captcha.NewTurnstileFromConfig(captcha.TurnstileConfig{Disabled: true}),

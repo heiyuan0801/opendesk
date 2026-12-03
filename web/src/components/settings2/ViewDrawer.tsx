@@ -15,9 +15,11 @@ import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { IconTile } from "@/components/settings2/bits";
-import { TeamPick, useTeams } from "@/components/settings2/teams";
+import { brandItems, TeamPick, useBrands, useTeams } from "@/components/settings2/teams";
 import { ViewIconField } from "@/components/settings2/ViewIconField";
-import { ViewIcon } from "@/components/tickets/ViewIcon";
+import { ViewFieldFilters } from "@/components/settings2/ViewFieldFilters";
+import { opTakesValue } from "@/components/settings2/fieldRules";
+import { ViewIcon, viewName } from "@/components/tickets/ViewIcon";
 import { Segmented } from "@/components/ui/tabs";
 import { viewAudience, viewAudienceHint } from "@/components/settings2/viewAudience";
 import { canWriteView, copyPersonalNote, copyView, makeRoom, viewRights } from "@/components/settings2/viewCopy";
@@ -42,13 +44,15 @@ export function ViewDrawer({ view, copyOf, views, nextPosition, onClose }: { vie
   const qc = useQueryClient();
   const confirm = useConfirm();
   const { teams: allTeams } = useTeams();
+  const { brands } = useBrands();
+  const { data: widgets } = useQuery(q.widgetSummaries());
   // Without severity in the workspace, its filter is offered only to clear one the view has.
   const display = useDisplay();
   const role = useRole();
   const me = useUser();
   const rights = viewRights(atLeast(role, "admin"), allTeams, me.id);
   // What the editor starts from: the view, the copy, or a blank view.
-  const [start] = useState(() => view ?? (copyOf ? copyView(copyOf, t("views.copyName", { name: copyOf.name }), rights) : null));
+  const [start] = useState(() => view ?? (copyOf ? copyView(copyOf, t("views.copyName", { name: viewName(copyOf) }), rights) : null));
   const [name, setName] = useState(start?.name ?? "");
   const [shared, setShared] = useState(start?.shared ?? true);
   const [teamId, setTeamId] = useState<string | null>(start?.team_id ?? null);
@@ -93,6 +97,7 @@ export function ViewDrawer({ view, copyOf, views, nextPosition, onClose }: { vie
     icon: start?.icon ?? null,
   });
   const dirty = JSON.stringify({ name, shared, teamId, section, f, icon }) !== initial;
+  const incompleteFieldFilter = f.fields?.some((filter) => opTakesValue(filter.op) && !filter.value.trim());
   const audience = viewAudience({ shared, team_id: teamId });
   // The original is for people the person may not create views for, so the copy is theirs alone.
   const madePersonal = copyOf && start ? viewAudience(copyOf) !== viewAudience(start) : false;
@@ -184,6 +189,7 @@ export function ViewDrawer({ view, copyOf, views, nextPosition, onClose }: { vie
           e.preventDefault();
           setError(null);
           if (!name.trim()) return setError(t("views.needName"));
+          if (incompleteFieldFilter) return setError(t("views.incompleteFieldFilter"));
           save.mutate();
         }}
       >
@@ -317,6 +323,17 @@ export function ViewDrawer({ view, copyOf, views, nextPosition, onClose }: { vie
               <FilterRow label={t("views.filters.writtenTo")} onClear={f.received_at ? () => set("received_at", undefined) : undefined}>
                 <SinglePick items={addresses} value={f.received_at} onChange={(v) => set("received_at", v)} placeholder={t("views.any.writtenTo")} width={300} />
               </FilterRow>
+              {(brands.length > 0 || f.brand_id) && (
+                <FilterRow label={t("fields.brand_id")} onClear={f.brand_id ? () => set("brand_id", undefined) : undefined}>
+                  <SinglePick items={brandItems(brands)} value={f.brand_id} onChange={(v) => set("brand_id", v)} placeholder={t("views.any.brand")} />
+                </FilterRow>
+              )}
+              {(!!widgets?.length || f.widget_id) && (
+                <FilterRow label={t("fields.widget_id")} onClear={f.widget_id ? () => set("widget_id", undefined) : undefined}>
+                  <SinglePick items={(widgets ?? []).map((widget) => ({ value: widget.id, label: widget.name }))}
+                    value={f.widget_id} onChange={(v) => set("widget_id", v)} placeholder={t("views.any.widget")} />
+                </FilterRow>
+              )}
               <FilterRow label={t("views.filters.contact")} onClear={f.contact_not ? () => set("contact_not", undefined) : undefined}>
                 <NotOp />
                 <ContactsPick values={splitList(f.contact_not)} onChange={(v) => set("contact_not", joinList(v))} placeholder={t("views.choose.contact")} />
@@ -358,6 +375,7 @@ export function ViewDrawer({ view, copyOf, views, nextPosition, onClose }: { vie
               </FilterRow>
             </div>
           </div>
+          <ViewFieldFilters filters={f.fields ?? []} onChange={(fields) => set("fields", fields)} />
           {view && (
             <Link
               to="/views/$viewId/{-$ticketId}"

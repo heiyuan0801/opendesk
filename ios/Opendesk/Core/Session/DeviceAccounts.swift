@@ -53,6 +53,18 @@ enum AccountKeyring {
     private static let item = "accounts.v1"
 
     static func load() -> Saved {
+        let saved = read()
+        guard let instance = Instance.fixedHosted else { return saved }
+        let accounts = saved.accounts.compactMap { account -> DeviceAccount? in
+            guard matches(account, instance) else { return nil }
+            var account = account
+            account.instance = instance
+            return account
+        }
+        return Saved(active: accounts.first { $0.id == saved.active }?.id, accounts: accounts)
+    }
+
+    private static func read() -> Saved {
         guard let raw = KeychainStore.get(item), let saved = try? JSONDecoder().decode(Saved.self, from: Data(raw.utf8)) else {
             return Saved()
         }
@@ -60,12 +72,24 @@ enum AccountKeyring {
     }
 
     static func save(_ saved: Saved) {
+        var saved = saved
+        if let instance = Instance.fixedHosted {
+            // Custom-server accounts stay available to builds that can open them.
+            let stored = read()
+            let otherAccounts = stored.accounts.filter { !matches($0, instance) }
+            saved.accounts.append(contentsOf: otherAccounts)
+            if saved.active == nil { saved.active = otherAccounts.first { $0.id == stored.active }?.id }
+        }
         guard !saved.accounts.isEmpty else {
             KeychainStore.remove(item)
             return
         }
         guard let data = try? JSONEncoder().encode(saved), let raw = String(data: data, encoding: .utf8) else { return }
         KeychainStore.set(raw, for: item)
+    }
+
+    private static func matches(_ account: DeviceAccount, _ instance: Instance) -> Bool {
+        instance.isConfigured && account.instance.appOrigin == instance.appOrigin && account.instance.storageKey == instance.storageKey
     }
 
     /// Where versions with one account kept its refresh token: one item per server.

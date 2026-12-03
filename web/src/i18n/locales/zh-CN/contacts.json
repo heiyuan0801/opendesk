@@ -251,7 +251,13 @@
     "inviteFrom": "邀请来源",
     "invited_other": "已发送 {{count}} 个邀请",
     "invitedSome_other": "已发送 {{count}} 个邀请，跳过 {{skipped}} 个（没有邮箱、已屏蔽或已有访问权限）",
-    "inviteFailed": "无法发送邀请"
+    "inviteFailed": "无法发送邀请",
+    "message": "发送消息",
+    "export": "导出",
+    "exported": "导出已保存",
+    "exportFailed": "无法导出联系人。",
+    "exportAll": "导出全部",
+    "exportMatching": "导出符合条件的联系人"
   },
   "portal": {
     "title": "客户门户",
@@ -279,5 +285,123 @@
     "needsEmail": "请添加邮箱地址以邀请该联系人。",
     "isBlocked": "请先解除屏蔽该联系人，再进行邀请。",
     "ssoOnly": "客户通过你的身份提供商登录，无需邀请。"
+  },
+  "message": {
+    "title": "发送消息",
+    "description": "向选中的每位联系人分别发送一条消息并创建独立工单。回复会进入各自的工单，收件人看不到其他人的邮箱地址。",
+    "cancel": "取消",
+    "from": "发件人",
+    "noAddress": "当前没有可以发信的地址。请在设置中连接支持发信的邮箱，再返回此处。",
+    "subject": "主题",
+    "subjectHint": "将按填写的内容发送。",
+    "subjectPlaceholder": "填写邮件主题",
+    "body": "消息正文",
+    "bodyPlaceholder": "撰写消息。输入 {{ 可插入客户姓名。",
+    "label": "标签",
+    "labelHint": "每张工单都会带上此标签，方便跟进回复。",
+    "status": "工单初始状态",
+    "statusSolved": "已解决",
+    "statusPending": "等待中",
+    "statusOpen": "待处理",
+    "statusHint": {
+      "solved": "多数客户不会回复，这些工单不会进入待处理队列。客户回复后，各自的工单会重新打开。系统不会发送满意度问卷。",
+      "pending": "工单进入等待回复状态。客户回复后，各自的工单会重新打开。",
+      "open": "每张工单都会进入你的队列，就像客户先发来消息一样。"
+    },
+    "preview": "客户看到的效果",
+    "tooMany": "最多勾选 100 人，也可以选择符合当前搜索和筛选条件的全部联系人。",
+    "reaches_other": "将发送给 {{count}} 位客户。",
+    "send_other": "发送给 {{count}} 位客户",
+    "started_other": "正在向 {{count}} 位客户发送",
+    "progress": "已发送 {{done}} / {{total}} 条",
+    "stop": "停止发送",
+    "stopFailed": "无法停止发送",
+    "stopped": "已停止，已发送 {{sent}} / {{total}} 条",
+    "done_other": "已发送给 {{count}} 位客户",
+    "doneWithFailures": "已发送 {{sent}} 条，{{failed}} 条发送失败。",
+    "replies": "查看回复",
+    "dismiss": "关闭",
+    "leftOut": "以下联系人未纳入发送范围（{{list}}）。",
+    "noEmail_other": "{{count}} 人没有邮箱地址",
+    "blockedCount_other": "{{count}} 人已被屏蔽",
+    "confirmTitle_other": "发送给 {{count}} 位客户？",
+    "confirmBody_other": "这封邮件将分别发送给 {{count}} 位客户，每位客户都有独立的工单。发送期间可以停止，已发送的邮件无法撤回。"
+  },
+  "import": {
+    "open": "导入",
+    "title": "导入联系人",
+    "runningTitle": "正在导入联系人",
+    "body": "从 CSV 文件添加联系人。请匹配文件列与联系人字段，并选择如何处理已有联系人。",
+    "close": "完成",
+    "replace": "选择其他文件",
+    "summary": "{{rows}} 行，{{columns}} 列",
+    "start_other": "导入 {{count}} 行",
+    "notInFile": "文件中没有此字段",
+    "emptyColumn": "前几行为空",
+    "customField": "自定义字段",
+    "fields": {
+      "email": {
+        "label": "邮箱",
+        "hint": "用于查找已有联系人"
+      },
+      "name": {
+        "label": "姓名",
+        "hint": "留空时从邮箱地址推断"
+      },
+      "phone": {
+        "label": "电话",
+        "hint": "最多 50 个字符"
+      },
+      "company": {
+        "label": "公司",
+        "hint": "按名称匹配，找不到时新建公司"
+      },
+      "external_id": {
+        "label": "外部 ID",
+        "hint": "联系人在其他系统中的 ID"
+      },
+      "notes": {
+        "label": "备注",
+        "hint": "显示在联系人资料中"
+      },
+      "labels": {
+        "label": "标签",
+        "hint": "用逗号、分号或竖线分隔"
+      }
+    },
+    "matchOn": "查找已有联系人的依据",
+    "matchEmail": "邮箱地址",
+    "matchExternal": "外部 ID",
+    "onMatch": "遇到已有联系人时",
+    "skip": "保留原资料",
+    "fill": "仅填补空白字段",
+    "overwrite": "用文件内容更新",
+    "skipHint": "保留联系人已有的资料。",
+    "fillHint": "仅填写空白字段，并添加文件中的标签。",
+    "overwriteHint": "用文件中的非空值更新资料，空单元格不会清除已有值。",
+    "problem": {
+      "identity": "请为姓名或邮箱选择一列。",
+      "email": "请选择邮箱列，以便按邮箱匹配联系人。",
+      "external_id": "请选择外部 ID 列，以便按该字段匹配联系人。"
+    },
+    "status": {
+      "running": "正在导入",
+      "done": "导入完成",
+      "failed": "已停止",
+      "cancelled": "已手动停止"
+    },
+    "of": "{{done}} / {{total}} 行",
+    "stop": "停止导入",
+    "cancelFailed": "无法停止导入。",
+    "count": {
+      "created": "已添加",
+      "updated": "已更新",
+      "skipped": "已跳过",
+      "failed": "失败"
+    },
+    "rowErrors_other": "{{count}} 行无法导入",
+    "line": "第 {{line}} 行",
+    "moreErrors_other": "还有 {{count}} 条错误",
+    "dropHint": "文件首行写列名，之后每行一个联系人。每行至少填写姓名或邮箱。"
   }
 }

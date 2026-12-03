@@ -1,0 +1,36 @@
+{
+  "title": "概览",
+  "subtitle": "查看此实例的总体情况",
+  "last30": "最近 30 天",
+  "series": {
+    "signups": "注册用户",
+    "workspaces": "新增工作区",
+    "ai": "AI 费用"
+  },
+  "tiles": {
+    "users": "用户",
+    "growth": "本周新增 {{week}}，近 30 天新增 {{month}}",
+    "activeUsers": "近 7 天活跃用户",
+    "ofAllUsers": "占所有用户的 {{percent}}",
+    "seenInApp": "近期使用过应用",
+    "workspaces": "工作区",
+    "activeWorkspaces": "近 7 天活跃工作区",
+    "suspended_other": "{{n}} 个已停用",
+    "noneSuspended": "暂无停用的工作区",
+    "paidWorkspaces": "付费工作区",
+    "pastDue_other": "{{n}} 个已逾期",
+    "nonePastDue": "暂无逾期",
+    "billedSeats": "计费席位",
+    "aiCharged": "本月收取的 AI 费用",
+    "calls_other": "{{n}} 次调用",
+    "aiCost": "本月 AI 服务商成本",
+    "aboveCost": "比成本高 {{amount}}",
+    "belowCost": "比成本低 {{amount}}",
+    "providerBilled": "服务商向本实例收取的费用"
+  },
+  "health": {
+    "title": "运行状况",
+    "error": "无法加载运行状况检查",
+    "allPass_other": "{{count}} 项检查全部通过"
+  }
+}

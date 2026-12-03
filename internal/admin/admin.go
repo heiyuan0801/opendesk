@@ -116,6 +116,14 @@ func Register(d *deps.Deps, api huma.API, _ chi.Router) {
 	s.registerJobs(api)
 	s.registerAdmins(api)
 	s.registerAudit(api)
+	s.registerCampaigns(api)
+	s.registerSitePolicies(api)
+	s.registerSiteSettings(api)
+	s.registerPlatformMail(api)
+	s.registerPlatformSocialLogin(api)
+	s.registerPlatformBilling(api)
+	s.registerOrders(api)
+	s.registerPlatformTranslation(api)
 }
 
 // RegisterWorkers adds the admin area's workers.
@@ -190,6 +198,12 @@ func info(ctx context.Context) reqInfo {
 func op[I, O any](s *svc, api huma.API, o huma.Operation, h func(context.Context, *I) (*O, error)) {
 	o.Hidden = true
 	o.Tags = []string{"Admin"}
+	if strings.HasPrefix(o.Path, "/v1/admin/platform-") {
+		if o.Metadata == nil {
+			o.Metadata = make(map[string]any)
+		}
+		o.Metadata[httpx.HideValidationValues] = true
+	}
 	o.Middlewares = append(o.Middlewares, s.resolve)
 	huma.Register(api, o, h)
 }

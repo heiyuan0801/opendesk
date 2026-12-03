@@ -10,7 +10,7 @@ import { chunk, HttpError, invalid, notFound, post, sse, type Ctx } from "../rou
 import { addMessage, applyPatch, computeSla, ensureTags, findTicket, newTicket, publishTicketUpdated } from "../tickets";
 import { ago, escapeHtml, isRecord, MIN, nowIso, uuid } from "../util";
 import { applyDecisions, severityFor } from "../decisions";
-import { decisionEngine } from "./ai";
+import { aiDisabled, decisionEngine, translationConfig } from "./ai";
 import { botForTicket } from "../bots";
 import { articleUrl } from "../teams";
 
@@ -599,12 +599,14 @@ export function registerAiTicket() {
 
   post("/v1/ai/translate", (ctx) => {
     guard(ctx);
+    const translation = translationConfig(ctx.ws);
+    if (!translation.enabled) throw aiDisabled();
     const target = typeof ctx.body.target === "string" ? ctx.body.target : "";
     const html = typeof ctx.body.html === "string" ? ctx.body.html : null;
     const plain = typeof ctx.body.text === "string" ? ctx.body.text : null;
     if (!target) throw invalid("target is required");
     if (!html && !plain) throw invalid("html or text is required");
-    reserve(ctx.ws, "translate");
+    if (translation.provider === "workspace_ai") reserve(ctx.ws, "translate");
     const srcText = html ? htmlToText(html) : plain!;
     const source = detectLanguage(srcText);
     let outText: string;
@@ -616,8 +618,27 @@ export function registerAiTicket() {
       const r = translateToTarget(srcText, target);
       outText = r.complete ? r.text : `${r.text}\n\n(Mock translation: only common phrases are translated in demo mode.)`;
     }
-    spend(ctx.ws, "translate");
+    if (translation.provider === "workspace_ai") spend(ctx.ws, "translate");
     return html ? { html: textToParagraphs(outText), source_language: source } : { text: outText, source_language: source };
+  });
+
+  post("/v1/ai/tickets/:id/translate-reply", (ctx) => {
+    guard(ctx);
+    const translation = translationConfig(ctx.ws);
+    if (!translation.enabled) throw aiDisabled();
+    const t = ticketOf(ctx);
+    if (!ctx.ws.ai.auto_translate_outgoing) throw new HttpError(403, "auto_translation_off", "Automatic reply translation is turned off.");
+    const html = typeof ctx.body.html === "string" ? ctx.body.html : "";
+    if (!htmlToText(html)) throw invalid("html is required");
+    const last = threadOf(ctx.ws, t).reverse().find((m) => m.kind === "reply" && m.direction === "inbound");
+    const customerText = last?.body_text || (last && htmlToText(last.body_html));
+    const target = typeof ctx.body.target === "string" ? ctx.body.target : (customerText ? detectLanguage(customerText) : "");
+    if (!target) throw new HttpError(422, "translation_language_unknown", "The customer's language could not be determined.");
+    if (translation.provider === "workspace_ai") reserve(ctx.ws, "translate");
+    const source = htmlToText(html);
+    const body = detectLanguage(source) === target ? html : textToParagraphs(translateToTarget(source, target).text);
+    if (translation.provider === "workspace_ai") spend(ctx.ws, "translate");
+    return { html: body, target_language: target };
   });
 
   // A question about the app, answered from the excerpts the app's own search found.

@@ -1,4 +1,13 @@
 {
+  "referrals": {
+    "title": "Doporučovací kampaně",
+    "description": "Sdílejte odkaz na kampaň a získejte provizi z prvního nákupu nového pracovního prostoru, který splní podmínky.",
+    "copied": "Odkaz zkopírován",
+    "stats": "Provize {{rate}} % · {{invited}} nových prostorů · {{converted}} zaplaceno",
+    "copy": "Kopírovat odkaz",
+    "create": "Vytvořit odkaz",
+    "earnings": "Získáno {{earned}} · Stornováno {{reversed}}"
+  },
   "page": {
     "title": "Tarif a fakturace",
     "description": "Váš tarif, licence a kredit na AI. Tarify se liší limity a Collab je součástí tarifů Pro a Premium.",
@@ -80,6 +89,11 @@
     "confirmInCheckout": "Vaše banka vyžaduje potvrzení této platby. Otevírá se platební stránka Stripe Checkout.",
     "premium": "Máte tarif Premium",
     "premiumBody": "Více využití AI každý měsíc a více místa pro poštu v Collab a importy."
+  },
+  "trial": {
+    "start": "Zahájit zkušební období ({{count}} dní)",
+    "terms": "Stripe uloží platební metodu. Předplatné se obnoví za uvedenou cenu, pokud ho nezrušíte před koncem zkušebního období.",
+    "ends": "Konec zkušebního období"
   },
   "upgrade": {
     "title": "Přejít na Pro",
@@ -194,7 +208,7 @@
   },
   "selfHosted": {
     "title": "Na vlastním serveru: bez omezení",
-    "body": "Tato instance nemá fakturaci. Každý workspace má neomezený počet schránek a členů a neomezené využití AI s vlastním klíčem poskytovatele AI této instance.",
+    "body": "Platby jsou vypnuté. Pracovní prostory mají neomezené schránky, členy a využití AI přes poskytovatele instance. Placené tarify se zde zobrazí, až správce instance povolí platby a použije nastavení.",
     "mailboxes": "Neomezený počet schránek",
     "members": "Neomezený počet členů",
     "ai": "Neomezené využití AI s vlastním klíčem",

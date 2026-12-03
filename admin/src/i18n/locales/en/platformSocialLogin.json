@@ -1,0 +1,12 @@
+{
+  "title": "Third-party sign-in",
+  "description": "Register an OAuth web app with each provider. Add the exact callback URL shown below, then enter its credentials and enable the sign-in method.",
+  "enabled": "Enable sign-in with {{provider}}",
+  "callback": "Callback URL",
+  "xHint": "Use a confidential OAuth 2.0 web app with a public HTTPS callback in production. X must allow access to the user’s confirmed email for account creation.",
+  "clientId": "Client ID",
+  "clientSecret": "Client secret",
+  "keepSecret": "A secret is saved. Leave this field empty to keep it.",
+  "credentialsHint": "Enter valid credentials to enable this provider. Changing the client ID requires its new secret.",
+  "saved": "{{provider}} sign-in settings saved."
+}

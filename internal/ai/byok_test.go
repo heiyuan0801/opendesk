@@ -1,14 +1,20 @@
 package ai
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/useopendesk/opendesk/internal/config"
+	"github.com/useopendesk/opendesk/internal/deps"
+	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/plan"
 )
 
@@ -22,6 +28,7 @@ type ownFake struct {
 	mu        sync.Mutex
 	auths     []string
 	paths     []string
+	modelAuth []string
 	keyStatus int      // GET .../key answers this status when set
 	models    []string // GET .../models; nil answers 404
 	// decisions answers OpenRouter's Decisions API (Jev on the key) when set.
@@ -47,6 +54,9 @@ func newOwnFake(t *testing.T, models ...string) *ownFake {
 			_, _ = fmt.Fprint(w, `{"data":{"label":"k","limit_remaining":null}}`)
 			return
 		case strings.HasSuffix(r.URL.Path, "/models") && r.Method == http.MethodGet:
+			o.mu.Lock()
+			o.modelAuth = append(o.modelAuth, r.Header.Get("Authorization"))
+			o.mu.Unlock()
 			if list == nil {
 				w.WriteHeader(http.StatusNotFound)
 				return
@@ -79,6 +89,18 @@ func (o *ownFake) setKeyStatus(st int) {
 	o.keyStatus = st
 }
 
+func (o *ownFake) setModels(models ...string) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.models = models
+}
+
+func (o *ownFake) modelRequests() []string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.modelAuth)
+}
+
 func (o *ownFake) lastAuth() (string, string) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -89,6 +111,55 @@ func (o *ownFake) lastAuth() (string, string) {
 }
 
 const orKey = "sk-or-v1-0123456789abcdefWXYZ"
+
+func TestWorkspaceProviderWithoutInstanceProvider(t *testing.T) {
+	e := newEnv(t, opts{disabled: true, noEmbed: true})
+	var view ProviderView
+	e.Do("GET", "/v1/ai/provider", e.admin(), nil).Want(t, 200).JSON(t, &view)
+	if view.InstanceProvider != "none" || view.Key != nil {
+		t.Fatalf("unexpected starting provider: %+v", view)
+	}
+	e.Do("GET", "/v1/ai/provider", e.agent(), nil).Want(t, 403)
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]any{"auto_summarize": true}).Want(t, 404)
+
+	own := newOwnFake(t, "local-model", "local-fast")
+	body := map[string]any{
+		"kind": "openai", "api_key": "sk-local-0123456789", "base_url": own.srv.URL + "/v1",
+		"model": "local-model", "fast_model": "local-fast",
+	}
+	e.Do("PUT", "/v1/ai/provider", e.agent(), body).Want(t, 403)
+	var check ProviderTest
+	e.Do("POST", "/v1/ai/provider/test", e.admin(), body).Want(t, 200).JSON(t, &check)
+	if !check.OK {
+		t.Fatalf("provider test: %+v", check)
+	}
+	e.Do("PUT", "/v1/ai/provider", e.admin(), body).Want(t, 200).JSON(t, &view)
+	if view.Mode != "own_key" || view.Key == nil || view.Key.Model != "local-model" {
+		t.Fatalf("provider not saved: %+v", view)
+	}
+
+	var cfg AIConfig
+	e.Do("GET", "/v1/ai/config", e.viewer(), nil).Want(t, 200).JSON(t, &cfg)
+	if !cfg.Enabled || !cfg.OwnKey || cfg.Provider != "openai" || cfg.Models.Fast != "local-fast" {
+		t.Fatalf("workspace provider not reflected in config: %+v", cfg)
+	}
+	e.Do("GET", "/v1/ai/models", e.viewer(), nil).Want(t, 200)
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]any{
+		"auto_summarize": true, "auto_translate_incoming": true, "auto_translate_outgoing": true,
+	}).Want(t, 200)
+	tk := e.ticket("Charged twice", "I was charged twice.")
+	path := fmt.Sprintf("/v1/tickets/%s/ai/summary", tk.ID)
+	e.Do("POST", path, e.agent(), nil).Want(t, 200)
+	auth, endpoint := own.lastAuth()
+	if auth != "Bearer sk-local-0123456789" || endpoint != "/v1/chat/completions" || e.F.calls() != 0 {
+		t.Fatal("the workspace call did not reach its saved provider")
+	}
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]any{"enabled": false}).Want(t, 200)
+	e.Do("POST", path, e.agent(), nil).Want(t, 403)
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]any{"enabled": true}).Want(t, 200)
+	e.Do("DELETE", "/v1/ai/provider", e.admin(), nil).Want(t, 204)
+	e.Do("POST", path, e.agent(), nil).Want(t, 404)
+}
 
 // useOpenRouterKey saves an OpenRouter key whose API root is own.
 func (e *env) useOpenRouterKey(own *ownFake) map[string]any {
@@ -266,6 +337,149 @@ func TestOwnKeyCompatibleEndpoint(t *testing.T) {
 	}
 	if n := e.count(`SELECT count(*) FROM ai_usage WHERE workspace_id = $1 AND source = 'own_key' AND micro_usd = 0`, e.WS.ID); n != 3 {
 		t.Fatalf("usage %d", n)
+	}
+}
+
+func TestProviderModelLookup(t *testing.T) {
+	e := newEnv(t, opts{disabled: true})
+	savedUpstream := newOwnFake(t, "saved-default")
+	draftUpstream := newOwnFake(t, "zeta", "alpha", "zeta", "invalid id")
+	const endpoint = "/v1/ai/provider/models"
+	const draftKey = "sk-draft-test-only"
+	const savedKey = "sk-saved-test-only"
+	draft := map[string]string{"api_key": draftKey, "base_url": draftUpstream.srv.URL + "/v1/?ignored=1#discard"}
+
+	e.Do("POST", endpoint, e.agent(), draft).Want(t, 403)
+	e.Do("POST", endpoint, e.admin(), nil).Want(t, 404)
+	e.Do("POST", endpoint, e.admin(), map[string]string{}).Want(t, 404)
+	tooLong := strings.Repeat("sensitive", 60)
+	bad := e.Do("POST", endpoint, e.admin(), map[string]string{"api_key": tooLong, "base_url": draftUpstream.srv.URL}).Want(t, 422)
+	if strings.Contains(string(bad.Body), tooLong) {
+		t.Fatal("validation included the submitted credential")
+	}
+	for _, base := range []string{"https://10.0.0.2/v1", "https://169.254.169.254/v1", "https://user:pass@example.com/v1"} {
+		e.Do("POST", endpoint, e.admin(), map[string]string{"api_key": draftKey, "base_url": base}).Want(t, 422)
+	}
+	var result ProviderTest
+	e.Do("POST", endpoint, e.admin(), draft).Want(t, 200).JSON(t, &result)
+	if !result.OK || !slices.Equal(result.Models, []string{"alpha", "zeta"}) {
+		t.Fatalf("draft models: %+v", result)
+	}
+	if requests := draftUpstream.modelRequests(); !slices.Equal(requests, []string{"Bearer " + draftKey}) {
+		t.Fatalf("draft model requests: %v", requests)
+	}
+	if n := e.count(`SELECT count(*) FROM ai_provider_keys WHERE workspace_id = $1`, e.WS.ID); n != 0 {
+		t.Fatal("draft model lookup stored an AI key")
+	}
+
+	e.Do("PUT", "/v1/ai/provider", e.admin(), map[string]string{
+		"kind": KeyOpenAI, "api_key": savedKey, "base_url": savedUpstream.srv.URL + "/v1", "model": "saved-default",
+	}).Want(t, 200)
+	e.Do("GET", "/v1/ai/models", e.viewer(), nil).Want(t, 200)
+	savedUpstream.setModels("new-fast", "saved-default")
+	e.Do("POST", endpoint, e.admin(), map[string]string{"base_url": draftUpstream.srv.URL + "/v1"}).Want(t, 422)
+	e.Do("POST", endpoint, e.admin(), map[string]string{"api_key": draftKey}).Want(t, 422)
+	if requests := draftUpstream.modelRequests(); len(requests) != 1 {
+		t.Fatal("an incomplete draft was sent upstream")
+	}
+	e.Do("POST", endpoint, e.admin(), map[string]string{}).Want(t, 200).JSON(t, &result)
+	if !result.OK || !slices.Equal(result.Models, []string{"new-fast", "saved-default"}) {
+		t.Fatalf("saved models: %+v", result)
+	}
+	if requests := savedUpstream.modelRequests(); !slices.Equal(requests, []string{"Bearer " + savedKey, "Bearer " + savedKey, "Bearer " + savedKey}) {
+		t.Fatalf("saved model requests: %v", requests)
+	}
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]string{"fast_model": "new-fast"}).Want(t, 200)
+	// A different API process may still hold an older catalog when saving newer selections.
+	savedUpstream.setModels("new-main", "new-widget", "saved-default")
+	e.Do("PATCH", "/v1/ai/settings", e.admin(), map[string]string{"model": "new-main", "widget_model": "new-widget"}).Want(t, 200)
+	if requests := savedUpstream.modelRequests(); len(requests) != 4 {
+		t.Fatalf("settings validation should refresh once on cache miss; got %d model requests", len(requests))
+	}
+	if draftUpstream.calls() != 0 || savedUpstream.calls() != 0 || e.F.calls() != 0 {
+		t.Fatal("model lookup generated a completion")
+	}
+}
+
+func TestProviderModelLookupWithoutPublishedModels(t *testing.T) {
+	e := newEnv(t, opts{})
+	upstream := newOwnFake(t)
+	const endpoint = "/v1/ai/provider/models"
+	draft := map[string]string{"api_key": "sk-provider-test-only", "base_url": upstream.srv.URL + "/v1"}
+	var result ProviderTest
+	e.Do("POST", endpoint, e.admin(), draft).Want(t, 200).JSON(t, &result)
+	if result.OK || result.Reason != "model_list_unavailable" || result.Models == nil || len(result.Models) != 0 || upstream.calls() != 0 {
+		t.Fatalf("unsupported model listing: %+v, %d completions", result, upstream.calls())
+	}
+	draft["kind"], draft["model"] = KeyOpenAI, "manual-model"
+	e.Do("POST", "/v1/ai/provider/test", e.admin(), draft).Want(t, 200).JSON(t, &result)
+	if !result.OK || upstream.calls() != 1 {
+		t.Fatal("connection test must fall back to a manual model completion")
+	}
+	e.Do("PUT", "/v1/ai/provider", e.admin(), draft).Want(t, 200)
+	if upstream.calls() != 2 {
+		t.Fatal("saving must fall back to a manual model completion")
+	}
+	upstream.setModels([]string{}...)
+	e.Do("POST", endpoint, e.admin(), nil).Want(t, 200).JSON(t, &result)
+	if !result.OK || result.Models == nil || len(result.Models) != 0 || upstream.calls() != 2 {
+		t.Fatalf("empty model listing: %+v, %d completions", result, upstream.calls())
+	}
+}
+
+func TestPersistedTierRefreshesModelCatalogOnMiss(t *testing.T) {
+	e := newEnv(t, opts{disabled: true})
+	upstream := newOwnFake(t, "provider-default", "prior-model")
+	e.Do("PUT", "/v1/ai/provider", e.admin(), map[string]string{
+		"kind": KeyOpenAI, "api_key": "sk-provider-test-only", "base_url": upstream.srv.URL + "/v1", "model": "provider-default",
+	}).Want(t, 200)
+	e.Do("GET", "/v1/ai/models", e.viewer(), nil).Want(t, 200)
+	ctx := context.Background()
+	rt, err := e.S.routeFor(ctx, e.WS.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := func(id string) string {
+		return e.S.tierModelOn(ctx, rt, hd.AISettings{Model: id}, tierDefault)
+	}
+	if got := model("prior-model"); got != "prior-model" || len(upstream.modelRequests()) != 2 {
+		t.Fatalf("known cached model should not probe again: model=%q, requests=%d", got, len(upstream.modelRequests()))
+	}
+	upstream.setModels("provider-default", "prior-model", "next-model")
+	if got := model("next-model"); got != "next-model" || len(upstream.modelRequests()) != 3 {
+		t.Fatalf("first fresh-cache miss should refresh and use new model: model=%q, requests=%d", got, len(upstream.modelRequests()))
+	}
+	if got := model("unavailable"); got != "provider-default" || len(upstream.modelRequests()) != 3 {
+		t.Fatalf("subsequent misses should be suppressed: model=%q, requests=%d", got, len(upstream.modelRequests()))
+	}
+	rt.entry.catMu.Lock()
+	rt.entry.catMissRefreshed = time.Now().Add(-time.Minute)
+	rt.entry.cat = nil
+	rt.entry.catIDs = nil
+	rt.entry.catMu.Unlock()
+	upstream.setModels()
+	got := e.S.tierModelOn(ctx, rt, hd.AISettings{Model: "unavailable", FastModel: "also-unavailable"}, tierFast)
+	if got != "provider-default" || len(upstream.modelRequests()) != 4 {
+		t.Fatalf("unloaded unavailable catalog should be queried once for both tiers: model=%q, requests=%d", got, len(upstream.modelRequests()))
+	}
+}
+
+func TestOwnKeyDevelopmentTunnelSelection(t *testing.T) {
+	cfg := &config.Config{Env: "development", AIByOKDevTunnelHosts: []string{"provider.example"}}
+	s := &Service{d: &deps.Deps{Cfg: cfg}, guardDev: true}
+	for _, base := range []string{"https://provider.example/v1", "https://PROVIDER.example:443/v1"} {
+		if g := s.guard(base); g.DevelopmentTunnelHost != "provider.example" {
+			t.Errorf("development tunnel not selected for %q", base)
+		}
+	}
+	for _, base := range []string{"https://provider.example.other/v1", "https://provider.example:8443/v1", "http://provider.example/v1", "https://user@provider.example/v1"} {
+		if g := s.guard(base); g.DevelopmentTunnelHost != "" {
+			t.Errorf("development tunnel selected for %q", base)
+		}
+	}
+	cfg.Env = "production"
+	if g := s.guard("https://provider.example/v1"); g.DevelopmentTunnelHost != "" {
+		t.Fatal("development tunnel selected in production")
 	}
 }
 

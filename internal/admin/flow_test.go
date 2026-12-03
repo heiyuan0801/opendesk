@@ -35,8 +35,11 @@ import (
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/images"
 	"github.com/useopendesk/opendesk/internal/natsx"
 	"github.com/useopendesk/opendesk/internal/plan"
+	"github.com/useopendesk/opendesk/internal/sitebrand"
+	"github.com/useopendesk/opendesk/internal/sitepolicy"
 	"github.com/useopendesk/opendesk/internal/storage"
 )
 
@@ -97,6 +100,9 @@ func newEnv(t *testing.T) *env {
 	api := humachi.New(r, huma.DefaultConfig("test", "0"))
 	core.Register(d, api, r)
 	Register(d, api, r)
+	sitepolicy.Register(d, api, r)
+	sitebrand.Register(api, d)
+	images.Register(d, r)
 	srv := httptest.NewServer(r)
 	t.Cleanup(func() {
 		srv.Close()

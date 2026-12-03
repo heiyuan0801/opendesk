@@ -13,7 +13,7 @@ enum SignInOutcome: Sendable, Equatable {
 ///
 /// Each account keeps its own session: a refresh token in the Keychain under its
 /// own item (`DeviceAccount.tokenKey`) and one `APIClient` for the app's life, so
-/// its refreshes never race. Accounts may be on different servers.
+/// its refreshes never race.
 @MainActor
 @Observable
 final class SessionStore {
@@ -28,6 +28,7 @@ final class SessionStore {
     private(set) var phase: Phase = .launching
     /// The open account's server (the last one used while signed out).
     private(set) var instance: Instance
+    private(set) var links: InstanceLinks
     private(set) var authConfig: AuthConfig?
     private(set) var user: User? {
         // Times of day follow the signed-in person's clock.
@@ -57,6 +58,7 @@ final class SessionStore {
     init() {
         let start = Self.launchInstance()
         instance = start
+        links = InstanceLinks(instance: start)
         api = APIClient(instance: start)
         attest = AppAttestClient(api: api)
         signInFlow = SignInFlow(instance: start, adding: false)
@@ -64,20 +66,22 @@ final class SessionStore {
     }
 
     private static func launchInstance() -> Instance {
+        if let fixed = Instance.fixedHosted { return fixed }
         #if DEBUG
         if DemoMode.isOn { return DemoMode.instance }
         if let raw = AppInfo.debugValue("OPENDESK_DEBUG_SERVER") {
+            #if targetEnvironment(simulator)
             if raw == "local" { return .localDev }
+            #endif
             if let origin = try? InstanceResolver.normalize(raw) {
-                if origin == Instance.cloudAppOrigin { return .cloud }
-                if let api = AppInfo.debugValue("OPENDESK_DEBUG_API").flatMap(URL.init(string:)) {
-                    return Instance(appOrigin: origin, apiURL: api, gatewayURL: AppInfo.debugValue("OPENDESK_DEBUG_GATEWAY").flatMap(URL.init(string:)), selfHosted: true)
-                }
-                return Instance(appOrigin: origin, apiURL: origin, gatewayURL: nil, selfHosted: true)
+                let api = AppInfo.debugValue("OPENDESK_DEBUG_API").flatMap { InstanceResolver.webURL($0) } ?? origin
+                let gateway = AppInfo.debugValue("OPENDESK_DEBUG_GATEWAY").flatMap { InstanceResolver.gatewayURL($0, origin: origin) }
+                return Instance(appOrigin: origin, apiURL: api, gatewayURL: gateway, selfHosted: true)
             }
         }
         #endif
-        return Preferences.instance ?? .cloud
+        if let saved = Preferences.instance, saved.isConfigured, saved.usesAllowedTransport { return saved }
+        return Instance.bundledDefault ?? .unconfigured
     }
 
     // MARK: Roles
@@ -95,7 +99,7 @@ final class SessionStore {
         guard let target = accounts.first(where: { $0.id == saved.active }) ?? accounts.first else {
             // A version with one account kept its token under the server alone: it becomes the first account.
             let legacy = AccountKeyring.legacyTokenKey(for: signInFlow.instance)
-            guard KeychainStore.get(legacy) != nil else {
+            guard signInFlow.instance.isConfigured, KeychainStore.get(legacy) != nil else {
                 phase = .signedOut
                 return
             }
@@ -167,6 +171,7 @@ final class SessionStore {
         phase = .launching
         api = client
         instance = client.instance
+        links = InstanceLinks(instance: client.instance)
         attest = AppAttestClient(api: client)
         authConfig = configs[client.instance.storageKey]
         user = nil
@@ -243,6 +248,11 @@ final class SessionStore {
         if let config { configs[instance.storageKey] = config }
         authConfig = configs[instance.storageKey]
         if authConfig == nil { Task { await loadAuthConfig() } }
+        links = InstanceLinks(instance: client.instance)
+        Task {
+            let loaded = await InstanceLinks.load(from: client)
+            if client === self.api { self.links = loaded }
+        }
         user = me.user
         memberships = me.memberships
         workspace = nil
@@ -415,7 +425,7 @@ final class SessionStore {
         clients = [:]
         let saved = AccountKeyring.load()
         accounts = saved.accounts
-        signInFlow.useInstance(Preferences.instance ?? .cloud, config: nil)
+        signInFlow.useInstance(Self.launchInstance(), config: nil)
         if let next = accounts.first(where: { $0.id == saved.active }) ?? accounts.first {
             Task { await open(client(for: next), account: next) }
         }

@@ -6,6 +6,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { AdminLanguageSelect } from "@/components/AdminLanguageSelect";
 import { AdminPill, EnvPill, Lockup } from "@/components/brand";
 import { CodeField, codeReady, type CodeMode } from "@/components/CodeField";
 import { Notice } from "@/components/layout";
@@ -134,7 +135,10 @@ export default function Login() {
           <div className="flex items-center gap-2 border-b border-line-soft px-6 py-4 sm:px-8">
             <Lockup className="h-[16px] text-fg" />
             <AdminPill />
-            <EnvPill label={config.envLabel} className="ml-auto" />
+            <div className="ml-auto flex items-center gap-2">
+              <EnvPill label={config.envLabel} />
+              <AdminLanguageSelect />
+            </div>
           </div>
           <div className="px-6 py-7 sm:px-8">
             {step === "password" ? (

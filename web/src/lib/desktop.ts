@@ -29,6 +29,8 @@ export interface OpendeskDesktop {
   setBadge(count: number): void;
   oauth(startUrl: string): Promise<{ code: string; verifier: string } | { error: string }>;
   openExternal(url: string): void;
+  /** Absent in desktop builds that always offer the server picker. */
+  canSwitchServer?: boolean;
   switchServer(): void;
   onNavigate(cb: (path: string) => void): () => void;
   /** Auto-update; absent in desktop builds older than the update banner. */
@@ -51,6 +53,7 @@ function detect(): OpendeskDesktop | null {
 /** The desktop bridge, or null in a browser. */
 export const desktop: OpendeskDesktop | null = detect();
 export const isDesktop = desktop !== null;
+export const desktopServerSwitcher = desktop?.canSwitchServer === false ? null : desktop;
 
 /**
  * Marks <html data-desktop="darwin|win32|linux"> so the layout can make room for

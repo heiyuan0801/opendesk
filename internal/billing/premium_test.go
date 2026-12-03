@@ -127,6 +127,27 @@ func TestProHasCollab(t *testing.T) {
 	}
 }
 
+func TestRotatingStripePricePreservesSubscriptionPlan(t *testing.T) {
+	e := newEnv(t, true)
+	owner, _, sub := proWorkspace(t, e)
+	current := func(id string, want string, monthly float64) {
+		t.Helper()
+		expect(t, e.event(id, "customer.subscription.updated", e.fake.subJSON(sub.ID)), 200, "")
+		b := owner.do("GET", "/v1/billing", nil)
+		if b.str("plan") != want || b.str("subscription_plan") != want || b.num("ai", "monthly_usd") != monthly {
+			t.Fatalf("%s: got billing %s, want %s with %g AI USD", id, b.Raw, want, monthly)
+		}
+	}
+	e.fake.setPrice(sub.ID, "price_premium", "month")
+	current("evt_original_premium_price", "premium", 15)
+	e.d.Cfg.StripePricePremium = "price_premium_replacement"
+	current("evt_legacy_premium_price", "premium", 15)
+	e.fake.setPrice(sub.ID, "price_pro", "month")
+	current("evt_current_pro_price", "pro", 10)
+	e.fake.setPrice(sub.ID, "price_premium_replacement", "month")
+	current("evt_current_premium_price", "premium", 15)
+}
+
 func TestChangePlan(t *testing.T) {
 	e := newEnv(t, true)
 	owner, wid, sub := proWorkspace(t, e)

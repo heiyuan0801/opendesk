@@ -1,0 +1,12 @@
+{
+  "title": "Connexion par un tiers",
+  "description": "Enregistrez une application web OAuth auprès de chaque fournisseur. Ajoutez exactement l’URL de rappel affichée ci-dessous, puis renseignez les identifiants pour activer la connexion.",
+  "enabled": "Activer la connexion avec {{provider}}",
+  "callback": "URL de rappel",
+  "xHint": "En production, utilisez une application web OAuth 2.0 confidentielle et une URL de rappel HTTPS publique. Pour créer un compte, X doit autoriser l’accès à l’adresse e-mail confirmée.",
+  "clientId": "ID client",
+  "clientSecret": "Secret client",
+  "keepSecret": "Un secret est enregistré. Laissez ce champ vide pour le conserver.",
+  "credentialsHint": "Saisissez des identifiants valides. Si vous changez l’ID client, saisissez aussi le nouveau secret.",
+  "saved": "Les paramètres de connexion avec {{provider}} ont été enregistrés."
+}

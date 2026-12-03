@@ -1,0 +1,36 @@
+{
+  "title": "Politiques du site",
+  "editor": "Éditeur de politiques",
+  "documentType": "Type de document",
+  "language": "Langue du document",
+  "documentTitle": "Titre",
+  "body": "Texte du document",
+  "bodyHint": "Utilisez du texte brut. Laissez une ligne vide entre les paragraphes.",
+  "lengthError": "Le titre peut contenir jusqu’à {{titleMax}} caractères et le texte jusqu’à {{bodyMax}} caractères.",
+  "published": "Publié",
+  "unpublished": "Non publié",
+  "changesToPublish": "Des modifications restent à publier.",
+  "openPublished": "Ouvrir la page publique",
+  "saveDraft": "Enregistrer le brouillon",
+  "publish": "Publier",
+  "unpublish": "Dépublier",
+  "unpublishDescription": "Retirer cette version linguistique du site public ?",
+  "translation": "Traduction automatique",
+  "sourceLanguage": "Traduire depuis",
+  "sourceMissing": "Enregistrez le titre et le texte dans une autre langue pour l’utiliser comme source.",
+  "translationUnavailable": "Configurez un fournisseur compatible avec OpenAI pour générer des traductions.",
+  "generate": "Générer la traduction",
+  "translationPreview": "Vérifier la traduction",
+  "applyTranslation": "Insérer dans l’éditeur",
+  "kinds": {
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions d’utilisation",
+    "refund": "Politique de remboursement et d’annulation",
+    "contact": "Contact et assistance"
+  },
+  "saved": {
+    "draft": "Brouillon enregistré",
+    "publish": "Document publié",
+    "unpublish": "Document dépublié"
+  }
+}

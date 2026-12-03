@@ -1,0 +1,60 @@
+{
+  "title": "Plans and payments",
+  "status": "Active billing",
+  "active": "Accepting payments through {{providers}}.",
+  "selfHosted": "Payments are off. Workspaces use the self-hosted plan.",
+  "pending": "Saved changes are pending. Restart the API and workers together to apply them.",
+  "restartHint": "Saved billing changes take effect after the API and workers restart.",
+  "saved": "Billing settings saved.",
+  "plans": "Plan catalog",
+  "planHint": "Leave a field blank to use the plan default. The AI allowance and storage for paid subscriptions are per seat, or one unit for a prepaid workspace.",
+  "prepaid": "Prepaid CNY prices",
+  "prepaidHint": "Enter amounts in fen. Leave an option empty to omit it. Existing orders keep their recorded amount and duration.",
+  "webhook": "Payment notification URL",
+  "credentialSaved": "Saved. Leave blank to keep it.",
+  "enable": "Enable {{provider}}",
+  "provider": {
+    "stripe": "Stripe",
+    "wechat": "WeChat Pay",
+    "alipay": "Alipay"
+  },
+  "hint": {
+    "stripe": "Use Stripe Price IDs for recurring per-seat subscriptions and an optional one-time AI top-up. Stripe verifies the secret key and prices without charging.",
+    "wechat": "One-time prepaid checkout. The API notification URL must use public HTTPS.",
+    "alipay": "One-time prepaid checkout. The API notification URL must use public HTTPS."
+  },
+  "plan": {
+    "free": "Free",
+    "pro": "Pro",
+    "premium": "Premium"
+  },
+  "trialHint": "Enter 0 to disable trials, or 1–730 days for the first Stripe subscription of an eligible workspace. Stripe collects a payment method before the trial begins.",
+  "field": {
+    "trial_days": "Stripe free trial days",
+    "name": "Display name",
+    "description": "Description",
+    "max_mailboxes": "Mailbox limit",
+    "max_members": "Member limit",
+    "monthly_ai_usd": "Monthly AI allowance (USD)",
+    "import_files_per_message": "Import attachments per message",
+    "import_message_bytes": "Import bytes per message",
+    "import_bytes": "Total import bytes",
+    "collab_storage_bytes": "Collab storage (bytes)",
+    "pro_month": "Pro monthly",
+    "pro_year": "Pro yearly",
+    "premium_month": "Premium monthly",
+    "premium_year": "Premium yearly",
+    "top_up": "AI top-up price ID",
+    "secret_key": "Stripe secret key",
+    "webhook_secret": "Webhook signing secret",
+    "app_id": "Application ID",
+    "merchant_id": "Merchant ID",
+    "serial": "Merchant certificate serial",
+    "private_key": "Merchant private key",
+    "api_v3_key": "API v3 key",
+    "public_key_id": "WeChat Pay public key ID",
+    "public_key": "Payment platform public key",
+    "seller_id": "Seller ID",
+    "sandbox": "Sandbox mode"
+  }
+}

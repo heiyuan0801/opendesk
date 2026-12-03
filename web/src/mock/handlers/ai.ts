@@ -1,8 +1,8 @@
 // Mock AI platform routes (contracts/ai.md): config, settings, semantic search
 // and KB article drafts. `?mock_ai=off` behaves like an instance with no
-// provider: config says disabled and every other AI route answers 404.
+// provider. A workspace can still connect and use its own provider.
 
-import type { AIConfig, AIModels, AISettings, AssistantAutoTool, DecisionEngine, KbArticle, KBArticleDraft, SearchResults, Ticket } from "@/lib/api/types";
+import type { AIConfig, AIModels, AISettings, AITranslationConfig, AssistantAutoTool, DecisionEngine, KbArticle, KBArticleDraft, SearchResults, Ticket } from "@/lib/api/types";
 import { ASSISTANT_AUTO_TOOLS } from "@/lib/api/types";
 import { db, userRef, type WsData } from "../db";
 import { addressHit, addressMatch, addressQuery, contactAddresses } from "../tickets";
@@ -34,15 +34,30 @@ export function assertAiInstance() {
   if (aiOff()) throw aiDisabled();
 }
 
+function hasAiProvider(ws: WsData): boolean {
+  return !aiOff() || !!aiKeyOf(ws);
+}
+
+/** `?mock_translation=bilibili` enables the dedicated platform channel for demo use. */
+export function translationConfig(ws: WsData, settings = ws.ai): AITranslationConfig {
+  const bilibili_available = typeof location !== "undefined" && new URLSearchParams(location.search).get("mock_translation") === "bilibili";
+  const workspace_ai_available = hasAiProvider(ws);
+  const default_provider = bilibili_available ? "bilibili" : "workspace_ai";
+  const choice = settings.translation_provider ?? "default";
+  const provider = choice === "default" ? default_provider : choice;
+  const enabled = settings.enabled && (provider === "bilibili" ? bilibili_available : workspace_ai_available);
+  return { enabled, default_provider, provider, workspace_ai_available, bilibili_available };
+}
+
 /** Admin-only AI settings routes (settings:write). */
 export function requireAiAdmin(ws: WsData, detail = "Only admins can change AI settings") {
   const r = role(ws);
   if (r !== "owner" && r !== "admin") throw forbidden(detail);
 }
 
-/** Throws 404 ai_disabled when the instance has no AI, 403 ai_off when the workspace turned it off. */
+/** Throws 404 ai_disabled without a provider, 403 ai_off when the workspace turned AI off. */
 export function assertAi(ws: WsData) {
-  if (aiOff()) throw new HttpError(404, "ai_disabled", "AI isn't set up on this instance.");
+  if (!hasAiProvider(ws)) throw aiDisabled();
   if (!ws.ai.enabled) throw new HttpError(403, "ai_off", "AI is turned off for this workspace.");
 }
 
@@ -51,19 +66,23 @@ function role(ws: WsData) {
 }
 
 function config(ws: WsData): AIConfig {
-  if (aiOff()) {
-    return { enabled: false, provider: "none", models: { default: "", fast: "" }, embeddings: false, features: { ...ws.ai, enabled: false }, costs: {}, metered: false, assistant_name: ASSISTANT_NAME, decisions: decisionEngine() };
+  const translation = translationConfig(ws);
+  if (!hasAiProvider(ws)) {
+    return { enabled: false, provider: "none", models: { default: "", fast: "" }, embeddings: false, features: ws.ai, translation, costs: {}, metered: false, assistant_name: ASSISTANT_NAME, decisions: decisionEngine() };
   }
   const m = effectiveModels(ws);
   const key = aiKeyOf(ws);
+  const costs = configCosts(ws);
+  if (translation.provider === "bilibili") delete costs.translate;
   return {
     enabled: true,
     provider: key?.kind ?? "openrouter",
     own_key: !!key,
     models: { default: m.model, fast: m.fast },
-    embeddings: true,
+    embeddings: !aiOff(),
     features: ws.ai,
-    costs: configCosts(ws),
+    translation,
+    costs,
     metered: true,
     assistant_name: ASSISTANT_NAME,
     decisions: decisionsOnOwnKey(ws) ? { provider: "typesafe", model: "jev-latest", connected: true } : decisionEngine(),
@@ -223,7 +242,8 @@ export function draftArticle(ws: WsData, ticketIds: string[], topic: string): KB
 function settingsPatch(ctx: Ctx): Partial<AISettings> {
   const b = ctx.body;
   const out: Partial<AISettings> = {};
-  for (const k of ["enabled", "auto_triage", "auto_summarize", "widget_answers", "assistant", "assistant_peer", "draft_tools"] as const) {
+  for (const k of ["enabled", "auto_triage", "auto_summarize", "auto_translate_incoming", "auto_translate_outgoing",
+    "widget_answers", "assistant", "assistant_peer", "draft_tools"] as const) {
     if (k in b) {
       if (typeof b[k] !== "boolean") throw invalid(`${k} must be true or false`);
       out[k] = b[k];
@@ -235,6 +255,12 @@ function settingsPatch(ctx: Ctx): Partial<AISettings> {
       throw invalid(`assistant_auto takes only ${ASSISTANT_AUTO_TOOLS.join(", ")}`);
     }
     out.assistant_auto = [...new Set(list as AssistantAutoTool[])];
+  }
+  if ("translation_provider" in b) {
+    if (b.translation_provider !== "default" && b.translation_provider !== "workspace_ai" && b.translation_provider !== "bilibili") {
+      throw invalid("Choose a translation channel");
+    }
+    out.translation_provider = b.translation_provider;
   }
   if ("tone" in b) {
     if (typeof b.tone !== "string") throw invalid("tone must be text");
@@ -289,18 +315,24 @@ export function registerAi() {
   get("/v1/ai/config", (ctx) => config(ctx.ws));
 
   get("/v1/ai/models", (ctx): AIModels => {
-    assertAiInstance();
+    if (!hasAiProvider(ctx.ws)) throw aiDisabled();
     return structuredClone(offeredModels(ctx.ws));
   });
 
   registerAiProvider();
 
   patch("/v1/ai/settings", (ctx) => {
-    assertAiInstance();
     requireAiAdmin(ctx.ws);
     if (!isRecord(ctx.body)) throw invalid("Body must be an object");
     const changes = settingsPatch(ctx);
-    ctx.ws.ai = { ...ctx.ws.ai, ...changes };
+    const next = { ...ctx.ws.ai, ...changes };
+    const translation = translationConfig(ctx.ws, next);
+    if (!hasAiProvider(ctx.ws) && Object.keys(changes).some((key) => !["translation_provider", "auto_translate_incoming", "auto_translate_outgoing", "enabled"].includes(key))) {
+      throw aiDisabled();
+    }
+    if ((changes.auto_translate_incoming || changes.auto_translate_outgoing) &&
+        !(translation.provider === "bilibili" ? translation.bilibili_available : translation.workspace_ai_available)) throw aiDisabled();
+    ctx.ws.ai = next;
     ctx.ws.audit.unshift({
       id: uuid(),
       actor: { type: "user", user: userRef(db.meId), api_key_id: null },
@@ -313,6 +345,7 @@ export function registerAi() {
     });
     ctx.ws.workspace.settings = { ...ctx.ws.workspace.settings, ai: ctx.ws.ai };
     publish(ctx.ws, "workspace.updated", { workspace: ctx.ws.workspace, changes: ["settings"] });
+    if (Object.keys(changes).length > 0) publish(ctx.ws, "ai_settings.updated", {});
     return ctx.ws.ai;
   });
 

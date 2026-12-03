@@ -17,7 +17,7 @@
 
 import { app, dialog, autoUpdater as squirrel, Notification } from "electron";
 import { autoUpdater, type ProgressInfo, type UpdateInfo } from "electron-updater";
-import { devArg, isDev, RELEASE_NOTES_URL, UPDATE_INTERVAL_MS } from "./env";
+import { devArg, isDev, releaseNotesURL, UPDATE_INTERVAL_MS, updatesEnabled } from "./env";
 import { store, type UpdateChannel } from "./store";
 import { newerVersion } from "./versions";
 
@@ -132,6 +132,7 @@ export function startUpdater(onChange: (s: UpdateState, statusChanged: boolean) 
     demoState();
     return;
   }
+  if (!updatesEnabled) return;
   started = true;
   // Downloads start here, so a version no newer than the one ready is not fetched again.
   autoUpdater.autoDownload = false;
@@ -163,7 +164,7 @@ export function startUpdater(onChange: (s: UpdateState, statusChanged: boolean) 
     staged().then(
       () => {
         fetching = null;
-        const next: Ready = { status: "ready", version: info.version, notes_url: RELEASE_NOTES_URL(info.version) };
+        const next: Ready = { status: "ready", version: info.version, notes_url: releaseNotesURL(info.version) };
         const fresh = next.version !== ready?.version;
         ready = next;
         set(next);
@@ -217,6 +218,7 @@ export async function checkNow(parent: Electron.BrowserWindow | null) {
     await show("Updates are checked in installed builds", "Development builds don't update themselves.");
     return;
   }
+  if (!started) return;
   if (ready) {
     const r = await dialog.showMessageBox({ message: `opendesk ${ready.version} is ready`, detail: "Restart opendesk to install it.", buttons: ["Restart now", "Later"], defaultId: 0, cancelId: 1 });
     if (r.response === 0) restartToUpdate();
@@ -246,6 +248,6 @@ export async function checkNow(parent: Electron.BrowserWindow | null) {
 function demoState() {
   if (!isDev) return;
   const demo = devArg("update");
-  if (demo === "ready") set({ status: "ready", version: "9.9.9", notes_url: RELEASE_NOTES_URL("9.9.9") });
+  if (demo === "ready") set({ status: "ready", version: "9.9.9", notes_url: releaseNotesURL("9.9.9") });
   else if (demo === "downloading") set({ status: "downloading", version: "9.9.9", percent: 42 });
 }

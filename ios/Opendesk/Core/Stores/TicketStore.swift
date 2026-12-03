@@ -675,13 +675,23 @@ final class TicketStore {
     }
 
     /// Ollie translates a customer's message into the reader's language.
-    func translate(_ message: Message) async throws {
-        struct Body: Encodable, Sendable { let html: String; let target: String }
+    func translate(_ message: Message, incomingCache: Bool) async throws {
+        struct Body: Encodable, Sendable {
+            let html: String
+            let target: String
+            let ticket_id: String?
+            let message_id: String?
+        }
         guard translations[message.id] == nil, !translating.contains(message.id) else { return }
         translating.insert(message.id)
         defer { translating.remove(message.id) }
         let html = message.bodyHTML.isEmpty ? HTMLText.html(fromPlain: message.bodyText) : message.bodyHTML
-        let result: Translation = try await api.post("v1/ai/translate", body: Body(html: html, target: Self.readerLanguage))
+        let useCache = incomingCache && !message.isPartial && message.isInbound && message.author.type == "contact"
+            && !message.isNote && message.threadID == nil && !message.isHidden && message.authFailed == false
+            && !message.ticketID.isEmpty && !message.id.isEmpty
+        let body = Body(html: html, target: Self.readerLanguage, ticket_id: useCache ? message.ticketID : nil,
+                        message_id: useCache ? message.id : nil)
+        let result: Translation = try await api.post("v1/ai/translate", body: body)
         translations[message.id] = result
     }
 

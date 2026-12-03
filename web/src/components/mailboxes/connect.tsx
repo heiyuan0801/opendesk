@@ -11,12 +11,12 @@ import { api } from "@/lib/api/endpoints";
 import { isApiError } from "@/lib/api/client";
 import type { MailDetection, MailboxCause, MailboxConnectOptions, MailboxTestLeg, MailEndpoint, SyncStart } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
-import { config } from "@/lib/config";
+import { config, docsURL } from "@/lib/config";
 import { tone } from "@/lib/tones";
 import { ProviderLogo } from "./ProviderLogo";
 import { qk } from "@/lib/queries";
 
-const DOCS_OAUTH = "https://docs.opendesk.sh/self-hosting/configuration/#mailbox-sign-in";
+const DOCS_OAUTH = docsURL("self-hosting/configuration/#mailbox-sign-in");
 
 export function useConnectOptions() {
   return useQuery({ queryKey: qk.of("mailboxes", "connect-options"), queryFn: () => api.mailboxes.connectOptions(), staleTime: 5 * 60_000 });
@@ -352,7 +352,7 @@ export function NotConfiguredPanel({ provider }: { provider: Provider }) {
           ))}
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <ExternalButton href={DOCS_OAUTH}>{t("connect.notConfigured.docs")}</ExternalButton>
+          {DOCS_OAUTH && <ExternalButton href={DOCS_OAUTH}>{t("connect.notConfigured.docs")}</ExternalButton>}
           <span className="text-xs text-fg-3">{t("connect.notConfigured.alternatives")}</span>
         </div>
       </div>

@@ -5,10 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { tone } from "@/lib/tones";
 import { create } from "zustand";
-import type { Activity, Mailbox, Member, Message, SavedReply, Thread, Ticket, TicketStatus } from "@/lib/api/types";
+import type { Activity, Mailbox, Member, Message, SavedReply, Thread, Ticket, TicketStatus, TranslationProvider } from "@/lib/api/types";
 import { api, type SendMessageBody } from "@/lib/api/endpoints";
 import { q, qk, upsertInList } from "@/lib/queries";
 import { useSession } from "@/lib/session";
+import { useAI } from "@/lib/ai";
 import { realtime } from "@/lib/realtime/manager";
 import { ForwardedEmail, SideIncludedChips, useSideInclude } from "./SideIncludes";
 import { cn } from "@/lib/cn";
@@ -27,6 +28,7 @@ import { matchVars, refreshTags, templateExtension, VarSuggestPopup, type VarIte
 import { variableText } from "./composerTemplates";
 import { ReplySignature } from "./ReplySignature";
 import { ReplyPreview } from "./ReplyPreview";
+import { ReplyTranslation, hasReplyText, type ReplyTranslationChoice } from "./ReplyTranslation";
 import { ScheduledReplyControls, ScheduleReplyDialog } from "./ScheduledReply";
 import { SendButton } from "./SendButton";
 import { ChatReplyLine } from "./ChatReplyLine";
@@ -35,6 +37,7 @@ import { useDisplay } from "../fields";
 import { useTicketViewers } from "../presence";
 import { useUpdateTicket } from "../useTicketActions";
 import { ComposerAiMenu, ComposerAiStatus, ComposerSources, useComposerAi } from "@/components/ai/ticket/ComposerAi";
+import { messageLanguage, ticketLanguage } from "@/components/ai/ticket/text";
 import { SuggestedReplyCard } from "./SuggestedReply";
 import { SharedDraftBar } from "./SharedDraft";
 import { useReplyDraftSync } from "./replyDraft";
@@ -85,6 +88,9 @@ type Draft = {
   /** Saved replies used: their actions apply to the ticket once the message is sent. */
   savedReplyIds?: string[];
 };
+
+type SubmitOptions = { as?: "note"; checked?: boolean; filled?: boolean; sendAt?: string; translation?: ReplyTranslationChoice };
+type TranslationRequest = { ticketId: string; provider?: TranslationProvider; draft: Draft; uploads: Upload[]; status?: TicketStatus; options: SubmitOptions };
 
 // Drafts survive switching tickets (memory only).
 const useDrafts = create<Record<string, Draft>>(() => ({}));
@@ -351,6 +357,19 @@ export const Composer = forwardRef<
   const userName = useSession((s) => s.user!.name);
   const { data: workspace } = useQuery(q.workspace());
   const { data: messages } = useQuery(q.messages(ticket.id));
+  const aiConfig = useAI();
+  const autoTranslate = aiConfig.translationEnabled && !!aiConfig.features?.auto_translate_outgoing;
+  const translationProvider = aiConfig.config?.translation?.provider;
+  const [translationRequest, setTranslationRequest] = useState<TranslationRequest | null>(null);
+  // Keep the preview tied to the reply that opened it. A restored shared draft,
+  // a changed provider, recipient or attachment requires a new send confirmation.
+  const translating = autoTranslate && translationRequest?.ticketId === ticket.id && translationRequest.draft === draft && translationRequest.uploads === uploads
+    && translationRequest.provider === translationProvider
+    ? translationRequest
+    : null;
+  useEffect(() => {
+    if (translationRequest && !translating) setTranslationRequest(null);
+  }, [translationRequest, translating]);
   // Email replies wait a few seconds by default, chat replies go at once (settings).
   const undoSeconds = undoSecondsFor(workspace?.settings, ticket.channel);
   const sendThread = useSendThread(ticket);
@@ -367,7 +386,7 @@ export const Composer = forwardRef<
   /** Ollie drafts a reply; false when it can't here (AI off, the composer is disabled, or a side
    * conversation is being written, where a draft could carry the customer's details). */
   const draftReply = () => {
-    if (!ai.available || disabled || mode === "thread") return false;
+    if (!ai.available || disabled || mode === "thread" || translating) return false;
     if (mode !== "reply") setDraft({ mode: "reply" });
     ai.draft();
     return true;
@@ -567,8 +586,8 @@ export const Composer = forwardRef<
   useEffect(() => setPlaceholderWarn(null), [draft.html, mode]);
 
   /** Sends what is written; `as` sends it as a note instead, `checked` skips the mention check, `filled` the placeholder check. */
-  const submit = (status?: TicketStatus, opts: { as?: "note"; checked?: boolean; filled?: boolean; sendAt?: string } = {}) => {
-    if (!canSend) return;
+  const submit = (status?: TicketStatus, opts: SubmitOptions = {}) => {
+    if (!canSend || !!translating !== !!opts.translation) return;
     if (mode === "thread") return submitThread(status);
     const kind = opts.as ?? mode;
     const reply = kind === "reply";
@@ -593,6 +612,11 @@ export const Composer = forwardRef<
       if (found.length) return setPlaceholderWarn({ found, status, checked: opts.checked });
     }
     setPlaceholderWarn(null);
+    if (reply && autoTranslate && !opts.translation && hasReplyText(draft.html)) {
+      setTranslationRequest({ ticketId: ticket.id, provider: translationProvider, draft, uploads, status, options: opts });
+      if (opts.sendAt) setScheduleOpen(false);
+      return;
+    }
     if (opts.as === "note" && draft.fromNote) {
       // A reply written from a note, kept as a note: it goes back into that note (edited if
       // the words changed) rather than adding the same words twice. Its status went with
@@ -608,7 +632,7 @@ export const Composer = forwardRef<
     }
     const body: SendMessageBody = {
       kind,
-      body_html: draft.html,
+      body_html: opts.translation?.kind === "translated" ? opts.translation.html : draft.html,
       to: reply && draft.to ? draft.to : undefined,
       cc: reply && draft.cc.length ? draft.cc : undefined,
       bcc: reply && draft.bcc.length ? draft.bcc : undefined,
@@ -622,6 +646,7 @@ export const Composer = forwardRef<
       from_note_id: reply ? draft.fromNote : undefined,
       saved_reply_ids: draft.savedReplyIds?.length ? draft.savedReplyIds : undefined,
     };
+    if (opts.translation) setTranslationRequest(null);
     if (opts.sendAt) { scheduleReply.mutate({ at: opts.sendAt, body }); return; }
     const tempId = `tmp-${Date.now().toString(36)}`;
     retries.current.set(tempId, body);
@@ -676,10 +701,15 @@ export const Composer = forwardRef<
   });
   const recipient = draft.to?.length ? draft.to.join(", ") : (defaultTo ?? ticket.contact?.name ?? t("composer.theCustomer"));
   // One click away in the To row: the customer's address and the Reply-To of their latest email.
-  const toSuggestions = useMemo(() => {
-    const last = [...(messages ?? [])].reverse().find((m) => m.direction === "inbound" && m.kind === "reply");
-    return [...new Set([defaultTo, ticket.contact?.email, last?.reply_to].filter((a): a is string => !!a).map((a) => a.toLowerCase()))];
-  }, [messages, defaultTo, ticket.contact?.email]);
+  const latestCustomerMessage = useMemo(() => [...(messages ?? [])].reverse().find((m) => m.direction === "inbound" && m.kind === "reply"), [messages]);
+  const translationReference = translating ? [...(messages ?? [])].reverse().find((m) =>
+    m.direction === "inbound" && m.kind === "reply" && m.author.type === "contact" && !m.thread_id &&
+    !m.deleted_at && !m.purged_at && !m.sent_as_reply_id && !m.auth_failed && m.body_text.trim(),
+  ) : undefined;
+  const toSuggestions = useMemo(() =>
+    [...new Set([defaultTo, ticket.contact?.email, latestCustomerMessage?.reply_to].filter((a): a is string => !!a).map((a) => a.toLowerCase()))],
+    [defaultTo, ticket.contact?.email, latestCustomerMessage?.reply_to],
+  );
   // An email reply: from one of my own addresses, or from a team address.
   const replyMailbox = teams.mailbox(replyMailboxId);
   const emailReply = mode === "reply" && (!!personalSender || (!!replyMailbox && (ticket.channel === "email" || !!ticket.mailbox_id)));
@@ -978,7 +1008,7 @@ export const Composer = forwardRef<
               extensions={extensions}
               onSubmit={() => submit()}
               onKeyDown={onKeyDown}
-              editable={!disabled && !ai.busy && !scheduled}
+              editable={!disabled && !ai.busy && !scheduled && !translating}
               contentClassName={cn("max-h-[40vh] transition-[min-height] duration-200 ease-out motion-reduce:transition-none", open ? "min-h-[96px]" : "min-h-[44px]")}
               afterContent={
                 forwarding ? (
@@ -997,7 +1027,7 @@ export const Composer = forwardRef<
               toolbarEnd={
                 <>
                   {/* Ollie writes from the ticket, so it stays out of what goes to a third party. */}
-                  {!threadMode && <ComposerAiMenu ai={ai} hasDraft={!!draft.html} disabled={disabled} />}
+                  {!threadMode && <ComposerAiMenu ai={ai} hasDraft={!!draft.html} disabled={disabled || !!translating} />}
                   <input ref={fileInput} type="file" multiple={!whatsappReply} hidden onChange={(e) => e.target.files && upload(e.target.files)} />
                   <Tooltip content={t("composer.attach")}>
                     <button
@@ -1028,7 +1058,7 @@ export const Composer = forwardRef<
                     note={note}
                     sideTo={threadMode ? (thread ? [...thread.to, ...thread.cc] : [...draft.threadTo, ...draft.threadCc]) : undefined}
                     include={starting ? include : undefined}
-                    disabled={!canSend}
+                    disabled={!canSend || !!translating}
                     busy={busyUploads}
                     onSchedule={mode === "reply" && !draft.fromNote ? () => setScheduleOpen(true) : undefined}
                     onSend={submit}
@@ -1068,6 +1098,19 @@ export const Composer = forwardRef<
         <VarSuggestPopup />
         {templatesOpen && whatsapp?.connection_id && (
           <WhatsAppTemplateDialog ticket={ticket} connectionId={whatsapp.connection_id} onClose={() => setTemplatesOpen(false)} />
+        )}
+        {translating && (
+          <ReplyTranslation
+            ticketId={ticket.id}
+            provider={translating.provider}
+            html={draft.html}
+            customerLanguage={translationReference ? messageLanguage(translationReference, ticket) : ticketLanguage(ticket)}
+            customerMessage={translationReference ? `${translationReference.id}:${translationReference.edited_at ?? ""}` : null}
+            scheduled={!!translating.options.sendAt}
+            canSend={canSend}
+            onClose={() => setTranslationRequest(null)}
+            onChoose={(translation) => submit(translating.status, { ...translating.options, translation })}
+          />
         )}
         {emailReply && (
           <ReplyPreview

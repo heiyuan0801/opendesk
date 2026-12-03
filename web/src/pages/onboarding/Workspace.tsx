@@ -10,6 +10,7 @@ import { OnboardingSteps, offersProducts } from "@/components/auth/OnboardingSte
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import { reloadSession, selectWorkspace, useSession, useWorkspace } from "@/lib/session";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { DeleteAccountDialog } from "@/components/account/DeleteAccountDialog";
 import { track } from "@/lib/analytics";
 import { Trans, useTranslation } from "react-i18next";
@@ -54,7 +55,7 @@ export default function Workspace() {
   return (
     <div>
       {hasWorkspaces && current && (
-        <Link to="/" className="-ml-1 mb-6 inline-flex h-6 items-center gap-0.5 rounded-md pl-0.5 pr-1.5 text-[12.5px] text-fg-3 hover:bg-hover hover:text-fg">
+        <Link to={WORKSPACE_HOME} className="-ml-1 mb-6 inline-flex h-6 items-center gap-0.5 rounded-md pl-0.5 pr-1.5 text-[12.5px] text-fg-3 hover:bg-hover hover:text-fg">
           <ChevronLeft className="size-3.5" />
           {a("backTo", { name: current.name })}
         </Link>

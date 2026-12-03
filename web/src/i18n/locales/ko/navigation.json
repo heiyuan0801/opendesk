@@ -1,0 +1,16 @@
+{
+  "titles": {
+    "logIn": "로그인",
+    "createYourAccount": "계정 만들기",
+    "resetYourPassword": "비밀번호 재설정",
+    "chooseANewPassword": "새 비밀번호 선택",
+    "verifyYourEmail": "이메일 인증",
+    "signingIn": "로그인 중",
+    "notificationEmails": "이메일 알림",
+    "joinWorkspace": "워크스페이스 참여",
+    "connectAnApp": "앱 연결",
+    "createAWorkspace": "워크스페이스 만들기",
+    "connectAMailbox": "사서함 연결",
+    "whatIsItFor": "어떤 용도로 사용하나요?"
+  }
+}

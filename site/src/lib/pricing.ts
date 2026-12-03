@@ -91,7 +91,7 @@ export const PLANS: Plan[] = [
     price: '$0',
     unit: 'free, unlimited',
     note: 'Apache-2.0',
-    cta: { label: 'Read the install guide', href: 'https://docs.opendesk.sh/getting-started/quickstart-self-host/' },
+    cta: { label: 'Open source', href: '/open-source/' },
     limits: ['Unlimited mailboxes', 'Unlimited team members', 'Unlimited AI with your own key', 'Every feature, Collab included'],
   },
 ];

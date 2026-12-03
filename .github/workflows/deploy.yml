@@ -447,8 +447,9 @@ jobs:
         if: steps.want.outputs.run == 'true' && matrix.project == 'app'
         working-directory: web
         env:
-          APP_API_URL: https://api.opendesk.sh
-          APP_GATEWAY_URL: wss://gateway.opendesk.sh/socket
+          APP_API_URL: ${{ vars.PUBLIC_OPENDESK_API_URL || (github.repository == 'useopendesk/opendesk' && 'https://api.opendesk.sh' || 'https://heykefu.com') }}
+          APP_GATEWAY_URL: ${{ vars.PUBLIC_OPENDESK_GATEWAY_URL || (github.repository == 'useopendesk/opendesk' && 'wss://gateway.opendesk.sh/socket' || 'wss://heykefu.com/socket') }}
+          VITE_OPENDESK_DOCS_URL: ${{ vars.PUBLIC_OPENDESK_DOCS_URL || (github.repository == 'useopendesk/opendesk' && 'https://docs.opendesk.sh' || '') }}
           WEB_POSTHOG_KEY: ${{ vars.WEB_POSTHOG_KEY }}
           WEB_POSTHOG_HOST: ${{ vars.WEB_POSTHOG_HOST }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
@@ -502,6 +503,12 @@ jobs:
         if: steps.want.outputs.run == 'true' && matrix.project == 'site'
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLIC_OPENDESK_SITE_URL: ${{ vars.PUBLIC_OPENDESK_SITE_URL || (github.repository == 'useopendesk/opendesk' && 'https://opendesk.sh' || '') }}
+          PUBLIC_OPENDESK_APP_URL: ${{ vars.PUBLIC_OPENDESK_APP_URL || (github.repository == 'useopendesk/opendesk' && 'https://app.opendesk.sh' || '') }}
+          PUBLIC_OPENDESK_API_URL: ${{ vars.PUBLIC_OPENDESK_API_URL || (github.repository == 'useopendesk/opendesk' && 'https://api.opendesk.sh' || '') }}
+          PUBLIC_OPENDESK_DOCS_URL: ${{ vars.PUBLIC_OPENDESK_DOCS_URL || (github.repository == 'useopendesk/opendesk' && 'https://docs.opendesk.sh' || '') }}
+          PUBLIC_OPENDESK_SITE_NAME: ${{ vars.PUBLIC_OPENDESK_SITE_NAME }}
+          PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.PUBLIC_GOOGLE_SITE_VERIFICATION }}
           # The site's analytics; its postbuild adds PostHog to the CSP only when set.
           PUBLIC_POSTHOG_KEY: ${{ vars.WEB_POSTHOG_KEY }}
           PUBLIC_POSTHOG_HOST: ${{ vars.WEB_POSTHOG_HOST }}
@@ -521,6 +528,11 @@ jobs:
       - name: Build docs
         if: steps.want.outputs.run == 'true' && matrix.project == 'docs'
         working-directory: docs
+        env:
+          PUBLIC_OPENDESK_SITE_URL: ${{ vars.PUBLIC_OPENDESK_SITE_URL || (github.repository == 'useopendesk/opendesk' && 'https://opendesk.sh' || '') }}
+          PUBLIC_OPENDESK_APP_URL: ${{ vars.PUBLIC_OPENDESK_APP_URL || (github.repository == 'useopendesk/opendesk' && 'https://app.opendesk.sh' || '') }}
+          PUBLIC_OPENDESK_API_URL: ${{ vars.PUBLIC_OPENDESK_API_URL || (github.repository == 'useopendesk/opendesk' && 'https://api.opendesk.sh' || '') }}
+          PUBLIC_OPENDESK_DOCS_URL: ${{ vars.PUBLIC_OPENDESK_DOCS_URL || (github.repository == 'useopendesk/opendesk' && 'https://docs.opendesk.sh' || '') }}
         run: |
           pnpm install --frozen-lockfile
           pnpm build

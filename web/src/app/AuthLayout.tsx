@@ -2,12 +2,18 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Lockup, Mark } from "@/components/brand";
+import { rememberAuthLocale, useAuthLocale } from "@/components/auth/locale";
+import { ProductLockup, ProductMark } from "@/components/brand";
+import { LanguageSwitcher } from "@/components/help/locale";
 import { PriorityIcon, SlaPill, StatusIcon } from "@/components/indicators";
 import { Avatar } from "@/components/ui/avatar";
 import { TagChip } from "@/components/ui/badge";
 import type { Priority, TicketStatus } from "@/lib/api/types";
-import { desktop } from "@/lib/desktop";
+import { desktop, desktopServerSwitcher } from "@/lib/desktop";
+import { customBrand, hasCustomIdentity } from "@/lib/config";
+import { WORKSPACE_HOME } from "@/lib/products";
+import { useSitePolicies } from "@/lib/sitePolicies";
+import { AUTH_LOCALES } from "@/i18n";
 
 /**
  * Sign-in flows and onboarding: the same layered surfaces as the app, a white
@@ -15,14 +21,16 @@ import { desktop } from "@/lib/desktop";
  * of a shared inbox filling in live.
  */
 export function AuthLayout() {
+  const locale = useAuthLocale();
   const { t: a } = useTranslation("auth");
+  const { website, docs, policies } = useSitePolicies(locale);
   if (desktop) return <DesktopAuthLayout />;
   return (
     <div className="relative flex min-h-dvh flex-col bg-frame">
       {/* In the desktop app this strip is the title bar: it drags the window and clears its controls. */}
       <header className="window-drag relative flex h-14 items-center px-6 desktop-glass:h-12 desktop-mac:pl-(--window-inset-left) desktop-win:pr-[max(1.5rem,var(--window-inset-right))]">
-        <Link to="/" aria-label={a("opendeskHome")} className="text-fg">
-          <Lockup className="h-[18px]" />
+        <Link to={WORKSPACE_HOME} aria-label={customBrand && hasCustomIdentity(customBrand) ? customBrand.name : a("opendeskHome")} className="text-fg">
+          <ProductLockup className="h-[18px]" />
         </Link>
       </header>
       <main className="relative flex flex-1 items-start justify-center px-4 pb-12 pt-[5vh] md:items-center md:pt-0">
@@ -35,10 +43,13 @@ export function AuthLayout() {
           <InboxPreview />
         </div>
       </main>
-      <footer className="relative flex h-12 items-center justify-center gap-4 text-xs text-fg-4">
-        <a href="https://opendesk.sh" className="hover:text-fg-2">opendesk.sh</a>
-        <a href="https://docs.opendesk.sh" className="hover:text-fg-2">{a("docs")}</a>
-        <a href="https://opendesk.sh/privacy" className="hover:text-fg-2">{a("privacy")}</a>
+      <footer className="relative flex min-h-12 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-xs text-fg-4">
+        {website && <a href={website} className="hover:text-fg-2">{a("website")}</a>}
+        {docs && <a href={docs} className="hover:text-fg-2">{a("docs")}</a>}
+        {Array.from(policies.values(), (policy) => (
+          <a key={policy.kind} href={policy.url} hrefLang={policy.language} lang={policy.language} className="hover:text-fg-2">{policy.title}</a>
+        ))}
+        <LanguageSwitcher current={locale} locales={AUTH_LOCALES} rememberChoice={rememberAuthLocale} />
       </footer>
     </div>
   );
@@ -46,8 +57,8 @@ export function AuthLayout() {
 
 /**
  * The desktop app: an app window, not a web page. One quiet column on a plain surface,
- * the mark above it, nothing in the title bar but the window controls, and which server
- * this window is signed in to (with a way to change it) at the foot.
+ * the mark above it and the window controls. Shells with a server picker also
+ * show the current server and a way to change it.
  */
 function DesktopAuthLayout() {
   const { t } = useTranslation("shell");
@@ -57,18 +68,20 @@ function DesktopAuthLayout() {
       <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 pb-6">
         <div className="w-full max-w-[340px] animate-rise-in motion-reduce:animate-none">
           <div className="group mb-6 flex justify-center">
-            <Mark turn className="size-9 text-fg" />
+            <ProductMark className="size-9 text-fg" />
           </div>
           <Outlet />
         </div>
       </main>
-      <footer className="flex h-12 shrink-0 items-center justify-center gap-1.5 text-[12px] text-fg-4">
-        <span className="mono">{location.host}</span>
-        <span aria-hidden>·</span>
-        <button type="button" onClick={() => desktop?.switchServer()} className="font-medium text-fg-3 transition-colors hover:text-fg">
-          {t("desktop.changeServer")}
-        </button>
-      </footer>
+      {desktopServerSwitcher && (
+        <footer className="flex h-12 shrink-0 items-center justify-center gap-1.5 text-[12px] text-fg-4">
+          <span className="mono">{location.host}</span>
+          <span aria-hidden>·</span>
+          <button type="button" onClick={() => desktopServerSwitcher?.switchServer()} className="font-medium text-fg-3 transition-colors hover:text-fg">
+            {t("desktop.changeServer")}
+          </button>
+        </footer>
+      )}
     </div>
   );
 }

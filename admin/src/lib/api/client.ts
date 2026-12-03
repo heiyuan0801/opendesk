@@ -263,6 +263,7 @@ async function read<T>(res: Response): Promise<T> {
 
 function encode(body: unknown, headers: Record<string, string>): BodyInit | undefined {
   if (body === undefined) return undefined;
+  if (body instanceof FormData) return body;
   headers["Content-Type"] = "application/json";
   return JSON.stringify(body);
 }

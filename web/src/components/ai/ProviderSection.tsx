@@ -25,14 +25,16 @@ import { relLong } from "@/lib/format";
 import { q, qk } from "@/lib/queries";
 import { tone } from "@/lib/tones";
 import { DecisionsBlock } from "./DecisionsKey";
+import { ModelPicker, modelsFromIds } from "./ModelPicker";
 
-const KINDS: AIKeyKind[] = ["openrouter", "openai", "anthropic"];
+type ProviderOption = AIKeyKind | "weilai";
+const KINDS: ProviderOption[] = ["openrouter", "openai", "weilai", "anthropic"];
+const WEILAI_BASE_URL = "https://weilai.chat/v1";
 const PLACEHOLDER: Record<AIKeyKind, string> = { openrouter: "sk-or-v1-…", openai: "sk-…", anthropic: "sk-ant-…" };
 
-export function ProviderSection({ canEdit }: { canEdit: boolean }) {
-  const { t } = useTranslation("ai");
-  const { data, isLoading } = useQuery({ ...q.aiProvider(), enabled: canEdit });
-  const [editing, setEditing] = useState(false);
+export function ProviderSection({ editing, onEditingChange }: { editing: boolean; onEditingChange: (value: boolean) => void }) {
+  const { t } = useTranslation(["ai", "common"]);
+  const { data, isLoading, isError, refetch } = useQuery(q.aiProvider());
   const confirm = useConfirm();
   const qc = useQueryClient();
 
@@ -41,68 +43,82 @@ export function ProviderSection({ canEdit }: { canEdit: boolean }) {
     void qc.invalidateQueries({ queryKey: qk.aiProvider });
     void qc.invalidateQueries({ queryKey: qk.aiConfig });
     void qc.invalidateQueries({ queryKey: qk.aiModels });
+    void qc.invalidateQueries({ queryKey: qk.agentSetup });
+    void qc.invalidateQueries({ queryKey: qk.onboarding });
   };
   const remove = useMutation({
     mutationFn: () => api.ai.provider.remove(),
     onSuccess: () => {
       qc.setQueryData<AIProvider>(qk.aiProvider, (old) => (old ? { ...old, mode: "instance", key: null } : old));
       refresh();
-      setEditing(false);
+      onEditingChange(false);
       toast.success(t("provider.removed"));
     },
   });
 
-  if (!canEdit) return null;
-  const billing = data?.billing ?? true;
+  const hasInstance = !!data?.instance_provider && data.instance_provider !== "none";
+  const billing = hasInstance && !!data?.billing;
   const key = data?.key ?? null;
   const own = editing || !!key;
   const askRemove = () =>
-    confirm.show(billing ? t("provider.remove_body") : t("provider.remove_body_self_hosted"), () => remove.mutateAsync(), {
+    confirm.show(t(!hasInstance ? "provider.remove_body_no_instance" : billing ? "provider.remove_body" : "provider.remove_body_self_hosted"), () => remove.mutateAsync(), {
       title: t("provider.remove_title"),
       confirmLabel: t("provider.remove"),
       danger: true,
     });
 
   return (
-    <Section title={t("provider.title")} description={billing ? t("provider.description") : t("provider.description_self_hosted")}>
-      {isLoading || !data ? (
+    <Section title={t("provider.title")} description={data && t(!hasInstance ? "provider.description_workspace" : billing ? "provider.description" : "provider.description_self_hosted")}>
+      {isLoading ? (
         <div className="py-3.5">
           <Skeleton className="h-7 w-64 rounded-md" />
         </div>
+      ) : isError || !data ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 py-3.5 text-[12.5px] text-fg-3">
+          {t("provider.load_failed")}
+          <Button size="sm" onClick={() => void refetch()}>{t("common:actions.retry")}</Button>
+        </div>
       ) : (
         <>
-          <Row label={t("provider.runs_on")}>
-            <Segmented<"instance" | "own">
-              value={own ? "own" : "instance"}
-              onChange={(v) => {
-                if (v === "own") setEditing(true);
-                else if (key) askRemove();
-                else setEditing(false);
-              }}
-              options={[
-                { value: "instance", label: billing ? t("provider.balance") : t("provider.instance") },
-                { value: "own", label: t("provider.own") },
-              ]}
-            />
-          </Row>
-          {!own && (
+          {hasInstance ? (
+            <Row label={t("provider.runs_on")}>
+              <Segmented<"instance" | "own">
+                value={own ? "own" : "instance"}
+                onChange={(v) => {
+                  if (v === "own") onEditingChange(true);
+                  else if (key) askRemove();
+                  else onEditingChange(false);
+                }}
+                options={[
+                  { value: "instance", label: billing ? t("provider.balance") : t("provider.instance") },
+                  { value: "own", label: t("provider.own") },
+                ]}
+              />
+            </Row>
+          ) : !own && (
+            <Row label={t("provider.no_instance")}>
+              <Button size="sm" onClick={() => onEditingChange(true)}>{t("ai:settings.configure_provider")}</Button>
+            </Row>
+          )}
+          {!own && hasInstance && (
             <p className="py-3 text-[12px] leading-[18px] text-fg-3">
               {billing ? t("provider.instance_hint", { provider: data.instance_provider }) : t("provider.instance_hint_self_hosted", { provider: data.instance_provider })}
             </p>
           )}
-          {key && !editing && <SavedKey k={key} onReplace={() => setEditing(true)} onRemove={askRemove} />}
+          {key && !editing && <SavedKey k={key} onReplace={() => onEditingChange(true)} onRemove={askRemove} />}
           {editing && (
             <KeyForm
-              onCancel={() => setEditing(false)}
+              initialKind={key?.kind ?? (hasInstance ? "openrouter" : "openai")}
+              onCancel={() => onEditingChange(false)}
               onSaved={(p) => {
                 refresh(p);
-                setEditing(false);
+                onEditingChange(false);
                 toast.success(t("provider.saved"));
               }}
             />
           )}
-          {own && <p className="py-3 text-[11.5px] leading-[17px] text-fg-4">{billing ? t("provider.stays") : t("provider.stays_self_hosted")}</p>}
-          {data.decisions && <DecisionsBlock route={data.decisions} billing={billing} />}
+          {own && hasInstance && <p className="py-3 text-[11.5px] leading-[17px] text-fg-4">{billing ? t("provider.stays") : t("provider.stays_self_hosted")}</p>}
+          {data.decisions && <DecisionsBlock route={data.decisions} billing={data.billing} />}
         </>
       )}
     </Section>
@@ -179,62 +195,98 @@ export function StatusPill({ k, name, when }: { k: { status: AIKeyStatus }; name
   );
 }
 
-function KeyForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (p: AIProvider) => void }) {
+function KeyForm({ initialKind, onCancel, onSaved }: { initialKind: AIKeyKind; onCancel: () => void; onSaved: (p: AIProvider) => void }) {
   const { t } = useTranslation("ai");
-  const [kind, setKind] = useState<AIKeyKind>("openrouter");
+  const [option, setOption] = useState<ProviderOption>(initialKind);
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [model, setModel] = useState("");
   const [fastModel, setFastModel] = useState("");
   const [show, setShow] = useState(false);
+  const [modelIds, setModelIds] = useState<string[]>([]);
+  const [listing, setListing] = useState(false);
   const [result, setResult] = useState<AIProviderTest | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const kind = option === "weilai" ? "openai" : option;
+  const base = option === "weilai" ? WEILAI_BASE_URL : baseUrl.trim();
 
   const body = (): AIProviderKeyInput => {
     const b: AIProviderKeyInput = { kind, api_key: apiKey.trim() };
     if (kind === "openai") {
-      b.base_url = baseUrl.trim();
+      b.base_url = base;
       b.model = model.trim();
       if (fastModel.trim()) b.fast_model = fastModel.trim();
     }
     return b;
   };
-  const changed = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
+  const clearFeedback = () => {
+    setListing(false);
     setResult(null);
     setError(null);
   };
+  const changed = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    clearFeedback();
+  };
+  const changeConnection = (set: (v: string) => void, value: string) => {
+    changed(set)(value);
+    setModelIds([]);
+  };
+
+  const fetchModels = useMutation({
+    mutationFn: () => api.ai.provider.models({ base_url: base, api_key: apiKey.trim() }),
+    onMutate: () => {
+      clearFeedback();
+      setListing(true);
+    },
+    onSuccess: (response) => {
+      setResult(response);
+      if (response.ok) setModelIds(response.models);
+    },
+    onError: (e) => setError(errorMessage(e, t("provider.fetch_models_failed"))),
+  });
 
   const test = useMutation({
     mutationFn: () => api.ai.provider.test(body()),
-    onMutate: () => {
-      setResult(null);
-      setError(null);
+    onMutate: clearFeedback,
+    onSuccess: (response) => {
+      setResult(response);
+      if (response.models.length) setModelIds(response.models);
     },
-    onSuccess: setResult,
     onError: (e) => setError(errorMessage(e, t("provider.save_failed"))),
   });
   const save = useMutation({
     mutationFn: () => api.ai.provider.set(body()),
-    onMutate: () => setError(null),
+    onMutate: clearFeedback,
     onSuccess: onSaved,
     onError: (e) => setError(errorMessage(e, t("provider.save_failed"))),
   });
 
-  const ready = apiKey.trim().length >= 8 && (kind !== "openai" || (baseUrl.trim() !== "" && model.trim() !== ""));
-  const busy = test.isPending || save.isPending;
-  const suggestions = kind === "openai" && result?.models.length ? result.models.filter((m) => m !== model && m.toLowerCase().includes(model.trim().toLowerCase())).slice(0, 6) : [];
+  const canList = apiKey.trim().length >= 8 && !!base;
+  const ready = kind === "openai" ? canList && !!model.trim() : apiKey.trim().length >= 8;
+  const busy = fetchModels.isPending || test.isPending || save.isPending;
+  const canSave = ready && !busy && (listing || result?.ok !== false);
+  const models = modelsFromIds(modelIds);
 
   return (
     <form
       className="flex flex-col"
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready && !busy) save.mutate();
+        if (canSave) save.mutate();
       }}
     >
-      <Row label={t("provider.kind")} description={t(`provider.kind_${kind}_hint`)} stack>
-        <Segmented<AIKeyKind> value={kind} onChange={changed(setKind)} options={KINDS.map((k) => ({ value: k, label: t(`provider.kind_${k}`) }))} />
+      <Row label={t("provider.kind")} description={t(`provider.kind_${option}_hint`)} stack>
+        <fieldset disabled={busy}>
+          <Segmented<ProviderOption> className="flex-wrap" aria-label={t("provider.kind")} value={option} onChange={(next) => {
+            if (next === option) return;
+            setOption(next);
+            changeConnection(setApiKey, "");
+            setShow(false);
+            setModel("");
+            setFastModel("");
+          }} options={KINDS.map((k) => ({ value: k, label: t(`provider.kind_${k}`) }))} />
+        </fieldset>
       </Row>
       {kind === "openai" && (
         <Row label={t("provider.base_url")} description={t("provider.base_url_hint")} htmlFor="ai-key-base" stack>
@@ -243,10 +295,13 @@ function KeyForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (p: AIP
             className="mono max-w-[460px]"
             inputMode="url"
             autoComplete="off"
+            autoFocus={option !== "weilai"}
             spellCheck={false}
             placeholder="https://api.openai.com/v1"
-            value={baseUrl}
-            onChange={(e) => changed(setBaseUrl)(e.target.value)}
+            value={option === "weilai" ? WEILAI_BASE_URL : baseUrl}
+            readOnly={option === "weilai"}
+            disabled={busy}
+            onChange={(e) => changeConnection(setBaseUrl, e.target.value)}
           />
         </Row>
       )}
@@ -260,7 +315,8 @@ function KeyForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (p: AIP
           autoCapitalize="off"
           placeholder={PLACEHOLDER[kind]}
           value={apiKey}
-          onChange={(e) => changed(setApiKey)(e.target.value)}
+          disabled={busy}
+          onChange={(e) => changeConnection(setApiKey, e.target.value)}
           trailing={
             <Button type="button" size="xs" variant="ghost" square aria-label={show ? t("provider.hide_key") : t("provider.show_key")} onClick={() => setShow((v) => !v)}>
               {show ? <EyeOff /> : <Eye />}
@@ -272,36 +328,34 @@ function KeyForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (p: AIP
         <>
           <Row label={t("provider.model")} description={t("provider.model_hint")} htmlFor="ai-key-model" stack>
             <div className="flex max-w-[460px] flex-col gap-2">
-              <TextInput id="ai-key-model" className="mono" autoComplete="off" spellCheck={false} placeholder="gpt-5.6-sol" value={model} onChange={(e) => changed(setModel)(e.target.value)} />
-              {suggestions.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-3">
-                  <span>{t("provider.pick_model")}</span>
-                  {suggestions.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setModel(m)}
-                      className="mono rounded-sm bg-hover px-1.5 py-0.5 text-[11px] text-fg-2 transition-colors hover:bg-active hover:text-fg"
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <TextInput id="ai-key-model" className="mono min-w-[12rem] flex-1" autoComplete="off" spellCheck={false} placeholder="gpt-5.6-sol" value={model} disabled={busy} onChange={(e) => changed(setModel)(e.target.value)} />
+                <Button type="button" size="sm" variant="secondary" disabled={!canList || busy} loading={fetchModels.isPending} onClick={() => fetchModels.mutate()}>
+                  {t("provider.fetch_models")}
+                </Button>
+              </div>
+              {models.length > 0 && (
+                <ModelPicker value={model} onChange={changed(setModel)} models={models} aria-label={t("provider.model")} disabled={busy} />
               )}
             </div>
           </Row>
           <Row label={t("provider.fast_model")} description={t("provider.fast_model_hint")} htmlFor="ai-key-fast" stack>
-            <TextInput id="ai-key-fast" className="mono max-w-[460px]" autoComplete="off" spellCheck={false} value={fastModel} onChange={(e) => changed(setFastModel)(e.target.value)} />
+            <div className="flex max-w-[460px] flex-col gap-2">
+              <TextInput id="ai-key-fast" className="mono" autoComplete="off" spellCheck={false} value={fastModel} disabled={busy} onChange={(e) => changed(setFastModel)(e.target.value)} />
+              {models.length > 0 && (
+                <ModelPicker value={fastModel} onChange={changed(setFastModel)} models={models} defaultId={model} defaultLabel={t("provider.fast_model_default")} aria-label={t("provider.fast_model")} disabled={busy} />
+              )}
+            </div>
           </Row>
         </>
       )}
       <div className="flex flex-col gap-3 py-3.5">
-        {(result || error) && <TestResult result={result} error={error} />}
+        {(result || error) && <TestResult result={result} error={error} listing={listing} />}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" disabled={!ready || busy} loading={test.isPending} onClick={() => test.mutate()}>
             {test.isPending ? t("provider.testing") : t("provider.test")}
           </Button>
-          <Button type="submit" variant="primary" disabled={!ready || busy || result?.ok === false} loading={save.isPending}>
+          <Button type="submit" variant="primary" disabled={!canSave} loading={save.isPending}>
             {t("provider.save")}
           </Button>
           <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>
@@ -313,10 +367,12 @@ function KeyForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (p: AIP
   );
 }
 
-export function TestResult({ result, error }: { result: AIProviderTest | null; error: string | null }) {
+export function TestResult({ result, error, listing }: { result: AIProviderTest | null; error: string | null; listing?: boolean }) {
   const { t } = useTranslation("ai");
   const ok = !!result?.ok && !error;
-  const text = error ?? (result?.ok ? (result.models.length ? t("provider.test_ok", { count: result.models.length }) : t("provider.test_ok_none")) : result?.message);
+  const text = error ?? (result?.ok
+    ? (result.models.length ? t(listing ? "provider.models_loaded" : "provider.test_ok", { count: result.models.length }) : t(listing ? "provider.models_empty" : "provider.test_ok_none"))
+    : result?.reason ? t(`provider.test_failure.${result.reason}`) : result?.message);
   return (
     <div role="status" aria-live="polite" className={cn("flex items-start gap-2 rounded-md px-3 py-2 text-[12.5px] leading-[18px] animate-rise-in", ok ? tone.green.chip : tone.red.chip)}>
       {ok ? <CheckCircle2 className="mt-px size-3.5 shrink-0" /> : <TriangleAlert className="mt-px size-3.5 shrink-0" />}

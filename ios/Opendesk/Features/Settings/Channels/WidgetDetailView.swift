@@ -259,8 +259,7 @@ struct WidgetDetailView: View {
         var origin = instance.appOrigin.absoluteString
         while origin.hasSuffix("/") { origin.removeLast() }
         let api = instance.apiURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let inferred = instance.isCloud ? "https://api.opendesk.sh" : origin
-        let apiAttribute = api == inferred ? "" : " data-api=\"\(api)\""
+        let apiAttribute = api == origin ? "" : " data-api=\"\(api)\""
         return "<script src=\"\(origin)/widget/v1.js\" data-key=\"\(widget.key)\"\(apiAttribute) async></script>"
     }
 

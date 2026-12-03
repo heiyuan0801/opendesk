@@ -7,7 +7,7 @@ export async function GET(context: APIContext) {
   return rss({
     title: 'opendesk blog',
     description: 'Notes from the team building opendesk, the open-source helpdesk.',
-    site: context.site ?? 'https://opendesk.sh',
+    site: context.site ?? context.url,
     items: posts.map((p) => ({
       title: p.data.title,
       description: p.data.description,

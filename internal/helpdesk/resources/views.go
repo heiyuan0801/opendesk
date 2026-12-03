@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -33,8 +34,11 @@ type View struct {
 	// SectionIcon is the section's, set with PATCH /v1/view-sections: every view that names
 	// the section carries it.
 	SectionIcon *ViewIcon `json:"section_icon" doc:"What the sidebar shows beside the section's heading, the same on every view that names it; null for none"`
+	// DefaultNameKey lets clients translate the untouched views seeded with a workspace.
+	DefaultNameKey string `json:"default_name_key,omitempty" enum:"unassigned,mine,open"`
 
-	owner *uuid.UUID
+	owner  *uuid.UUID
+	seeded bool
 }
 
 // maxViewSection bounds a section's name.
@@ -55,14 +59,34 @@ type viewOut struct{ Body View }
 func scanView(r pgx.Row) (View, error) {
 	var v View
 	var raw, icon, sectionIcon []byte
-	if err := r.Scan(&v.ID, &v.Name, &v.owner, &raw, &v.Position, &v.TeamID, &icon, &v.Section, &sectionIcon); err != nil {
+	if err := r.Scan(&v.ID, &v.Name, &v.owner, &raw, &v.Position, &v.TeamID, &icon, &v.Section, &sectionIcon, &v.seeded); err != nil {
 		return v, err
 	}
 	v.Shared = v.owner == nil && v.TeamID == nil
 	_ = json.Unmarshal(raw, &v.Filters)
 	v.Icon = parseViewIcon(icon)
 	v.SectionIcon = parseViewIcon(sectionIcon)
+	v.DefaultNameKey = v.defaultNameKey()
 	return v, nil
+}
+
+func (v View) defaultNameKey() string {
+	if !v.seeded || !v.Shared {
+		return ""
+	}
+	for _, starter := range []struct {
+		name, key string
+		filters   hd.TicketFilters
+	}{
+		{"Unassigned", "unassigned", hd.TicketFilters{Status: []string{"open", "pending"}, Assignee: "none"}},
+		{"My open tickets", "mine", hd.TicketFilters{Status: []string{"open", "pending"}, Assignee: "me"}},
+		{"All open", "open", hd.TicketFilters{Status: []string{"open"}}},
+	} {
+		if v.Name == starter.name && reflect.DeepEqual(v.Filters, starter.filters) {
+			return starter.key
+		}
+	}
+	return ""
 }
 
 // parseViewIcon reads a stored icon; nil when there is none.
@@ -77,10 +101,11 @@ func parseViewIcon(raw []byte) *ViewIcon {
 	return &i
 }
 
-// viewSelect reads a view with its section's icon (view_sections, keyed by the section in
-// lower case).
+// A workspace and its starter views share a creation timestamp because their inserts
+// happen in one transaction. A later view with the same name is still user-authored.
 const viewSelect = `SELECT v.id, v.name, v.user_id, v.filters, v.position, v.team_id, v.icon, v.section,
-	(SELECT vs.icon FROM view_sections vs WHERE vs.workspace_id = v.workspace_id AND vs.key = lower(v.section)) FROM views v`
+	(SELECT vs.icon FROM view_sections vs WHERE vs.workspace_id = v.workspace_id AND vs.key = lower(v.section)),
+	(SELECT w.created_at = v.created_at FROM workspaces w WHERE w.id = v.workspace_id) FROM views v`
 
 // applyViewIcon sets the view's icon from the body; null clears it.
 func applyViewIcon(b viewWriteBody, v *View) error {
@@ -428,6 +453,7 @@ func registerViews(d *deps.Deps, api huma.API) {
 				if v.SectionIcon, err = sectionIcon(ctx, tx, p.WorkspaceID, v.Section); err != nil {
 					return err
 				}
+				v.DefaultNameKey = v.defaultNameKey()
 				return publishView(ctx, tx, p.WorkspaceID, "view.updated", v, map[string]any{"view": v})
 			})
 			if err != nil {

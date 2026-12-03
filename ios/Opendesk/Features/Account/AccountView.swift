@@ -137,22 +137,36 @@ private struct AccountHome: View {
 
     private var help: some View {
         AccountSection(title: "Help") {
-            Button {
-                web = URL(string: "https://docs.opendesk.sh/guides/iphone-app/").map(AccountWebPage.init)
-            } label: {
-                AccountRow(symbol: "book", tone: .violet, title: "Guide to the \(AppInfo.device) app") {
-                    Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
+            if let docs = session.links.docs("guides/iphone-app/") {
+                Button {
+                    web = AccountWebPage(url: docs)
+                } label: {
+                    AccountRow(symbol: "book", tone: .violet, title: "Guide to the \(AppInfo.device) app") {
+                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
+                    }
                 }
+                .buttonStyle(RowPressStyle())
+                AccountDivider()
             }
-            .buttonStyle(RowPressStyle())
-            AccountDivider()
-            Link(destination: URL(string: "mailto:team@opendesk.sh")!) {
-                AccountRow(symbol: "envelope", tone: .blue, title: "Write to us", subtitle: "team@opendesk.sh") {
-                    Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
+            if let email = session.links.supportEmail, let mail = URL(string: "mailto:\(email)") {
+                Link(destination: mail) {
+                    AccountRow(symbol: "envelope", tone: .blue, title: "Write to us", subtitle: email) {
+                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
+                    }
                 }
+                .buttonStyle(RowPressStyle())
+                AccountDivider()
+            } else if let contact = session.links.policy(.contact) {
+                Button {
+                    web = AccountWebPage(url: contact)
+                } label: {
+                    AccountRow(symbol: "envelope", tone: .blue, title: "Contact") {
+                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
+                    }
+                }
+                .buttonStyle(RowPressStyle())
+                AccountDivider()
             }
-            .buttonStyle(RowPressStyle())
-            AccountDivider()
             AccountLinkRow(route: .about, value: "Version \(AppInfo.version)")
         }
     }
@@ -283,7 +297,7 @@ private struct AccountFootnote: View {
     @Environment(AppEnvironment.self) private var env
 
     var body: some View {
-        Text("opendesk \(AppInfo.version) (\(AppInfo.build)) · \(env.session.instance.displayHost)")
+        Text("\(AppInfo.displayName) \(AppInfo.version) (\(AppInfo.build)) · \(env.session.instance.displayHost)")
             .font(ODFont.mono(11))
             .foregroundStyle(Theme.fg4)
             .frame(maxWidth: .infinity)

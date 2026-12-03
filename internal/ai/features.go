@@ -457,9 +457,11 @@ var delimTag = strings.NewReplacer("</draft", "‹/draft", "<draft", "‹draft",
 func neutralizeDelims(s string) string { return delimTag.Replace(s) }
 
 type TranslateInput struct {
-	HTML   *string `json:"html,omitempty" maxLength:"100000"`
-	Text   *string `json:"text,omitempty" maxLength:"50000"`
-	Target string  `json:"target" minLength:"2" maxLength:"35" doc:"BCP 47 language tag"`
+	HTML      *string `json:"html,omitempty" maxLength:"100000"`
+	Text      *string `json:"text,omitempty" maxLength:"50000"`
+	Target    string  `json:"target" minLength:"2" maxLength:"35" doc:"BCP 47 language tag"`
+	TicketID  string  `json:"ticket_id,omitempty" maxLength:"36" doc:"Ticket UUID for a stored customer message"`
+	MessageID string  `json:"message_id,omitempty" maxLength:"36" doc:"Customer message UUID, with ticket_id"`
 }
 
 type TranslateOutput struct {
@@ -478,15 +480,31 @@ func (s *Service) Translate(ctx context.Context, p *auth.Principal, in Translate
 	if target == "" || target == "und" {
 		return nil, httpx.Validation("target must be a BCP 47 language tag like en, de or pt-BR")
 	}
+	if (in.TicketID == "") != (in.MessageID == "") {
+		return nil, httpx.Validation("ticket_id and message_id must be sent together")
+	}
 	var content string
 	isHTML := in.HTML != nil
 	if isHTML {
-		content = hd.SanitizeRich(*in.HTML)
-		if utf8.RuneCountInString(*in.HTML) > 100000 {
+		content = *in.HTML
+	} else {
+		content = *in.Text
+	}
+	var source *incomingTranslation
+	if in.MessageID != "" {
+		var err error
+		source, content, err = s.incomingMessage(ctx, p, in, isHTML)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if isHTML {
+		if utf8.RuneCountInString(content) > 100000 {
 			return nil, httpx.Validation("html must be 100000 characters or less")
 		}
+		content = hd.SanitizeRich(content)
 	} else {
-		content = strings.TrimSpace(*in.Text)
+		content = strings.TrimSpace(content)
 		if utf8.RuneCountInString(content) > 50000 {
 			return nil, httpx.Validation("text must be 50000 characters or less")
 		}
@@ -494,9 +512,42 @@ func (s *Service) Translate(ctx context.Context, p *auth.Principal, in Translate
 	if strings.TrimSpace(hd.HTMLToText(content)) == "" {
 		return nil, httpx.Validation("nothing to translate")
 	}
-	if _, err := s.workspaceAI(ctx, p.WorkspaceID); err != nil {
+	set, provider, err := s.translationOn(ctx, p.WorkspaceID)
+	if err != nil {
 		return nil, err
 	}
+	if provider == hd.TranslationBilibili {
+		translator, err := s.bilibiliTranslator(ctx, p.WorkspaceID)
+		if err != nil {
+			return nil, err
+		}
+		key := s.translationCacheKey(p.WorkspaceID, source, content, target, isHTML, provider, translator.CacheRevision())
+		return s.cachedTranslation(ctx, key, func(ctx context.Context) (*TranslateOutput, error) {
+			return translateViaBilibili(ctx, translator, content, target, isHTML)
+		})
+	}
+	c := s.newCall(p.WorkspaceID, p.ActorUserID(), nil, "translate")
+	model := s.models.Fast
+	var key string
+	if source != nil && s.d.Cache != nil {
+		rt, err := c.route(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if rt.p == nil {
+			return nil, errDisabled
+		}
+		model = s.tierModelOn(ctx, rt, set, tierFast)
+		key = s.translationCacheKey(p.WorkspaceID, source, content, target, isHTML, provider, model, s.translationRouteRevision(rt))
+	} else {
+		model = c.resolveModel(ctx, model)
+	}
+	return s.cachedTranslation(ctx, key, func(ctx context.Context) (*TranslateOutput, error) {
+		return c.translateText(ctx, content, target, model, isHTML)
+	})
+}
+
+func (c *call) translateText(ctx context.Context, content, target, model string, isHTML bool) (*TranslateOutput, error) {
 	body := neutralizeDelims(content)
 	if !isHTML {
 		body = untrusted(content)
@@ -505,14 +556,13 @@ func (s *Service) Translate(ctx context.Context, p *auth.Principal, in Translate
 	if isHTML {
 		format = "HTML"
 	}
-	req := Request{Model: s.models.Fast, MaxTokens: 12000, Effort: "low", JSONSchema: translateSchema, SchemaName: "translation",
+	req := Request{Model: model, MaxTokens: 12000, Effort: "low", JSONSchema: translateSchema, SchemaName: "translation",
 		System: []Block{{Text: translateSystem, Cache: true}},
 		Messages: []Message{{Role: "user", Blocks: []Block{
 			{Text: block("text", []string{"format", format}, body)},
 			{Text: "Target language: " + target + ". Return JSON."},
 		}}}}
-	c := s.newCall(p.WorkspaceID, p.ActorUserID(), nil, "translate")
-	resp, err := c.run(ctx, req, nil)
+	resp, err := c.runResolved(ctx, req, nil)
 	if err != nil {
 		return nil, err
 	}

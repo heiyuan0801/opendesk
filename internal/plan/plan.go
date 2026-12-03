@@ -188,6 +188,7 @@ type Service struct {
 	// (billing: auto-recharge and running-low notices). It runs after the charge commits
 	// and never fails the call.
 	OnSpend func(ctx context.Context, wid uuid.UUID, before, after Micro)
+	catalog map[string]Offer
 }
 
 func (s *Service) enabled() bool { return s != nil && s.Billing }
@@ -237,15 +238,18 @@ func (s *Service) Entitlements(ctx context.Context, q db.Querier, wid uuid.UUID)
 	if err := Ensure(ctx, q, wid); err != nil {
 		return Entitlements{}, err
 	}
-	var planName, status string
+	var planName, status, prepaid string
 	var seats int
 	var o Overrides
 	var c Complimentary
 	var compPlan *string
 	e := Entitlements{BillingEnabled: true}
 	if err := q.QueryRow(ctx, `SELECT plan, status, seats, max_mailboxes_override, max_members_override, monthly_micro_usd_override,
-		collab_storage_override, complimentary_plan, complimentary_until FROM subscriptions WHERE workspace_id = $1`, wid).
-		Scan(&planName, &status, &seats, &o.MaxMailboxes, &o.MaxMembers, &o.MonthlyUSD, &o.CollabStorageBytes, &compPlan, &c.Until); err != nil {
+		collab_storage_override, complimentary_plan, complimentary_until,
+		COALESCE((SELECT plan FROM domestic_billing_terms WHERE workspace_id = $1 AND expires_at > now()
+			ORDER BY (plan = 'premium') DESC LIMIT 1), '')
+		FROM subscriptions WHERE workspace_id = $1`, wid).
+		Scan(&planName, &status, &seats, &o.MaxMailboxes, &o.MaxMembers, &o.MonthlyUSD, &o.CollabStorageBytes, &compPlan, &c.Until, &prepaid); err != nil {
 		return Entitlements{}, err
 	}
 	e.Plan, e.Status = Free, status
@@ -267,7 +271,11 @@ func (s *Service) Entitlements(ctx context.Context, q db.Querier, wid uuid.UUID)
 			}
 		}
 	}
-	e.limits(max(seats, 1))
+	if rank(prepaid) > rank(e.Plan) {
+		// A prepaid term is priced per workspace, so it buys one allowance unit.
+		e.Plan, seats = prepaid, 1
+	}
+	e.limits(s.offer(e.Plan), max(seats, 1))
 	if s.CollabOff {
 		e.Collab = false
 	}
@@ -275,26 +283,24 @@ func (s *Service) Entitlements(ctx context.Context, q db.Querier, wid uuid.UUID)
 	return e, nil
 }
 
-// limits sets the limits of e.Plan with seats paid seats.
-func (e *Entitlements) limits(seats int) {
-	n := int64(seats)
-	switch e.Plan {
-	case Premium:
-		e.Collab = true
-		e.MonthlyUSD = PremiumUSDPerSeat * Micro(n)
-		e.ImportFilesPerMessage, e.ImportMessageBytes = PaidImportFilesPerMessage, PaidImportMessageBytes
-		e.ImportBytes = PremiumImportBytesPerSeat * n
-		e.CollabStorageBytes = PremiumCollabStorageBytesPerSeat * n
-	case Pro:
-		e.Collab = true
-		e.MonthlyUSD = ProUSDPerSeat * Micro(n)
-		e.ImportFilesPerMessage, e.ImportMessageBytes = PaidImportFilesPerMessage, PaidImportMessageBytes
-		e.ImportBytes = ProImportBytesPerSeat * n
-		e.CollabStorageBytes = ProCollabStorageBytesPerSeat * n
-	default:
-		e.MaxMailboxes, e.MaxMembers, e.MonthlyUSD = FreeMaxMailboxes, FreeMaxMembers, FreeMonthlyUSD
-		e.ImportFilesPerMessage, e.ImportMessageBytes, e.ImportBytes = FreeImportFilesPerMessage, FreeImportMessageBytes, FreeImportBytes
+// limits sets the limits of e.Plan with seats allowance units.
+func (e *Entitlements) limits(offer Offer, seats int) {
+	e.Collab = PaidPlan(e.Plan)
+	if !e.Collab {
+		seats = 1
 	}
+	e.MaxMailboxes, e.MaxMembers = offer.MaxMailboxes, offer.MaxMembers
+	e.MonthlyUSD = Micro(scaleAllowance(int64(FromUSD(offer.MonthlyAIUSD)), seats))
+	e.ImportFilesPerMessage, e.ImportMessageBytes = offer.ImportFilesPerMessage, offer.ImportMessageBytes
+	e.ImportBytes = scaleAllowance(offer.ImportBytes, seats)
+	e.CollabStorageBytes = scaleAllowance(offer.CollabStorageBytes, seats)
+}
+
+func scaleAllowance(value int64, seats int) int64 {
+	if value != 0 && int64(seats) > math.MaxInt64/value {
+		return math.MaxInt64
+	}
+	return value * int64(seats)
 }
 
 // Complimentary is a plan an instance admin gave a workspace without a subscription

@@ -779,6 +779,7 @@ token, secret or verifier.
 
 `GET /v1/ai-clients/server` (members) describes the server for setup screens: `url`,
 `resource_metadata`, `authorization_server`, `scopes` and every tool with its scopes.
+A tool without required scopes reports `scopes: []`.
 `GET /v1/ai-clients/connections` lists connected clients (your own; admins see every member's):
 client name, redirect host, user, scopes, created and last used. `DELETE
 /v1/ai-clients/connections/{id}` disconnects one. Clients that send a header instead of OAuth

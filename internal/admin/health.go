@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/platformmail"
 	"github.com/useopendesk/opendesk/internal/version"
 )
 
@@ -143,6 +144,12 @@ func (s *svc) health(ctx context.Context) (AdminHealth, error) {
 	if err := q.QueryRow(ctx, `SELECT version, dirty FROM schema_migrations LIMIT 1`).Scan(&h.Database.SchemaVersion, &h.Database.Dirty); err != nil && err != pgx.ErrNoRows {
 		return h, err
 	}
+	mailSettings, err := platformmail.Current(ctx, s.d)
+	if err != nil {
+		return h, err
+	}
+	h.Config.SignupEnabled = mailSettings.SignupEnabled
+	h.Mail.Driver = mailSettings.Driver
 
 	h.NATS = AdminHealthNATS{OK: s.d.NATS != nil && s.d.NATS.IsConnected(), Embedded: cfg.NATSURL == ""}
 

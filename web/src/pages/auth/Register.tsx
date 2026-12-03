@@ -15,7 +15,10 @@ import { api } from "@/lib/api/endpoints";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { q } from "@/lib/queries";
 import { track } from "@/lib/analytics";
+import { brandText } from "@/lib/config";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { MAX_ACCOUNTS, useSession } from "@/lib/session";
+import { useSitePolicies } from "@/lib/sitePolicies";
 
 const route = getRouteApi("/auth/register");
 
@@ -42,6 +45,9 @@ export default function Register() {
   const { t: a } = useTranslation("auth");
   const schema = createSchema(a);
   const search = route.useSearch();
+  const { policies } = useSitePolicies(search.lang);
+  const terms = policies.get("terms");
+  const privacy = policies.get("privacy");
   const router = useRouter();
   const { t } = useTranslation("shell");
   // Add-account mode keeps the accounts signed in here.
@@ -72,6 +78,7 @@ export default function Register() {
         password,
         turnstile_token: token ?? undefined,
         invite_token: invite,
+        referral_code: search.ref,
       });
       track("signup_completed", { invited: !!invite });
       router.history.push(await completeSignIn(tok, search.next));
@@ -81,7 +88,7 @@ export default function Register() {
         setError(
           <>
              {a("anAccountAlreadyUsesThisEmail")}{" "}
-            <Link to="/login" search={{ next: search.next, add }} className="font-medium text-fg underline underline-offset-2">
+            <Link to="/login" search={{ next: search.next, add, lang: search.lang }} className="font-medium text-fg underline underline-offset-2">
               {a("logInInstead")}
             </Link>
           </>,
@@ -95,9 +102,9 @@ export default function Register() {
   if (closed)
     return (
       <div>
-        <AuthHeading title={a("signupsAreClosed")} subtitle={a("thisOpendeskInstanceOnlyAcceptsNewAccountsBy")} />
+        <AuthHeading title={a("signupsAreClosed")} subtitle={brandText(a("thisOpendeskInstanceOnlyAcceptsNewAccountsBy"))} />
         <Button variant="secondary" size="lg" className="w-full" asChild>
-          <Link to="/login">{a("backToLogIn")}</Link>
+          <Link to="/login" search={{ lang: search.lang }}>{a("backToLogIn")}</Link>
         </Button>
       </div>
     );
@@ -107,7 +114,7 @@ export default function Register() {
       <AuthHeading title={a("createYourAccount")} subtitle={invite ? a("youreJoiningAWorkspaceCreateAnAccountTo") : a("setUpASharedInboxForYourTeam")} />
       {!invite && (
         <>
-          <ProviderButtons next={search.next} verb="Sign up" />
+          <ProviderButtons next={search.next} verb="Sign up" referral={invite ? undefined : search.ref} />
           {!!cfg?.providers.length && <OrDivider />}
         </>
       )}
@@ -141,19 +148,21 @@ export default function Register() {
         <Button type="submit" variant="primary" size="lg" className="mt-1 w-full" loading={isSubmitting}>
           {a("createAccount")}
         </Button>
-        <p className="text-center text-[11.5px] leading-4 text-fg-4">
-          <Trans ns="auth" i18nKey="termsAgreement" components={{ terms: <a href="https://opendesk.sh/terms" className="underline underline-offset-2 hover:text-fg-2" />, privacy: <a href="https://opendesk.sh/privacy" className="underline underline-offset-2 hover:text-fg-2" /> }} />
-        </p>
+        {terms && privacy && (
+          <p className="text-center text-[11.5px] leading-4 text-fg-4">
+            <Trans ns="auth" i18nKey="termsAgreement" components={{ terms: <a href={terms.url} hrefLang={terms.language} className="underline underline-offset-2 hover:text-fg-2" />, privacy: <a href={privacy.url} hrefLang={privacy.language} className="underline underline-offset-2 hover:text-fg-2" /> }} />
+          </p>
+        )}
       </form>
       <p className="mt-7 text-center text-[12.5px] text-fg-3">
          {a("alreadyHaveAnAccount")}{" "}
-        <Link to="/login" search={{ next: search.next, add }} className="font-medium text-fg hover:underline">
+        <Link to="/login" search={{ next: search.next, add, lang: search.lang }} className="font-medium text-fg hover:underline">
           {a("logIn")}
         </Link>
       </p>
       {adding && (
         <p className="mt-3 text-center text-[12.5px] text-fg-3">
-          <Link to="/" className="font-medium text-fg-2 transition-colors hover:text-fg">
+          <Link to={WORKSPACE_HOME} className="font-medium text-fg-2 transition-colors hover:text-fg">
             {t("accounts.backPlain")}
           </Link>
         </p>

@@ -95,8 +95,8 @@ type agentConv struct {
 // loadAgentConv loads a chat conversation and reports nil when the agent must not reply:
 // AI or the agent off, not an open unassigned chat, handed off, or a team member replied.
 func (s *Service) loadAgentConv(ctx context.Context, wid, tid uuid.UUID) (*agentConv, error) {
-	if !s.Enabled() {
-		return nil, nil
+	if configured, err := s.llmConfigured(ctx, wid); err != nil || !configured {
+		return nil, err
 	}
 	st, err := hd.LoadSettings(ctx, s.d.DB.Pool, wid)
 	if err != nil {

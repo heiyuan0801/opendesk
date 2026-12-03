@@ -6,12 +6,14 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { pageview } from "@/lib/analytics";
+import { brandName } from "@/lib/config";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { queryClient } from "@/lib/queryClient";
 import { onAccountFallback } from "@/lib/session";
 import { useDesktopNavigation } from "./useDesktopBridge";
 
 // A page-specific title takes precedence while translated route titles refresh.
-let routeTitle = "opendesk";
+let routeTitle = brandName;
 let pageTitle: string | null = null;
 
 function useRouteTitle() {
@@ -20,7 +22,7 @@ function useRouteTitle() {
   const title = [...matches].reverse().find((m) => m.staticData?.title)?.staticData.title;
   const translatedTitle = title ? t(`titles.${title}`) : null;
   useEffect(() => {
-    routeTitle = translatedTitle ? `${translatedTitle} · opendesk` : "opendesk";
+    routeTitle = translatedTitle ? `${translatedTitle} · ${brandName}` : brandName;
     if (pageTitle === null) document.title = routeTitle;
   }, [translatedTitle]);
 }
@@ -40,7 +42,7 @@ function useAccountFallback() {
   useEffect(
     () =>
       onAccountFallback((s) => {
-        if (s.status === "authed") void navigate({ to: s.workspaceId ? "/" : "/onboarding" });
+        if (s.status === "authed") void navigate({ to: s.workspaceId ? WORKSPACE_HOME : "/onboarding" });
         else void navigate({ to: "/login", search: { next: location.pathname + location.search } });
       }),
     [navigate],
@@ -72,7 +74,7 @@ export function useDocumentTitle(title: string | null | undefined, { bare = fals
   useEffect(() => {
     if (!title) return;
     pageTitle = title;
-    document.title = bare ? title : `${title} · opendesk`;
+    document.title = bare ? title : `${title} · ${brandName}`;
     return () => {
       pageTitle = null;
       document.title = routeTitle;

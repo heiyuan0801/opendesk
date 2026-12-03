@@ -290,6 +290,12 @@ function applyInScope(qc: QueryClient, env: Envelope, ctx: ApplyContext): void {
       qc.setQueryData<Message[]>(qk.messages(tid), (old) => old?.filter((m) => m.id !== id));
       return;
     }
+    case "ai_settings.updated": {
+      for (const queryKey of [qk.aiConfig, qk.aiModels, qk.aiProvider, qk.agentSetup, qk.onboarding]) {
+        void qc.invalidateQueries({ queryKey, exact: true });
+      }
+      return;
+    }
     case "ai_suggested_reply.created":
     case "ai_suggested_reply.updated": {
       const s = d.suggested_reply as SuggestedReply | undefined;

@@ -5,6 +5,8 @@ pubDate: 2026-10-11
 tags: [launch]
 ---
 
+import { LINKS } from '../../lib/site';
+
 Support software holds some of the most sensitive conversations a company has: complaints, refunds, bugs, account problems. It is also where small teams feel tool sprawl most, with email in one place, chat in another and answers in a third.
 
 opendesk is our answer to both. It is a helpdesk you can read, run and own.
@@ -37,23 +39,17 @@ The same events go to webhooks, signed with HMAC-SHA256, so your own systems see
 The opendesk web app is a client of the public REST API. There is no private API behind it. If the app can do something, so can your code, with an API key scoped to exactly what it needs.
 
 ```bash
-curl https://api.opendesk.sh/v1/tickets?status=open \
+curl "$API_URL/v1/tickets?status=open" \
   -H "Authorization: Bearer od_live_..."
 ```
 
-The server generates an OpenAPI 3.1 spec, and the [API docs](https://docs.opendesk.sh/api/) cover authentication, pagination, idempotency, webhooks and realtime.
+The server generates an OpenAPI 3.1 spec, and the <a href={LINKS.apiReference}>API docs</a> cover authentication, pagination, idempotency, webhooks and realtime.
 
 ## One codebase, two ways to run it
 
 opendesk Cloud and self-hosted opendesk are the same code. There is no community edition with the good parts taken out.
 
-Self-hosting is one command on a Linux server with Docker:
-
-```bash
-curl -fsSL https://opendesk.sh/install.sh | sh
-```
-
-It sets up opendesk, the realtime gateway and Postgres behind Caddy on your domain, with HTTPS. Postgres is the only stateful dependency: background jobs and the event log live there, and the message bus runs inside the opendesk binary. Upgrades are a pull and a restart, because migrations run at boot.
+The self-hosted stack runs opendesk, the realtime gateway and Postgres behind Caddy. Postgres stores background jobs and the event log, and the message bus runs inside the opendesk binary. Migrations run at boot.
 
 If you would rather not run servers, [opendesk Cloud](/pricing/) runs it for you. It is free forever for one mailbox and one person, and $18 per user per month for everything unlimited.
 
@@ -65,4 +61,4 @@ opendesk connects to people's mailboxes, so we hold it to a written set of secur
 
 This is the first release. We will keep shipping in the open: every change lands in the [releases on GitHub](https://github.com/useopendesk/opendesk/releases) and in the repository first.
 
-Start for free on [the cloud](https://app.opendesk.sh/register), run it [yourself](https://docs.opendesk.sh/getting-started/quickstart-self-host/), or [star it on GitHub](https://github.com/useopendesk/opendesk). Tell us what is missing.
+See [the available plans](/pricing/) or [star the project on GitHub](https://github.com/useopendesk/opendesk).

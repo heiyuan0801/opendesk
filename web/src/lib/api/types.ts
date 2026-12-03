@@ -751,7 +751,7 @@ export type TicketFilters = {
   /** Custom field filters, ANDed (max 20). */
   fields?: FieldFilter[];
 };
-export type View = { id: string; name: string; shared: boolean; filters: TicketFilters; position: number; /** Shared with this team. */ team_id?: string | null; /** The sidebar heading it shows under (lib/viewSections). */ section?: string | null; /** What the sidebar shows beside the name; none shows the layers icon. */ icon?: ViewIcon | null; /** Its section's icon (PATCH /v1/view-sections), the same on every view of the section; none shows none. */ section_icon?: ViewIcon | null };
+export type View = { id: string; name: string; /** Display name of an untouched starter view. The saved name remains editable. */ default_name_key?: "unassigned" | "mine" | "open"; shared: boolean; filters: TicketFilters; position: number; /** Shared with this team. */ team_id?: string | null; /** The sidebar heading it shows under (lib/viewSections). */ section?: string | null; /** What the sidebar shows beside the name; none shows the layers icon. */ icon?: ViewIcon | null; /** Its section's icon (PATCH /v1/view-sections), the same on every view of the section; none shows none. */ section_icon?: ViewIcon | null };
 /** A view section as PATCH /v1/view-sections leaves it: `views` is how many of the views the caller sees name it. */
 export type ViewSection = { name: string; icon: ViewIcon | null; views: number };
 /** emoji: one emoji; icon: a name of the app's list (viewIcons.ts); text: one or two letters or digits. `color` tints an icon or text (a Tone), never an emoji. */
@@ -1758,7 +1758,18 @@ export type Envelope<D = Record<string, unknown>> = {
 export type EventsPage = { data: Envelope[]; latest_seq: number; resync: boolean };
 
 // Auth.
-export type AuthProvider = { id: "google" | "microsoft" | "github" | "oidc"; name: string };
+export type AuthProvider = { id: "google" | "microsoft" | "github" | "x" | "oidc"; name: string };
+export type SitePolicyKind = "privacy" | "terms" | "refund" | "contact";
+
+export type SitePolicyDocument = {
+  kind: SitePolicyKind;
+  language: string;
+  title: string;
+  url: string;
+};
+
+export type SitePolicies = { documents: SitePolicyDocument[]; site_url?: string };
+
 export type AuthConfig = {
   providers: AuthProvider[];
   password_login: boolean;
@@ -2305,6 +2316,7 @@ export type WidgetConfig = {
   brand_color: string | null;
   greeting: string;
   help_center_url: string | null;
+  site_url?: string | null;
   require_email: boolean;
   locale: string | null;
   avatar_url: string | null;
@@ -2398,9 +2410,23 @@ export type ReportsQuery = ReportsRange & {
 export type Plan = "free" | "pro" | "premium" | "self_hosted";
 export type BillingStatus = "none" | "trialing" | "active" | "past_due" | "unpaid" | "canceled" | "incomplete" | "incomplete_expired" | "paused";
 export type Price = { id: string; unit_amount: number; currency: string; interval: "month" | "year" | null; /** ai_top_up: the AI usage `unit_amount` buys, in US dollars. */ usd?: number };
+export type BillingPlanOffer = {
+  name?: string;
+  description?: string;
+  max_mailboxes: number;
+  max_members: number;
+  monthly_ai_usd: number;
+  import_files_per_message: number;
+  import_message_bytes: number;
+  import_bytes: number;
+  collab_storage_bytes: number;
+};
 export type Billing = {
+  stripe_trial_days?: number;
   plan: Plan;
   billing_enabled: boolean;
+  stripe_enabled?: boolean;
+  prepaid_active?: boolean;
   status: BillingStatus;
   interval: "month" | "year";
   seats: number;
@@ -2413,6 +2439,7 @@ export type Billing = {
   ai: AIBalance;
   /** premium_*: null when no Premium price is configured, and Premium can't be bought. */
   prices: { pro_month: Price | null; pro_year: Price | null; ai_top_up: Price | null; premium_month: Price | null; premium_year: Price | null };
+  plan_catalog?: Partial<Record<Exclude<Plan, "self_hosted">, BillingPlanOffer>>;
   /** What a paid Stripe subscription pays for; null without one. plan is the higher of it and complimentary. Older servers omit it. */
   subscription_plan?: PaidPlan | null;
   /** The workspace has Collab now: on Pro or Premium, paid or complimentary, or with billing off. */
@@ -2426,6 +2453,24 @@ export type Billing = {
 };
 export type PaidPlan = "pro" | "premium";
 /** Billing.complimentary (contracts/billing.md "Complimentary plans"). */
+export type DomesticProvider = "wechat_pay" | "alipay";
+export type DomesticOrder = {
+  id: string;
+  provider: DomesticProvider;
+  plan: PaidPlan;
+  term_months: number;
+  amount_fen: number;
+  checkout_url?: string;
+  expires_at: string;
+  paid_at: string | null;
+  closed_at?: string | null;
+};
+export type DomesticPayments = {
+  providers: DomesticProvider[];
+  offers: { plan: PaidPlan; interval: "month" | "year"; amount_fen: number }[];
+  terms: { plan: PaidPlan; expires_at: string }[];
+  orders: DomesticOrder[];
+};
 export type BillingComplimentary = {
   plan: PaidPlan;
   /** It ends then; null = until changed. */
@@ -2527,10 +2572,25 @@ export type Sentiment = "positive" | "neutral" | "negative" | "frustrated";
 /** The built-in changes a workspace may let Ollie make without asking. Replies and the API's changes always ask. */
 export const ASSISTANT_AUTO_TOOLS = ["update_ticket", "bulk_update_tickets", "add_note", "create_kb_draft", "create_view", "create_automation_draft"] as const;
 export type AssistantAutoTool = (typeof ASSISTANT_AUTO_TOOLS)[number];
+export type TranslationProvider = "workspace_ai" | "bilibili";
+export type TranslationProviderChoice = "default" | TranslationProvider;
+export type AITranslationConfig = {
+  enabled: boolean;
+  default_provider: TranslationProvider;
+  provider: TranslationProvider;
+  workspace_ai_available: boolean;
+  bilibili_available: boolean;
+  /** The API accepts stored customer message identifiers for incoming translation. */
+  incoming_cache?: boolean;
+};
 export type AISettings = {
   enabled: boolean;
   auto_triage: boolean;
   auto_summarize: boolean;
+  auto_translate_incoming?: boolean;
+  auto_translate_outgoing?: boolean;
+  /** Uses the platform default when unset or set to "default". */
+  translation_provider?: TranslationProviderChoice;
   widget_answers: boolean;
   /** The assistant panel (Ollie). Default true. */
   assistant: boolean;
@@ -2610,6 +2670,8 @@ export type AIConfig = {
   models: { default: string; fast: string };
   embeddings: boolean;
   features: AISettings;
+  /** Availability of the selected translation channel, including the workspace AI switch. */
+  translation?: AITranslationConfig;
   /** What a typical call of each feature costs on the workspace's chosen models, in US dollars. */
   costs: Partial<Record<AIFeature, number>>;
   /** Each call is charged on its real cost (model, thread and answer length). */
@@ -2667,7 +2729,8 @@ export type AIDecisionsKey = {
   updated_at: string;
 };
 export type AIProviderKeyInput = { kind: AIKeyKind; api_key: string; base_url?: string; model?: string; fast_model?: string };
-export type AIProviderTestReason = "invalid_key" | "no_funds" | "unreachable" | "busy" | "model_unavailable";
+export type AIProviderModelsInput = { base_url?: string; api_key?: string };
+export type AIProviderTestReason = "invalid_key" | "no_funds" | "unreachable" | "busy" | "model_unavailable" | "model_list_unavailable";
 export type AIProviderTest = { ok: boolean; reason?: AIProviderTestReason; message?: string; models: string[] };
 
 // Decisions (contracts/ai.md "Decisions"), stored on tickets as custom.ai_decisions and custom.ai_suggestions.

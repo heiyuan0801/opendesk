@@ -7,8 +7,11 @@ Two native clients sit on the same public API as the web app (`contracts/api.md`
 | Desktop | `desktop/` | Electron shell (macOS, Windows, Linux) that loads the instance's own web app in a window and adds what a browser cannot: OS notifications, a dock/taskbar badge, `opendesk://` deep links, auto-update, a translucent sidebar |
 | iPhone | `ios/` | Native SwiftUI app (`sh.opendesk.app`, iOS 26+) for daily work: inbox with folders, views, team inboxes, filters, bulk edits and search; new tickets; the ticket view (reply, note, side conversations, saved replies, attachments, details and custom fields, merge); live chat; notifications; Ollie (ticket AI and the assistant with approvals); Collab mail; contacts and companies; knowledge base and changelog; the internal wiki (its sections, favorites, private and team pages, the trash with Undo, verified pages, following, comment threads, database rows as a list, the web's blocks read as links and cards, and pages holding them edited as HTML; database views, values and inline comments stay on the web); reports; Spaces and the Everywhere lists; several signed-in accounts; personal settings (profile, security, notification preferences, saved replies, views, agent-to-agent) and every workspace settings page, grouped as on the web and read-only below admin. Email design, Import, provider sign-ins for mailboxes, Collab accounts and MCP tools, rich signatures and image uploads open the web app in an in-app browser that keeps its own web session |
 
-Both work against opendesk Cloud and any self-hosted instance. The instance is chosen at
-runtime, never at build time.
+HeyKefu releases connect directly to `https://heykefu.com`. The desktop window opens
+`/app/`, the API is under `/v1/`, and realtime uses `wss://heykefu.com/socket`.
+The public site occupies `/`, with documentation at `/docs/` and administration at `/admin/`.
+The web runtime config uses the same API origin and realtime endpoint. Local development
+defaults to `http://localhost:5173` and includes server setup for testing other instances.
 
 A `v*` release builds and publishes the server and desktop apps together, and the
 same tag uploads the iOS build to TestFlight beside it, without holding the release
@@ -18,14 +21,14 @@ builds use production push and App Attest entitlements. Signing and upload are i
 
 ## Finding an instance
 
-The user types an address (`opendesk.sh` means Cloud). The client normalizes it to an
+In development, when the user types an address, the client normalizes it to an
 origin (adds `https://`; `http://` only for localhost and private addresses in debug
 builds) and reads the runtime config the web app already uses:
 
 `GET <app origin>/config.json` → `RuntimeConfig`
 
 ```jsonc
-{ "apiUrl": "https://api.opendesk.sh", "gatewayUrl": "wss://gateway.opendesk.sh/socket",
+{ "apiUrl": "https://heykefu.com", "gatewayUrl": "wss://heykefu.com/socket",
   "selfHosted": false, "turnstileSiteKey": "…"?, "mailboxOAuth": ["microsoft"]?, "mailboxImap": false?,
   "helpDomain": "opendeskhelp.com"? }
 ```
@@ -48,9 +51,9 @@ on Pages it is written only when `MAILBOX_IMAP` is set, and when it is absent a 
 `mailbox_imap` from `GET /v1/mailboxes/connect-options`.
 
 It is the JSON twin of `/config.js` (same keys, same values): the self-hosted binary serves
-both (`internal/webui`), and on Cloudflare Pages `write-config.mjs` writes both. Cloud's app
-origin is `https://app.opendesk.sh`. Then `GET {apiUrl}/v1/auth/config` tells the client
-how to sign in (below).
+both (`internal/webui`), and on Cloudflare Pages `write-config.mjs` writes both. The local
+Vite server also exposes the API and socket addresses in `/config.json`. Then
+`GET {apiUrl}/v1/auth/config` tells the client how to sign in (below).
 
 ## Sign-in
 
@@ -165,10 +168,9 @@ integration (server settings, tools, tests, disconnect) is native.
 
 ### Passkeys
 
-The WebAuthn RP ID is the app host. The iPhone app offers passkeys only where the app is
-associated with that host: Cloud (`webcredentials:app.opendesk.sh`, served in
-`/.well-known/apple-app-site-association` on the app origin). Self-hosted instances sign in
-with password, OAuth or SSO in the app.
+The WebAuthn RP ID is the app host. The HeyKefu iPhone build uses
+`webcredentials:heykefu.com`. Serve `/.well-known/apple-app-site-association`
+on that host with the team and bundle identifier of the signed iPhone app.
 
 ## Push (iPhone)
 
@@ -307,11 +309,12 @@ when it is https, else the `MAIL_FROM` address.
 ```ts
 interface OpendeskDesktop {
   version: string; platform: "darwin" | "win32" | "linux";
+  canSwitchServer?: boolean;            // false in installed clients with a bundled service
   notify(n: { id: string; title: string; body?: string; path?: string /* app path to open */ }): void;
   setBadge(count: number): void;
   oauth(startUrl: string): Promise<{ code: string; verifier: string } | { error: string }>; // runs the native OAuth flow
   openExternal(url: string): void;     // https only
-  switchServer(): void;                 // back to the server picker
+  switchServer(): void;                 // opens the picker when enabled in development
   onNavigate(cb: (path: string) => void): () => void;  // deep links and notification clicks
   update: {
     state(): UpdateState;
@@ -344,7 +347,7 @@ type UpdateState =
 - Window: macOS `titleBarStyle: "hiddenInset"`, `vibrancy: "sidebar"`, transparent page
   background behind the sidebar; Windows 11 `backgroundMaterial: "mica"`; Linux opaque.
 - Deep links: `opendesk://auth/callback?…` (OAuth), `opendesk://open?path=/inbox/mine/<ticket_id>`.
-- Updates: `electron-updater` from GitHub Releases, checked at launch and every 6 hours,
+- Updates: `electron-updater` from the build's configured HTTPS feed, checked at launch and every 6 hours,
   downloaded in the background. A `v*` tag builds the server and desktop from the same
   commit, publishes their files together with signed checksums, then refreshes the rolling
   `desktop-latest` release, which is the feed installed apps read (generic provider).
@@ -367,8 +370,8 @@ type UpdateState =
     ready one) and replaces it once installable, on macOS once Squirrel.Mac has staged it.
     Restart to update looks once more (up to 8 s) and, when a newer version is out, shows its
     download and installs that instead. A failed newer download leaves the ready one to install.
-  - Stable downloads, at fixed names on `desktop-latest` (linked from
-    `opendesk.sh/download`): `opendesk-mac.dmg` (universal), `opendesk-windows.exe` (x64 and
+  - Stable downloads, at fixed names on the configured feed (linked from the site's
+    download page): `opendesk-mac.dmg` (universal), `opendesk-windows.exe` (x64 and
     arm64), `opendesk-linux-x64.AppImage`, `opendesk-linux-arm64.AppImage`,
     `opendesk-linux-amd64.deb`, `opendesk-linux-arm64.deb`, and `version.json`:
     `{ "version": "1.3.0", "date": "<ISO 8601>", "notes_url": "<the versioned release>" }`.

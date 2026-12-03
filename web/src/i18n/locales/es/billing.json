@@ -1,4 +1,13 @@
 {
+  "referrals": {
+    "title": "Campañas de referidos",
+    "description": "Comparte un enlace de campaña y gana una comisión por la primera compra válida de un espacio de trabajo nuevo.",
+    "copied": "Enlace copiado",
+    "stats": "{{rate}} % de comisión · {{invited}} espacios registrados · {{converted}} han pagado",
+    "copy": "Copiar enlace",
+    "create": "Crear enlace",
+    "earnings": "Ganado {{earned}} · Revertido {{reversed}}"
+  },
   "page": {
     "title": "Plan y facturación",
     "description": "Tu plan, tus puestos y tu saldo de IA. Los planes se diferencian en sus límites, y Collab viene con Pro y Premium.",
@@ -78,6 +87,11 @@
     "confirmInCheckout": "Tu banco quiere confirmar este pago. Abriendo Stripe Checkout.",
     "premium": "Estás en Premium",
     "premiumBody": "Más uso de IA cada mes y más espacio para el correo de Collab y las importaciones."
+  },
+  "trial": {
+    "start": "Iniciar prueba gratuita de {{count}} días",
+    "terms": "Stripe recoge un método de pago. La suscripción se renueva al precio indicado salvo que la canceles antes de que finalice la prueba.",
+    "ends": "Fin de la prueba"
   },
   "upgrade": {
     "title": "Pasar a Pro",
@@ -187,7 +201,7 @@
   },
   "selfHosted": {
     "title": "Autohospedado: ilimitado",
-    "body": "Esta instancia no tiene facturación. Cada espacio de trabajo tiene buzones, miembros e IA ilimitados, con la clave del proveedor de IA de la instancia.",
+    "body": "Los pagos están desactivados. Los espacios de trabajo tienen buzones, miembros e IA ilimitados mediante el proveedor de la instancia. Los planes de pago aparecen aquí cuando el administrador de la instancia activa los pagos y aplica la configuración.",
     "mailboxes": "Buzones ilimitados",
     "members": "Miembros ilimitados",
     "ai": "IA ilimitada con tu propia clave",

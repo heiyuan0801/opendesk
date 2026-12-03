@@ -19,14 +19,16 @@ import (
 	"github.com/useopendesk/opendesk/internal/audit"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/emails"
+	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/jobs"
 	"github.com/useopendesk/opendesk/internal/plan"
 )
 
 const (
-	webhookMaxBody   = 1 << 20
-	webhookTolerance = 5 * time.Minute
+	webhookMaxBody          = 1 << 20
+	webhookTolerance        = 5 * time.Minute
+	stripeCampaignPromotion = "campaign_promotion_code"
 )
 
 func writeProblem(w http.ResponseWriter, e *httpx.Error) {
@@ -47,8 +49,12 @@ func (s *svc) webhook(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, httpx.E(http.StatusRequestEntityTooLarge, "payload_too_large", "The event body is too large."))
 		return
 	}
-	ev, err := webhook.ConstructEventWithOptions(payload, r.Header.Get("Stripe-Signature"), s.d.Cfg.StripeWebhookSecret,
-		webhook.ConstructEventOptions{Tolerance: webhookTolerance, IgnoreAPIVersionMismatch: true})
+	sig := r.Header.Get("Stripe-Signature")
+	opts := webhook.ConstructEventOptions{Tolerance: webhookTolerance, IgnoreAPIVersionMismatch: true}
+	ev, err := webhook.ConstructEventWithOptions(payload, sig, s.d.Cfg.StripeWebhookSecret, opts)
+	if err != nil && s.d.Cfg.StripePreviousWebhookSecret != "" && time.Now().Before(s.d.Cfg.StripePreviousWebhookUntil) {
+		ev, err = webhook.ConstructEventWithOptions(payload, sig, s.d.Cfg.StripePreviousWebhookSecret, opts)
+	}
 	if err != nil {
 		s.d.Log.Warn("stripe webhook refused", "reason", "invalid signature", "request_id", httpx.RequestIDFrom(r.Context()))
 		writeProblem(w, httpx.E(http.StatusBadRequest, "invalid_signature", "The Stripe signature is missing or invalid."))
@@ -98,6 +104,24 @@ func (s *svc) handleEvent(ctx context.Context, ev *stripe.Event) error {
 		if in == nil {
 			return nil
 		}
+		if in.refund != nil {
+			requestID, err := uuid.Parse(in.refund.Metadata[refundRequestMetadata])
+			if err != nil {
+				return nil
+			}
+			return applyRefundObservation(ctx, tx, requestID, in.refund)
+		}
+		if ev.Type == "charge.refunded" {
+			if err := recordRefundedCharge(ctx, tx, in.refundedCharge, in.refundInvoiceIDs); err != nil {
+				return err
+			}
+			for _, id := range in.reversedInvoices {
+				if err := growth.ReversePurchase(ctx, tx, "stripe", id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
 		after, err = s.apply(ctx, tx, ev, in, prices)
 		return err
 	})
@@ -117,14 +141,18 @@ func (s *svc) handleEvent(ctx context.Context, ev *stripe.Event) error {
 // eventInput is what an event needs, read from the payload and from Stripe before the
 // transaction opens.
 type eventInput struct {
-	metaWID    string
-	customerID string
-	sub        *stripe.Subscription // fresh from Stripe
-	session    *stripe.CheckoutSession
-	invoice    *stripe.Invoice
-	charge     *stripe.Invoice // an invoice for a charge on the saved payment method (metadata.charge_id)
-	setupPM    string          // the payment method a setup Checkout saved
-	syncPM     bool            // the customer's payment methods may have changed
+	metaWID          string
+	customerID       string
+	sub              *stripe.Subscription // fresh from Stripe
+	session          *stripe.CheckoutSession
+	invoice          *stripe.Invoice
+	charge           *stripe.Invoice // an invoice for a charge on the saved payment method (metadata.charge_id)
+	setupPM          string          // the payment method a setup Checkout saved
+	syncPM           bool            // the customer's payment methods may have changed
+	reversedInvoices []string
+	refundInvoiceIDs []string
+	refundedCharge   *stripe.Charge
+	refund           *stripe.Refund
 }
 
 func (s *svc) prepare(ctx context.Context, ev *stripe.Event) (*eventInput, error) {
@@ -214,6 +242,36 @@ func (s *svc) prepare(ctx context.Context, ev *stripe.Event) (*eventInput, error
 			}
 			in.sub = sub
 		}
+	case "refund.created", "refund.updated", "refund.failed", "charge.refund.updated":
+		var refund stripe.Refund
+		if err := json.Unmarshal(ev.Data.Raw, &refund); err != nil {
+			return nil, fmt.Errorf("decode refund: %w", err)
+		}
+		in.refund = &refund
+	case "charge.refunded":
+		var charge stripe.Charge
+		if err := json.Unmarshal(ev.Data.Raw, &charge); err != nil {
+			return nil, fmt.Errorf("decode refunded charge: %w", err)
+		}
+		if (!charge.Refunded && charge.AmountRefunded == 0) || charge.PaymentIntent == nil || charge.PaymentIntent.ID == "" {
+			return nil, nil
+		}
+		in.refundedCharge = &charge
+		params := &stripe.InvoicePaymentListParams{Payment: &stripe.InvoicePaymentListPaymentParams{
+			Type: stripe.String(string(stripe.InvoicePaymentPaymentTypePaymentIntent)), PaymentIntent: stripe.String(charge.PaymentIntent.ID),
+		}, Status: stripe.String("paid")}
+		params.AddExpand("data.invoice")
+		for payment, err := range s.sc.V1InvoicePayments.List(ctx, params).All(ctx) {
+			if err != nil {
+				return nil, fmt.Errorf("find refunded invoice payments: %s", stripeErr(err))
+			}
+			if inv := payment.Invoice; inv != nil && inv.AmountPaid > 0 && inv.AmountPaid == payment.AmountPaid {
+				in.refundInvoiceIDs = append(in.refundInvoiceIDs, inv.ID)
+				if charge.Refunded {
+					in.reversedInvoices = append(in.reversedInvoices, inv.ID)
+				}
+			}
+		}
 	default:
 		return nil, nil
 	}
@@ -300,6 +358,9 @@ func (s *svc) apply(ctx context.Context, tx pgx.Tx, ev *stripe.Event, in *eventI
 	if err := plan.Ensure(ctx, tx, wid); err != nil {
 		return nil, err
 	}
+	if err := recordStripePayment(ctx, tx, wid, ev, in); err != nil {
+		return nil, err
+	}
 	if in.customerID != "" {
 		if _, err := tx.Exec(ctx, `UPDATE subscriptions SET stripe_customer_id = $2 WHERE workspace_id = $1 AND stripe_customer_id IS NULL
 			AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE stripe_customer_id = $2)`, wid, in.customerID); err != nil {
@@ -315,6 +376,24 @@ func (s *svc) apply(ctx context.Context, tx pgx.Tx, ev *stripe.Event, in *eventI
 		}
 		changed = c.changed
 		out = append(out, c.captures...)
+	}
+	if cs := in.session; cs != nil && in.sub != nil && cs.Mode == stripe.CheckoutSessionModeSubscription &&
+		(cs.PaymentStatus == stripe.CheckoutSessionPaymentStatusPaid || cs.PaymentStatus == stripe.CheckoutSessionPaymentStatusNoPaymentRequired) {
+		if _, err := tx.Exec(ctx, `DELETE FROM billing_checkout_reservations WHERE workspace_id = $1 AND session_id = $2`,
+			wid, cs.ID); err != nil {
+			return nil, err
+		}
+		if promo := cs.Metadata[stripeCampaignPromotion]; promo != "" {
+			if err := growth.ConsumeStripePromotion(ctx, tx, wid, promo); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if inv := in.invoice; inv != nil && ev.Type == "invoice.paid" && in.sub != nil && in.charge == nil && inv.AmountPaid > inv.AmountPaidOffStripe {
+		if err := growth.RecordPurchase(ctx, tx, growth.Purchase{WorkspaceID: wid, Provider: "stripe", PaymentID: inv.ID,
+			AmountMinor: inv.AmountPaid - inv.AmountPaidOffStripe, Currency: string(inv.Currency)}); err != nil {
+			return nil, err
+		}
 	}
 	if cs := in.session; cs != nil && cs.Mode == stripe.CheckoutSessionModePayment && cs.Metadata["kind"] == topUpKind &&
 		cs.PaymentStatus == stripe.CheckoutSessionPaymentStatusPaid {
@@ -406,17 +485,22 @@ func (s *svc) applySubscription(ctx context.Context, tx pgx.Tx, wid uuid.UUID, s
 	}
 	planName := plan.Free
 	if plan.Paid(status) {
-		// The item's price says which paid plan; without one, a paid plan on record stays.
+		// Stripe can keep renewing an archived price after the instance rotates prices.
+		// Preserve its plan on record, or recover the original checkout plan if it is new.
 		planName = plan.Pro
-		if wasPaid {
+		if cur.subID != nil && *cur.subID == sub.ID && plan.PaidPlan(cur.plan) {
 			planName = cur.plan
+		} else if p := sub.Metadata["plan"]; plan.PaidPlan(p) {
+			planName = p
 		}
 	}
 	interval, seats, periodEnd := cur.interval, cur.seats, cur.periodEnd
 	if sub.Items != nil && len(sub.Items.Data) > 0 {
 		it := sub.Items.Data[0]
-		if it.Price != nil && it.Price.ID != "" && planName != plan.Free {
-			planName = s.planOf(it.Price.ID)
+		if it.Price != nil && planName != plan.Free {
+			if p := s.planOf(it.Price.ID); p != "" {
+				planName = p
+			}
 		}
 		if it.Quantity > 0 {
 			seats = int(it.Quantity)
@@ -431,10 +515,22 @@ func (s *svc) applySubscription(ctx context.Context, tx pgx.Tx, wid uuid.UUID, s
 			periodEnd = &t
 		}
 	}
+	var trialUsed *time.Time
+	if sub.TrialStart > 0 && sub.TrialEnd > sub.TrialStart {
+		started := time.Unix(sub.TrialStart, 0).UTC()
+		trialUsed = &started
+	} else if status == "trialing" {
+		started := time.Now().UTC()
+		trialUsed = &started
+	}
+	if status == "trialing" && sub.TrialEnd > 0 {
+		ends := time.Unix(sub.TrialEnd, 0).UTC()
+		periodEnd = &ends
+	}
 	cancel := liveStatus(status) && (sub.CancelAtPeriodEnd || sub.CancelAt > 0)
 	if _, err := tx.Exec(ctx, `UPDATE subscriptions SET plan = $2, status = $3, interval = $4, seats = $5, stripe_subscription_id = $6,
-		current_period_end = $7, cancel_at_period_end = $8, updated_at = now() WHERE workspace_id = $1`,
-		wid, planName, status, interval, seats, sub.ID, periodEnd, cancel); err != nil {
+		current_period_end = $7, cancel_at_period_end = $8, stripe_trial_used_at = COALESCE(stripe_trial_used_at, $9), updated_at = now()
+		WHERE workspace_id = $1`, wid, planName, status, interval, seats, sub.ID, periodEnd, cancel, trialUsed); err != nil {
 		return subChange{}, err
 	}
 	nowPaid := planName != plan.Free

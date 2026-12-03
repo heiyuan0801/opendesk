@@ -1,3 +1,10 @@
+## HeyKefu
+
+HeyKefu is a distribution of OpenDesk with a single-domain setup for
+`heykefu.com`, a multi-language support workspace and an operator console.
+Download builds from the [HeyKefu Releases](https://github.com/heiyuan0801/opendesk/releases)
+and follow the [single-domain deployment guide](deploy/heykefu/README.md) to run this fork.
+
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/logo/lockup-white.svg">
@@ -60,8 +67,8 @@ opendesk is one Go binary (the API, background jobs and the event relay), an
 Elixir realtime gateway that holds no database connection, and Postgres. Every
 change that someone else should see is written as an event in the same
 transaction as the change; the relay publishes it to NATS, the gateway pushes it
-to browsers, and webhooks deliver it to your endpoints. There is no Redis and no
-Kafka.
+to browsers, and webhooks deliver it to your endpoints. Self-hosting can add
+Redis as an optional cache for a few repeat reads.
 
 ```mermaid
 flowchart LR

@@ -850,7 +850,8 @@
       "answered_other": "根据 {{count}} 个会话作答",
       "declined": "已拒绝",
       "not_shared": "未共享",
-      "failed": "无法回答"
+      "failed": "无法回答",
+      "answered_zero": "已作答"
     },
     "saveFailed": "无法保存你的客服协作设置。"
   }

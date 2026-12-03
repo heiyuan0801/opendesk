@@ -401,7 +401,11 @@ final class TicketController {
             env.toasts.show("Copied", kind: .success)
         case .translate:
             Task {
-                do { try await store.translate(message) } catch { env.toasts.error(error) }
+                do {
+                    try await store.translate(message, incomingCache: env.directory.ai.translation?.incomingCache == true)
+                } catch {
+                    env.toasts.error(error)
+                }
             }
         case .showOriginalText:
             store.showOriginalText(message)

@@ -974,6 +974,7 @@ struct Message: Codable, Hashable, Sendable, Identifiable {
     var attachments: [Attachment]
     var deliveryStatus: String
     var deliveryError: String
+    var authFailed: Bool?
     var ai: Bool
     var createdAt: Date
     /// Members the event payload left out (chat replies arrive customer-safe).
@@ -998,6 +999,7 @@ struct Message: Codable, Hashable, Sendable, Identifiable {
         case fromName = "from_name"
         case deliveryStatus = "delivery_status"
         case deliveryError = "delivery_error"
+        case authFailed = "auth_failed"
         case createdAt = "created_at"
         case threadID = "thread_id"
         case editedAt = "edited_at"
@@ -1027,6 +1029,7 @@ struct Message: Codable, Hashable, Sendable, Identifiable {
         self.attachments = attachments ?? []
         deliveryStatus = c.lenient(String.self, forKey: .deliveryStatus) ?? "none"
         deliveryError = c.lenient(String.self, forKey: .deliveryError) ?? ""
+        authFailed = c.lenient(Bool.self, forKey: .authFailed)
         ai = c.lenient(Bool.self, forKey: .ai) ?? false
         createdAt = c.lenient(Date.self, forKey: .createdAt) ?? .now
         isPartial = author == nil || to == nil || attachments == nil
@@ -1095,6 +1098,7 @@ struct Message: Codable, Hashable, Sendable, Identifiable {
         if update.author.user == nil, update.author.contact == nil, update.author.bot == nil { next.author = author }
         if update.fromEmail.isEmpty { next.fromEmail = fromEmail }
         if update.threadID == nil { next.threadID = threadID }
+        if update.authFailed == nil { next.authFailed = authFailed }
         next.isPartial = false
         return next
     }

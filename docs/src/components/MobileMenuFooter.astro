@@ -1,11 +1,12 @@
 ---
 import ThemeSelect from './ThemeSelect.astro';
+import { appURL, siteURL } from '../lib/links';
 ---
 
 <div class="od-mobile-footer">
   <div class="od-mobile-links">
-    <a href="https://app.opendesk.sh/">Open app</a>
-    <a href="https://opendesk.sh/">opendesk.sh</a>
+    {appURL && <a href={appURL}>Open app</a>}
+    {siteURL && <a href={siteURL}>Website</a>}
     <a href="https://github.com/useopendesk/opendesk">GitHub</a>
   </div>
   <ThemeSelect />

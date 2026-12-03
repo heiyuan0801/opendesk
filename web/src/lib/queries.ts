@@ -64,6 +64,7 @@ export const qk = {
     return w(["sidebar-starter"] as const);
   },
   authConfig: ["auth-config"] as const,
+  sitePolicies: (locale: string) => ["public", "site-policies", locale] as const,
   get workspace() {
     return w(["workspace"] as const);
   },
@@ -151,6 +152,9 @@ export const qk = {
   brandPortalAuth: (id: string) => w(["brands", "portal-auth", id] as const),
   get widgets() {
     return w(["widgets"] as const);
+  },
+  get widgetSummaries() {
+    return w(["widgets", "summary"] as const);
   },
   get bots() {
     return w(["bots"] as const);
@@ -434,6 +438,12 @@ async function allPages<R>(fn: (q: { limit: number; cursor: string | null }) => 
 
 export const q = {
   authConfig: () => queryOptions({ queryKey: qk.authConfig, queryFn: api.auth.config, staleTime: 5 * 60_000 }),
+  sitePolicies: (locale: string) => queryOptions({
+    queryKey: qk.sitePolicies(locale),
+    queryFn: () => api.public.sitePolicies(locale),
+    staleTime: 60_000,
+    retry: false,
+  }),
   workspacePrefs: () => queryOptions({ queryKey: qk.workspacePrefs, queryFn: api.me.workspacePrefs, staleTime: 5 * 60_000 }),
   shortcuts: () => queryOptions({ queryKey: qk.shortcuts, queryFn: api.me.shortcuts, staleTime: 5 * 60_000 }),
   overview: () => queryOptions({ queryKey: qk.overview, queryFn: async () => (await api.me.overview()).workspaces, staleTime: 30_000 }),
@@ -519,6 +529,7 @@ export const q = {
   teams: () => list(qk.teams, () => api.teams.list({ limit: 100 })),
   brands: () => list(qk.brands, () => api.brands.list({ limit: 100 })),
   widgets: () => list(qk.widgets, () => api.widgets.list({ limit: 100 })),
+  widgetSummaries: () => list(qk.widgetSummaries, () => api.widgets.summaries()),
   bots: () => list(qk.bots, () => api.bots.list()),
   skills: () => list(qk.skills, () => api.skills.list()),
   routingRules: () => list(qk.routingRules, () => api.routingRules.list({ limit: 200 })),

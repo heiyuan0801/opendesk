@@ -1,0 +1,31 @@
+{
+  "title": "Paramètres du site",
+  "branding": "Identité visuelle",
+  "links": "Liens du site",
+  "preview": "Aperçu",
+  "previewLogo": "Aperçu de l’en-tête",
+  "previewTab": "Aperçu de l’onglet du navigateur",
+  "previewError": "Impossible de charger l’image.",
+  "docsHint": "Saisissez l’adresse de base de votre documentation, par exemple https://docs.example.com.",
+  "policyHint": "Les documents publiés sont prioritaires. Ces liens sont utilisés en l’absence de document publié.",
+  "editPolicies": "Gérer les politiques du site",
+  "saved": "Paramètres du site enregistrés.",
+  "invalidName": "Saisissez un nom de site de {{max}} caractères au maximum.",
+  "invalidURL": "Saisissez une URL HTTPS ou un chemin commençant par une seule barre oblique.",
+  "invalidDocsURL": "Saisissez une URL HTTPS ou un chemin sans paramètres ni fragment.",
+  "invalidImage": "Choisissez une image PNG, JPEG, GIF ou WebP de 5 Mo au maximum.",
+  "imageHint": "Images PNG, JPEG, GIF ou WebP. Taille maximale de 5 Mo par image.",
+  "fields": {
+    "name": "Nom du site",
+    "logoUrl": "URL du logo",
+    "iconUrl": "URL de l’icône de l’onglet",
+    "websiteUrl": "URL du site",
+    "docsUrl": "URL de la documentation",
+    "termsUrl": "URL de secours des conditions d’utilisation",
+    "privacyUrl": "URL de secours de la politique de confidentialité"
+  },
+  "upload": {
+    "logo": "Téléverser un logo",
+    "icon": "Téléverser une icône"
+  }
+}

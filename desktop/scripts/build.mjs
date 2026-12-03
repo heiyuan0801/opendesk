@@ -6,10 +6,12 @@ import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import resolvePublicLinks from "./public-links.cjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "dist");
 const require = createRequire(import.meta.url);
+const publicLinks = resolvePublicLinks(process.env);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "picker", "fonts"), { recursive: true });
@@ -24,6 +26,7 @@ await Promise.all([
     platform: "node",
     format: "cjs",
     target: "node22",
+    define: { __DESKTOP_PUBLIC_LINKS__: JSON.stringify(publicLinks) },
     external: ["electron", "electron-updater"],
   }),
   // Sandboxed preloads: CommonJS, and only `electron` may be required.
@@ -38,7 +41,7 @@ await Promise.all([
 
 for (const f of ["index.html", "offline.html", "picker.css"]) cpSync(join(root, "src/picker", f), join(out, "picker", f));
 cpSync(join(root, "..", "brand", "tokens.css"), join(out, "picker", "tokens.css"));
-cpSync(join(root, "..", "brand", "logo", "mark.svg"), join(out, "picker", "mark.svg"));
+cpSync(join(root, "build", "icons", "512x512.png"), join(out, "picker", "icon.png"));
 const geist = dirname(require.resolve("@fontsource-variable/geist/package.json"));
 cpSync(join(geist, "files", "geist-latin-wght-normal.woff2"), join(out, "picker", "fonts", "geist.woff2"));
 

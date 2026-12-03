@@ -1,3 +1,4 @@
+import { brandText } from "@/lib/config";
 import type { TFunction } from "i18next";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ import { TextInput } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { MfaStep } from "@/components/auth/MfaStep";
-import { AuthField, completeSignIn, FieldError, Notice, oauthErrorMessage, OrDivider, PasswordInput, ProviderButtons, safeNext } from "@/components/auth/parts";
+import { AuthField, completeSignIn, FieldError, Notice, oauthErrorMessage, OrDivider, PasswordInput, ProviderButtons, signInDestination } from "@/components/auth/parts";
 import { Turnstile, type TurnstileHandle } from "@/components/auth/Turnstile";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage, isApiError } from "@/lib/api/client";
@@ -21,6 +22,7 @@ import { cancelPasskeyCeremony, isPasskeyCancel, passkeyAutofillSupported, passk
 import type { AuthConfig, LoginResponse, TokenResponse } from "@/lib/api/types";
 import { q } from "@/lib/queries";
 import { track } from "@/lib/analytics";
+import { WORKSPACE_HOME } from "@/lib/products";
 import { MAX_ACCOUNTS, switchAccount, useSession, useWorkspace } from "@/lib/session";
 
 const route = getRouteApi("/auth/login");
@@ -114,7 +116,7 @@ export default function Login() {
     const held = adding ? accounts.find((a) => a.user.email.toLowerCase() === email.trim().toLowerCase()) : undefined;
     if (held) {
       const s = await switchAccount(held.user.id);
-      if (s) return router.history.push(safeNext(search.next) ?? (s.workspaceId ? "/" : "/onboarding"));
+      if (s) return router.history.push(signInDestination(s.workspaceId, search.next));
     }
     try {
       await answer(await api.auth.login({ email: email.trim(), password, turnstile_token: token ?? undefined }), "password");
@@ -145,7 +147,7 @@ export default function Login() {
 
   const back = adding && (
     <p className="mt-7 text-center text-[12.5px] text-fg-3">
-      <Link to="/" className="inline-flex items-center gap-1.5 font-medium text-fg-2 transition-colors hover:text-fg">
+      <Link to={WORKSPACE_HOME} className="inline-flex items-center gap-1.5 font-medium text-fg-2 transition-colors hover:text-fg">
         <ArrowLeft className="size-3.5" />
         {workspace ? t("accounts.back", { name: workspace.name }) : t("accounts.backPlain")}
       </Link>
@@ -173,7 +175,7 @@ export default function Login() {
           }
         />
       ) : (
-        <AuthHeading title={a("logInToOpendesk")} subtitle={a("welcomeBackPickUpWhereYourTeamLeft")} />
+        <AuthHeading title={brandText(a("logInToOpendesk"))} subtitle={a("welcomeBackPickUpWhereYourTeamLeft")} />
       )}
       {isLoading ? (
         <div className="flex flex-col gap-3">
@@ -215,7 +217,7 @@ export default function Login() {
               <AuthField
                 label={a("password")}
                 aside={
-                  <Link to="/forgot" className="text-xs text-fg-3 transition-colors hover:text-fg">
+                  <Link to="/forgot" search={{ lang: search.lang }} className="text-xs text-fg-3 transition-colors hover:text-fg">
                     {a("forgotPassword")}
                   </Link>
                 }
@@ -235,8 +237,8 @@ export default function Login() {
           )}
           {cfg?.signup_enabled !== false && (
             <p className="mt-7 text-center text-[12.5px] text-fg-3">
-               {a("newToOpendesk")}{" "}
-              <Link to="/register" search={{ next: search.next, add: adding ? "1" : undefined }} className="font-medium text-fg hover:underline">
+               {brandText(a("newToOpendesk"))}{" "}
+              <Link to="/register" search={{ next: search.next, add: adding ? "1" : undefined, lang: search.lang }} className="font-medium text-fg hover:underline">
                 {a("createAnAccount")}
               </Link>
             </p>

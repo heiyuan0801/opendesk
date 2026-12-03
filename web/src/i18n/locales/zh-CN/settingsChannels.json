@@ -572,17 +572,17 @@
   },
   "supportChannels": {
     "title": "支持渠道",
-    "description": "把邮件工单镜像到 Slack、Discord 和 Telegram。同事可以在工单的会话串里回复、添加备注并处理工单。",
+    "description": "把邮件工单同步到飞书、Slack 等团队聊天工具，同事可以在工单话题里回复、添加备注和处理工单。",
     "linkAccount": "关联我的账户",
     "linkError": "无法创建关联码。",
     "link": {
       "title": "关联你的聊天账户",
-      "description": "在你的聊天账户里把这段代码发给机器人：Slack 中用 /opendesk link {{code}}，Discord 和 Telegram 中用 /link {{code}}。代码只能使用一次，10 分钟后失效。",
+      "description": "用你的聊天账户向机器人发送关联码。飞书、Discord 和 Telegram 使用 /link {{code}}，Slack 使用 /opendesk link {{code}}。关联码只能使用一次，10 分钟后失效。",
       "done": "完成"
     },
     "connections": {
       "title": "连接",
-      "description": "机器人凭据加密存储。opendesk 会帮你配置 Discord 和 Telegram；Slack 需要在其自身的设置中完成几步。",
+      "description": "机器人凭据会加密存储。连接后按对应渠道的提示完成配置。",
       "webhook": "事件地址"
     },
     "delivery": {
@@ -767,6 +767,17 @@
         ],
         "noChannels": "没有可用的空间。把 Chat 应用添加到具名空间，然后刷新。"
       },
+      "feishu": {
+        "description": "把邮件工单同步到飞书群，在话题中跟进和回复。",
+        "setup": "使用启用了机器人的飞书自建应用，并配置 Encrypt Key 和 Verification Token。",
+        "steps": [
+          "在飞书开放平台启用机器人能力，并授予获取群列表和以机器人身份发消息的权限。",
+          "将上方地址设为事件订阅的请求地址，订阅 im.message.receive_v1，并授予机器人接收群聊和单聊消息的权限。",
+          "发布应用，将机器人加入目标群，再回到这里添加该群作为接收位置。",
+          "向机器人私聊发送 /link 加一次性验证码，以绑定你的客服账号。"
+        ],
+        "noChannels": "将飞书机器人加入群聊，并检查它是否拥有获取群列表的权限。"
+      },
       "mattermost": {
         "description": "把邮件工单镜像到 Mattermost 会话串，并通过与 Ollie 交流来处理。",
         "setup": "在 Mattermost 中创建机器人账户（Integrations、Bot Accounts），复制其访问 令牌，并连同服务器地址一起粘贴。opendesk 会找到机器人所在的团队。把机器人添加到工单要进入的频道。",
@@ -890,6 +901,27 @@
       "cancel": "取消",
       "saved": "路由已保存。",
       "error": "无法保存路由。"
+    },
+    "access": {
+      "label": "谁可以在 {{name}} 中操作工单",
+      "title": "谁可以在 {{name}} 中操作工单",
+      "description": "选择哪些已关联的成员可以在此渠道的会话中回复、修改工单或向 Ollie 提问。",
+      "who": "可操作的成员",
+      "values": {
+        "agents": "所有已关联的客服",
+        "admins": "仅管理员",
+        "chosen": "指定成员"
+      },
+      "hints": {
+        "agents": "默认允许所有已关联的客服和管理员操作。",
+        "admins": "仅允许管理员和所有者。客服在会话中发消息时会收到无权限提示。",
+        "chosen": "仅允许选中的成员。其他人在会话中发消息时会收到无权限提示。"
+      },
+      "people": "成员",
+      "cancel": "取消",
+      "submit": "保存",
+      "saved": "操作权限已保存。",
+      "error": "无法保存操作权限。"
     }
   },
   "aliases": {

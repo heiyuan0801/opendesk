@@ -106,6 +106,7 @@ export function FieldValueInput({
   onChange,
   invalid,
   allowClear,
+  includeMe,
 }: {
   field: CustomField | undefined;
   op?: FieldOp;
@@ -114,9 +115,12 @@ export function FieldValueInput({
   invalid?: boolean;
   /** set_field: an empty value clears the field. */
   allowClear?: boolean;
+  includeMe?: boolean;
 }) {
   const { t } = useTranslation("settingsInbox");
-  const members = useMemberItems();
+  const { t: inbox } = useTranslation("inbox");
+  const people = useMemberItems();
+  const members = includeMe ? [{ value: "me", label: inbox("fields.me") }, ...people] : people;
   if (!field) return <span className="text-[12px] text-fg-4">{t("customFields.missing")}</span>;
   if (!opTakesValue(op)) return <span className="text-[12px] text-fg-3">{t("customFields.noValue")}</span>;
   const list = value ? value.split(",").filter(Boolean) : [];

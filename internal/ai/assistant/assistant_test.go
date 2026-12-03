@@ -501,7 +501,7 @@ func TestOffAndBalance(t *testing.T) {
 	agent := e.WS.Agent.As(e.WS)
 	sid := e.session(agent)
 	// AI balance used up: refused before the model is called.
-	e.Exec(`INSERT INTO ai_balances (workspace_id, included_used_micro_usd, period_start) VALUES ($1, 10000000000, date_trunc('month', now() AT TIME ZONE 'utc'))
+	e.Exec(`INSERT INTO ai_balances (workspace_id, included_used_micro_usd) VALUES ($1, 10000000000)
 		ON CONFLICT (workspace_id) DO UPDATE SET included_used_micro_usd = 10000000000`, e.WS.ID)
 	st, _, body := e.stream("/v1/assistant/sessions/"+sid+"/messages", agent, map[string]any{"text": "Hi"})
 	if st != 402 || !strings.Contains(body, "ai_balance_empty") {

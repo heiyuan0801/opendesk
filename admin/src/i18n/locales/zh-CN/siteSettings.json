@@ -1,0 +1,31 @@
+{
+  "title": "网站设置",
+  "branding": "网站品牌",
+  "links": "网站链接",
+  "preview": "预览",
+  "previewLogo": "品牌页眉预览",
+  "previewTab": "浏览器标签页预览",
+  "previewError": "无法加载此图片。",
+  "docsHint": "填写自有文档的根地址，例如 https://docs.example.com。",
+  "policyHint": "优先显示后台已发布的政策。没有已发布的政策时，才使用这里填写的备用链接。",
+  "editPolicies": "管理网站政策",
+  "saved": "网站设置已保存。",
+  "invalidName": "请输入网站名称，最多 {{max}} 个字符。",
+  "invalidURL": "请输入 HTTPS 地址或以单个斜杠开头的路径。",
+  "invalidDocsURL": "请输入不带查询参数或片段的 HTTPS 地址或路径。",
+  "invalidImage": "请选择不超过 5 MB 的 PNG、JPEG、GIF 或 WebP 图片。",
+  "imageHint": "支持 PNG、JPEG、GIF 和 WebP，每张图片最大 5 MB。",
+  "fields": {
+    "name": "网站名称",
+    "logoUrl": "Logo 图片地址",
+    "iconUrl": "浏览器标签页图标地址",
+    "websiteUrl": "网站首页地址",
+    "docsUrl": "文档地址",
+    "termsUrl": "备用服务条款地址",
+    "privacyUrl": "备用隐私政策地址"
+  },
+  "upload": {
+    "logo": "上传 Logo",
+    "icon": "上传图标"
+  }
+}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowUpRight, AtSign, Building2, Copy, FolderClosed, FolderInput, Globe, Inbox, Lock, MoreHorizontal, Pencil, Plus, Search, Tag, Trash2, UserRound, Users, X } from "lucide-react";
+import { ArrowUpRight, AtSign, Building2, Copy, FolderClosed, FolderInput, Globe, Inbox, Lock, MessageSquare, MoreHorizontal, Pencil, Plus, Search, Tag, Trash2, UserRound, Users, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsPage, Section, ListRow } from "@/components/layout";
@@ -26,7 +26,9 @@ import { ViewIcon, viewIconTone, viewName } from "@/components/tickets/ViewIcon"
 import { viewAudience, viewAudienceHint, viewDeleteBody } from "@/components/settings2/viewAudience";
 import { splitList } from "@/components/settings2/viewFilters";
 import { useCompanyItems, useContactItems } from "@/components/settings2/pickers";
+import { opTakesValue, useFieldOpLabel } from "@/components/settings2/fieldRules";
 import { ChannelIcon, PriorityIcon, SeverityChip, StatusIcon, channelLabel, priorityLabel, severityLabel, statusLabel } from "@/components/tickets/bits";
+import { fieldText } from "@/components/tickets/fields";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import type { TicketFilters, View, ViewIcon as ViewIconValue } from "@/lib/api/types";
@@ -42,10 +44,15 @@ const chip =
 /** A view's filters as a row of small chips, each with its indicator. */
 function FilterChips({ f }: { f: TicketFilters }) {
   const { t } = useTranslation("settingsInbox");
+  const { t: inbox } = useTranslation("inbox");
   useTranslation("indicators");
+  const fieldOpLabel = useFieldOpLabel();
   const members = useQuery(q.members()).data;
   const teams = useQuery(q.teams()).data;
   const mailboxes = useQuery(q.mailboxes()).data;
+  const brands = useQuery({ ...q.brands(), enabled: !!f.brand_id }).data;
+  const widgets = useQuery({ ...q.widgetSummaries(), enabled: !!f.widget_id }).data;
+  const fields = useQuery({ ...q.customFields(), enabled: !!f.fields?.length }).data;
   const tags = useQuery(q.tags()).data;
   const contacts = useContactItems(splitList(f.contact_not));
   const companies = useCompanyItems(splitList(f.company_not));
@@ -135,6 +142,20 @@ function FilterChips({ f }: { f: TicketFilters }) {
         <span className="truncate">{t("views.writtenTo", { address: f.received_at })}</span>
       </span>,
     );
+  if (f.brand_id)
+    out.push(
+      <span key="brand" className={chip}>
+        <Globe />
+        <span className="truncate">{brands?.find((b) => b.id === f.brand_id)?.name ?? t("fields.brand_id")}</span>
+      </span>,
+    );
+  if (f.widget_id)
+    out.push(
+      <span key="widget" className={chip}>
+        <MessageSquare />
+        <span className="truncate">{widgets?.find((w) => w.id === f.widget_id)?.name ?? t("fields.widget_id")}</span>
+      </span>,
+    );
   if (contacts.length)
     out.push(
       <span key="ctn" className={chip}>
@@ -188,6 +209,19 @@ function FilterChips({ f }: { f: TicketFilters }) {
         <span className="truncate">{t("views.matching", { q: f.q })}</span>
       </span>,
     );
+  for (const [index, filter] of (f.fields ?? []).entries()) {
+    const field = fields?.find((d) => d.entity === "ticket" && d.key === filter.key);
+    const memberName = (id: string) => id === "me" ? inbox("fields.me") : members?.find((m) => m.user.id === id)?.user.name;
+    const values = ["any", "all", "none"].includes(filter.op) ? splitList(filter.value) : [filter.value];
+    out.push(
+      <span key={`field:${filter.key}:${index}`} className={chip}>
+        <span className="truncate">
+          {field?.name ?? filter.key} {fieldOpLabel(filter.op, field?.type)}
+          {opTakesValue(filter.op) ? ` ${values.map((value) => fieldText(field, value, memberName)).join(", ")}` : ""}
+        </span>
+      </span>,
+    );
+  }
   if (!out.length)
     out.push(
       <span key="all" className={chip}>
@@ -257,7 +291,7 @@ export default function Views() {
     const was = sorted.find((v) => v.id === dragged.view);
     const now = next.find((v) => v.id === dragged.view);
     if (!was || !now || cleanSection(was.section) === cleanSection(now.section)) return;
-    setSaid(now.section ? t("views.movedTo", { name: was.name, section: now.section }) : t("views.movedOut", { name: was.name }));
+    setSaid(now.section ? t("views.movedTo", { name: viewName(was), section: now.section }) : t("views.movedOut", { name: viewName(was) }));
   };
   const remove = useListMutation<View, string>(
     qk.views,
@@ -298,7 +332,7 @@ export default function Views() {
             // A section moves with every view in it.
             canMoveSection={(e) => e.views.every(canMove)}
             onMove={moveTo}
-            viewLabel={(v) => t("views.reorderAria", { name: v.name })}
+            viewLabel={(v) => t("views.reorderAria", { name: viewName(v) })}
             sectionLabel={(e) => t("views.reorderSectionAria", { name: e.name })}
             groupLabel={(e) => t("views.inSection", { name: e.name })}
             renderView={viewRow}
@@ -338,6 +372,7 @@ export default function Views() {
   );
 
   function viewRow(v: View, handle: ReactNode) {
+    const name = viewName(v);
     return (
                 <ListRow onClick={canEdit ? () => setEditing(v) : undefined} className="items-start py-3">
                   {handle}
@@ -346,7 +381,7 @@ export default function Views() {
                   </IconTile>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[13px] font-medium">{viewName(v)}</span>
+                      <span className="truncate text-[13px] font-medium">{name}</span>
                       {v.team_id && teamById.get(v.team_id) ? (
                         <TeamChip team={teamById.get(v.team_id)!} size="xs" />
                       ) : (
@@ -367,7 +402,7 @@ export default function Views() {
                           checked={v.shared}
                           onCheckedChange={(shared) => toggleShared.mutate({ id: v.id, shared })}
                           aria-label={t("views.showToEveryone", {
-                            name: v.name,
+                            name,
                           })}
                         />
                       </span>
@@ -376,7 +411,7 @@ export default function Views() {
                           <button
                             type="button"
                             aria-label={t("common.actionsFor", {
-                              name: v.name,
+                              name,
                             })}
                             onClick={(e) => e.stopPropagation()}
                             className="flex size-7 items-center justify-center rounded-md text-fg-3 hover:bg-hover hover:text-fg"
@@ -425,7 +460,7 @@ export default function Views() {
                             onSelect={() =>
                               confirm.show(
                                 <>
-                                  <span className="font-medium text-fg">{v.name}</span> {viewDeleteBody(t, viewAudience(v), v.team_id ? teamById.get(v.team_id)?.name : null)}
+                                  <span className="font-medium text-fg">{name}</span> {viewDeleteBody(t, viewAudience(v), v.team_id ? teamById.get(v.team_id)?.name : null)}
                                 </>,
                                 () => remove.mutateAsync(v.id),
                                 {

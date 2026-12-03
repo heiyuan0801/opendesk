@@ -1,23 +1,21 @@
 // i18n: i18next with one JSON catalog per namespace and language under
-// ./locales/<lng>/<ns>.json, as in the agent app (web/src/i18n). The panel
-// ships English, French and German, and follows the browser's language like the
-// agent app does; any other language gets English. A key a
-// translation does not have yet falls back to English (fallbackLng), so a new
-// English string never shows a raw key. The three languages are bundled: the
-// panel is small, and loading its language before the first paint keeps the
-// strings read outside React (route titles, toasts) translated.
+// ./locales/<lng>/<ns>.json. The panel uses a saved selection or the browser's
+// first supported language. The catalogs are bundled so strings used outside
+// React (for example, route titles and toasts) are ready before the first paint.
 
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { NAMESPACES, resources } from "./resources";
 
-export const LOCALES = ["en", "fr", "de"] as const;
+export const LOCALES = ["en", "fr", "de", "zh-CN"] as const;
 export type Locale = (typeof LOCALES)[number];
+const LANGUAGE_KEY = "od-admin-language";
 
 /** Map a BCP 47 tag onto a panel language, or null. */
 export function matchLocale(tag: string | null | undefined): Locale | null {
   if (!tag) return null;
   const base = tag.trim().replace("_", "-").toLowerCase().split("-")[0];
+  if (base === "zh") return "zh-CN";
   return LOCALES.find((l) => l === base) ?? null;
 }
 
@@ -25,6 +23,25 @@ export function matchLocale(tag: string | null | undefined): Locale | null {
 export function pickLocale(browser?: readonly string[]): Locale {
   const langs = browser ?? (typeof navigator !== "undefined" ? (navigator.languages?.length ? navigator.languages : [navigator.language]) : []);
   return langs.map(matchLocale).find((l): l is Locale => !!l) ?? "en";
+}
+
+export function preferredLocale(): Locale {
+  try {
+    const saved = matchLocale(localStorage.getItem(LANGUAGE_KEY));
+    if (saved) return saved;
+  } catch {
+    // Storage can be restricted by the browser.
+  }
+  return pickLocale();
+}
+
+export async function setAdminLocale(locale: Locale): Promise<void> {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, locale);
+  } catch {
+    // The current page can still change language.
+  }
+  await i18n.changeLanguage(locale);
 }
 
 /**
@@ -54,7 +71,7 @@ export function listOf(items: string[]): string {
 }
 
 void i18n.use(initReactI18next).init({
-  lng: pickLocale(),
+  lng: preferredLocale(),
   fallbackLng: "en",
   supportedLngs: [...LOCALES],
   ns: [...NAMESPACES],

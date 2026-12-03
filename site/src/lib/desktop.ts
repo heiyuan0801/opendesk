@@ -1,17 +1,28 @@
-import { LINKS } from './site';
-
 /**
  * The desktop app's downloads. CI publishes every stable build under the same
  * names on the rolling `desktop-latest` release, so these links never change;
  * `version.json` beside them says which version they are. The build reads it
  * once for /download. A build that cannot reach it (or finds something it does
- * not expect) hides the version line; the links work either way. Only when GitHub
- * answers that it does not exist is the app unpublished: /download then says it
- * is coming instead of linking to files that are not there. Publishing a stable
- * release redeploys the site (.github/workflows/desktop.yml).
+ * not expect) hides the version line. A missing feed or an HTTP 404 leaves
+ * /download in its unpublished state. Publishing a stable release redeploys
+ * the site (.github/workflows/desktop.yml).
  */
-const repo = new URL(LINKS.github).pathname.replace(/^\/|\/$/g, '');
-const LATEST = `https://github.com/${repo}/releases/download/desktop-latest`;
+function publicLink(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+  } catch {
+    // Omit unavailable release links.
+  }
+}
+
+const repo = process.env.GITHUB_REPOSITORY;
+const repository = repo && /^[\w.-]+\/[\w.-]+$/.test(repo) ? `https://github.com/${repo}` : undefined;
+const feed = publicLink(import.meta.env.DESKTOP_DOWNLOAD_BASE_URL || process.env.OPENDESK_UPDATE_URL);
+const configuredFeed = feed && !/[?#]/.test(feed) ? feed : undefined;
+const githubFeed = !configuredFeed && repository ? `${repository}/releases/download/desktop-latest` : undefined;
+const latest = (configuredFeed || githubFeed)?.replace(/\/+$/, '');
 
 export type DesktopOs = 'mac' | 'windows' | 'linux';
 
@@ -28,7 +39,7 @@ export interface DesktopAsset {
 const asset = (os: DesktopOs, file: string, format: string, arch: string): DesktopAsset => ({
   os,
   file,
-  url: `${LATEST}/${file}`,
+  url: latest ? `${latest}/${file}` : '',
   format,
   arch,
 });
@@ -43,11 +54,11 @@ export const DESKTOP_ASSETS = {
 } as const;
 
 /** Every desktop release, newest first, for when the version is unknown. */
-export const DESKTOP_RELEASES = `${LINKS.githubReleases}?q=desktop-v&expanded=true`;
+export const DESKTOP_RELEASES = publicLink(import.meta.env.DESKTOP_RELEASES_URL) ?? (githubFeed ? `${repository}/releases?q=desktop-v&expanded=true` : undefined);
 
 /** The checksums for one version, published on its own release. */
 export const checksumsUrl = (version: string) =>
-  `https://github.com/${repo}/releases/download/desktop-v${version}/SHA256SUMS`;
+  githubFeed ? `${repository}/releases/download/desktop-v${version}/SHA256SUMS` : undefined;
 
 export interface DesktopRelease {
   version: string;
@@ -55,13 +66,13 @@ export interface DesktopRelease {
   date: string;
   /** "13 Oct 2026", the same in every locale and time zone. */
   dateLabel: string;
-  notesUrl: string;
+  notesUrl?: string;
   /** The systems with a download, this version's or an earlier one's (a release can leave systems out). */
   platforms: DesktopOs[];
 }
 
 let cache: Promise<DesktopRelease | null> | undefined;
-let published = true;
+let published = !!latest;
 
 export function getDesktopRelease(): Promise<DesktopRelease | null> {
   cache ??= load();
@@ -77,8 +88,9 @@ export async function isDesktopPublished(): Promise<boolean> {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 async function load(): Promise<DesktopRelease | null> {
+  if (!latest) return null;
   // A local copy can stand in while checking the page, before a release exists.
-  const source = (import.meta.env.DESKTOP_VERSION_URL as string | undefined) || `${LATEST}/version.json`;
+  const source = (import.meta.env.DESKTOP_VERSION_URL as string | undefined) || `${latest}/version.json`;
   try {
     // github.com answers with a redirect to its download host; fetch follows it.
     const res = await fetch(source, {
@@ -88,11 +100,13 @@ async function load(): Promise<DesktopRelease | null> {
     if (res.status === 404) published = false;
     if (!res.ok) throw new Error(`responded ${res.status}`);
     const body = (await res.json()) as { version?: unknown; date?: unknown; notes_url?: unknown; platforms?: unknown };
-    const { version, date, notes_url: notesUrl } = body;
+    const { version, date } = body;
     if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error('no stable version in it');
     const when = typeof date === 'string' ? new Date(date) : null;
     if (!when || Number.isNaN(when.getTime())) throw new Error('no release date in it');
-    if (typeof notesUrl !== 'string' || !notesUrl.startsWith(`https://github.com/${repo}/`)) throw new Error('no release notes link in it');
+    const candidate = publicLink(body.notes_url);
+    const notesUrl = candidate && (githubFeed ? candidate.startsWith(`${repository}/`) : new URL(candidate).origin === new URL(DESKTOP_RELEASES || latest).origin)
+      ? candidate : undefined;
     // Older version.json files have no list: every system.
     const all: DesktopOs[] = ['mac', 'windows', 'linux'];
     const platforms = Array.isArray(body.platforms) ? all.filter((os) => (body.platforms as unknown[]).includes(os)) : all;

@@ -4,6 +4,8 @@
 
 const env = process.env;
 const { version } = require("./package.json");
+const links = require("./scripts/public-links.cjs")(env);
+const localPreview = links.localPreview === true;
 
 // Notarization: an App Store Connect API key (APPLE_API_KEY is the path to the
 // .p8), or an Apple ID with an app-specific password.
@@ -32,11 +34,11 @@ const channel = /-/.test(version) ? "beta" : "latest";
 
 /** @type {import("electron-builder").Configuration} */
 module.exports = {
-  appId: "sh.opendesk.desktop",
-  productName: "opendesk",
+  appId: localPreview ? "sh.opendesk.desktop.local" : "sh.opendesk.desktop",
+  productName: links.productName,
   // Otherwise derived from the package name (@opendesk/desktop), which Linux
   // targets refuse as a file name.
-  executableName: "opendesk",
+  executableName: links.productName,
   copyright: "Copyright © opendesk",
   directories: { output: "release", buildResources: "build" },
   files: ["dist/**", "!dist/**/*.map", "package.json"],
@@ -53,13 +55,14 @@ module.exports = {
     onlyLoadAppFromAsar: true,
   },
   electronLanguages: ["en", "en-US", "en-GB"],
-  protocols: [{ name: "opendesk", schemes: ["opendesk"] }],
+  protocols: localPreview ? [] : [{ name: "opendesk", schemes: ["opendesk"] }],
   artifactName: "opendesk-${version}-${os}-${arch}.${ext}",
   // GitHub Releases, read through a fixed URL: the repository's "latest" release
   // belongs to the server (v* tags), so each desktop release (desktop-v*) also
   // refreshes the rolling `desktop-latest` release, which is what installed apps
   // check (.github/workflows/desktop.yml).
-  publish: [{ provider: "generic", url: env.OPENDESK_UPDATE_URL || "https://github.com/useopendesk/opendesk/releases/download/desktop-latest", channel }],
+  publish: links.updates ? [{ provider: "generic", url: links.updates, channel }] : null,
+  ...(links.website ? { extraMetadata: { homepage: links.website } } : {}),
   generateUpdatesFilesForAllChannels: true,
 
   mac: {
@@ -69,17 +72,17 @@ module.exports = {
       { target: "dmg", arch: ["universal"] },
       { target: "zip", arch: ["universal"] },
     ],
-    hardenedRuntime: true,
+    hardenedRuntime: !localPreview,
     gatekeeperAssess: false,
     entitlements: "build/entitlements.mac.plist",
     entitlementsInherit: "build/entitlements.mac.plist",
     darkModeSupport: true,
-    // Without CSC_LINK the build is unsigned (local and fork builds).
-    identity: env.CSC_LINK ? undefined : null,
-    notarize,
+    // The preview uses an isolated, ad-hoc signed bundle on Apple silicon.
+    identity: localPreview ? "-" : env.CSC_LINK ? undefined : null,
+    notarize: !localPreview && notarize,
     extendInfo: { NSUserNotificationAlertStyle: "banner" },
   },
-  dmg: { artifactName: "opendesk-${version}-mac.${ext}" },
+  dmg: { artifactName: localPreview ? "HeyKefu-Local-${version}-mac-${arch}.${ext}" : "opendesk-${version}-mac.${ext}" },
 
   win: {
     icon: "build/icon-win.png",
@@ -90,10 +93,11 @@ module.exports = {
     oneClick: true,
     perMachine: false,
     artifactName: "opendesk-${version}-setup.${ext}",
-    shortcutName: "opendesk",
+    shortcutName: "HeyKefu",
   },
 
   linux: {
+    executableName: "heykefu",
     icon: "build/icons",
     category: "Office",
     synopsis: "Shared inboxes, live chat and a knowledge base",

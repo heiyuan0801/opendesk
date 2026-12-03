@@ -1,7 +1,7 @@
 # Support channels (`internal/supportchannels`)
 
 Support channels mirror email tickets into agent-facing chat products. Version 1 ships
-Slack, Discord, Telegram, Google Chat and Mattermost. The orchestration is provider-neutral so Signal,
+Slack, Discord, Telegram, Google Chat, Mattermost and Feishu. The orchestration is provider-neutral so Signal,
 Teams and other products can be added as adapters without changing ticket behavior.
 This is separate from `internal/integrations`: integrations expose MCP tools to Ollie,
 while support channels are places where people work tickets.
@@ -446,6 +446,8 @@ authorization path. A number without a mirrored thread answers "That ticket is n
 available." `/opendesk link <code>` needs no number.
 
 ## Provider setup
+
+- **Feishu:** create and publish an internal application with bot capability. Supply its App ID, App Secret, Encrypt Key and Verification Token in Support channels. Grant permissions to list the bot's chats, send messages as the bot and receive group and private messages. In event subscriptions use request URL delivery, paste the connection's webhook URL, turn on encryption and subscribe to `im.message.receive_v1`. Invite the bot to the target group and select the group in the destination picker. An agent links an account by sending `/link <code>` privately to the bot. Mirrored tickets use Feishu message threads. Common text commands in a mapped thread include `/note`, `/reply`, `/status` and `/priority`. Connection setup and messaging use the [Feishu Open Platform](https://open.feishu.cn/document/client-docs/bot-v3/bot-overview).
 
 - **Slack:** bot token and signing secret. Grant `chat:write`, `app_mentions:read`,
   `channels:read`, `groups:read`, `channels:history`, `groups:history` and `files:read`,

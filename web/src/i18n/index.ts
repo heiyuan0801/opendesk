@@ -8,8 +8,8 @@
 // the agent app's catalogs.
 //
 // The agent app ships English, Spanish, French, German, Czech and Chinese (AGENT_LOCALES),
-// following the browser's language. A key a translation does not have yet falls
-// back to English (fallbackLng), so a new English string never shows a raw key.
+// following the browser's language until a choice is made. Untranslated keys
+// fall back to English (fallbackLng).
 // The customer-facing surfaces (help center, CSAT,
 // widget) ship every SUPPORTED language, picked from the visitor's browser with
 // the workspace default as the fallback (see pickLocale).
@@ -65,10 +65,48 @@ export function pickLocale(opts: { explicit?: string | null; browser?: readonly 
 export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN"] as const;
 export type AgentLocale = (typeof AGENT_LOCALES)[number];
 
+/** The login, registration and onboarding pages also have these language packs. */
+export const AUTH_LOCALES = [...AGENT_LOCALES, "pt", "it", "ja", "ko"] as const;
+export type AuthLocale = (typeof AUTH_LOCALES)[number];
+
+export function matchAuthLocale(tag: string | null | undefined): AuthLocale | undefined {
+  const locale = matchLocale(tag);
+  return AUTH_LOCALES.find((candidate) => candidate === locale);
+}
+
+export function pickAuthLocale(explicit?: string | null, browser?: readonly string[]): AuthLocale {
+  const preferred = browser ?? (typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : []);
+  return matchAuthLocale(explicit) ?? preferred.map(matchAuthLocale).find((locale) => locale !== undefined) ?? "en";
+}
+
 /** The agent app's language from the browser's; a language it is not translated into gets English. */
 export function pickAgentLocale(browser?: readonly string[]): AgentLocale {
   const lng = pickLocale({ browser });
   return (AGENT_LOCALES as readonly string[]).includes(lng) ? (lng as AgentLocale) : "en";
+}
+
+const authLanguageKey = "od-auth-lang";
+
+/** The language chosen for sign-in or the agent app is kept in this tab. */
+export function rememberedAuthLocale(): AuthLocale | undefined {
+  try {
+    return matchAuthLocale(sessionStorage.getItem(authLanguageKey));
+  } catch {
+    return undefined;
+  }
+}
+
+export function rememberAuthLocale(locale: Locale) {
+  try {
+    sessionStorage.setItem(authLanguageKey, locale);
+  } catch {
+    // The current page can still use its explicit locale.
+  }
+}
+
+function currentAgentLocale(): AgentLocale {
+  const saved = rememberedAuthLocale();
+  return AGENT_LOCALES.find((candidate) => candidate === saved) ?? pickAgentLocale();
 }
 
 const loaders = import.meta.glob<{ default: Record<string, unknown> }>(["./locales/*/*.json", "!./locales/en/*.json"]);
@@ -90,7 +128,7 @@ void i18n
   .use(lazyBackend)
   .use(initReactI18next)
   .init({
-    lng: pickAgentLocale(),
+    lng: currentAgentLocale(),
     fallbackLng: "en",
     supportedLngs: [...SUPPORTED],
     // Only what every page reads loads at boot; the rest load on demand (see the top).
@@ -112,7 +150,7 @@ const agentLoads = new Map<string, Promise<void>>();
  * paint. English is bundled. A namespace that fails to load stays English and
  * is tried again on the next call.
  */
-export function loadAgentCatalogs(lng: string = pickAgentLocale()): Promise<void> {
+export function loadAgentCatalogs(lng: string = currentAgentLocale()): Promise<void> {
   if (lng === "en") return Promise.resolve();
   let pending = agentLoads.get(lng);
   if (!pending) {
@@ -148,12 +186,7 @@ export function isPublicPath(pathname: string): boolean {
 let pageLocale: string | null = null;
 let localeVersion = 0;
 
-/** Switch language for the page (customer surfaces) and set <html lang dir>. */
-export async function setLocale(lng: Locale, ns: Namespace[] = ["common"]): Promise<void> {
-  const version = ++localeVersion;
-  pageLocale = lng;
-  await i18n.loadLanguages(lng);
-  await i18n.loadNamespaces(ns);
+async function applyLocale(lng: Locale, version: number): Promise<void> {
   if (version !== localeVersion) return;
   await i18n.changeLanguage(lng);
   if (version !== localeVersion) return;
@@ -163,11 +196,29 @@ export async function setLocale(lng: Locale, ns: Namespace[] = ["common"]): Prom
   }
 }
 
-/** Restore the browser's agent language when leaving a public page. */
+/** Switch the agent app in place and remember the choice for this tab. */
+export async function setAgentLocale(lng: AgentLocale): Promise<void> {
+  const version = ++localeVersion;
+  pageLocale = null;
+  rememberAuthLocale(lng);
+  await loadAgentCatalogs(lng);
+  await applyLocale(lng, version);
+}
+
+/** Switch language for the page (customer surfaces) and set <html lang dir>. */
+export async function setLocale(lng: Locale, ns: Namespace[] = ["common"]): Promise<void> {
+  const version = ++localeVersion;
+  pageLocale = lng;
+  await i18n.loadLanguages(lng);
+  await i18n.loadNamespaces(ns);
+  await applyLocale(lng, version);
+}
+
+/** Restore the agent language when leaving a public page. */
 export function resetLocale() {
   ++localeVersion;
   pageLocale = null;
-  const lng = pickAgentLocale();
+  const lng = currentAgentLocale();
   if (i18n.language !== lng) void i18n.changeLanguage(lng);
   if (typeof document !== "undefined") {
     document.documentElement.lang = lng;

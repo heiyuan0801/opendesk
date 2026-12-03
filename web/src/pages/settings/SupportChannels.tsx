@@ -40,7 +40,7 @@ import { atLeast, useRole } from "@/lib/session";
 
 // Providers and credential fields with their own copy; another provider shows
 // the name, description and labels its adapter describes.
-const PROVIDERS = ["slack", "discord", "telegram", "google_chat", "mattermost"] as const;
+const PROVIDERS = ["slack", "discord", "telegram", "google_chat", "mattermost", "feishu"] as const;
 type ProviderKey = (typeof PROVIDERS)[number];
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 type DestinationPriority = "all" | (typeof PRIORITIES)[number];
@@ -336,6 +336,27 @@ export default function SupportChannels() {
         )}
       </Section>
 
+      <Section title={t("supportChannels.providers.title")} description={admin ? t("supportChannels.providers.descriptionAdmin") : t("supportChannels.providers.description")}>
+        <div className="grid gap-3 py-3 sm:grid-cols-3">
+          {(providers ?? []).map((provider) => (
+            <button
+              key={provider.key}
+              type="button"
+              disabled={!admin}
+              onClick={() => setConnecting(provider)}
+              className="rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:opacity-60"
+            >
+              <div className="flex items-center gap-2.5">
+                <AppMark app={provider.key} name={provider.name} size="sm" />
+                <span className="flex-1 text-[13px] font-medium">{provider.name}</span>
+                {admin && <Plus className="size-3.5 text-fg-3" aria-hidden />}
+              </div>
+              <p className="mt-1.5 text-[12px] leading-[18px] text-fg-3">{copy.description(provider)}</p>
+            </button>
+          ))}
+        </div>
+      </Section>
+
       {!!connections?.length && <OllieSection admin={admin} />}
 
       {admin && (
@@ -402,27 +423,6 @@ export default function SupportChannels() {
           )}
         </Section>
       )}
-
-      <Section title={t("supportChannels.providers.title")} description={admin ? t("supportChannels.providers.descriptionAdmin") : t("supportChannels.providers.description")}>
-        <div className="grid gap-3 py-3 sm:grid-cols-3">
-          {(providers ?? []).map((provider) => (
-            <button
-              key={provider.key}
-              type="button"
-              disabled={!admin}
-              onClick={() => setConnecting(provider)}
-              className="rounded-lg border border-line bg-surface p-3 text-left transition-colors hover:border-line-strong hover:bg-hover disabled:cursor-default disabled:opacity-60"
-            >
-              <div className="flex items-center gap-2.5">
-                <AppMark app={provider.key} name={provider.name} size="sm" />
-                <span className="flex-1 text-[13px] font-medium">{provider.name}</span>
-                {admin && <Plus className="size-3.5 text-fg-3" aria-hidden />}
-              </div>
-              <p className="mt-1.5 text-[12px] leading-[18px] text-fg-3">{copy.description(provider)}</p>
-            </button>
-          ))}
-        </div>
-      </Section>
 
       {connecting && <ConnectDialog provider={connecting} onClose={() => setConnecting(null)} onConnected={(row) => setRouting(row.id)} />}
       {rotating && (
@@ -796,7 +796,7 @@ function DeliveryRow({ delivery, retrying, onRetry }: { delivery: SupportChannel
 function SetupSteps({ provider, webhookUrl, done }: { provider: string; webhookUrl: string; done: boolean }) {
   const { t } = useTranslation("settingsChannels");
   const [open, setOpen] = useState(!done);
-  const providerSteps = provider === "slack" || provider === "google_chat" || provider === "mattermost" ? provider : "";
+  const providerSteps = provider === "slack" || provider === "google_chat" || provider === "mattermost" || provider === "feishu" ? provider : "";
   const steps: unknown = providerSteps ? t(`supportChannels.provider.${providerSteps}.steps`, { returnObjects: true }) : null;
   const list = Array.isArray(steps) ? (steps as string[]) : [t("supportChannels.setup.generic")];
   if (!open)

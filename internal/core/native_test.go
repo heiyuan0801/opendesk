@@ -132,7 +132,7 @@ func TestNativeOAuthPKCE(t *testing.T) {
 	sum := sha256.Sum256([]byte(verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
 
-	code, errCode := e.s.resolveIdentity(ctx, id, "/inbox", challenge, reqInfo{})
+	code, errCode := e.s.resolveIdentity(ctx, id, "/inbox", challenge, "", reqInfo{})
 	if errCode != "" {
 		t.Fatal(errCode)
 	}
@@ -142,18 +142,18 @@ func TestNativeOAuthPKCE(t *testing.T) {
 	if r := e.client().do("POST", "/v1/auth/oauth/exchange", map[string]any{"code": code, "code_verifier": verifier}, iosHeader...); r.Status != 400 {
 		t.Fatalf("spent code accepted: %d %s", r.Status, r.Raw)
 	}
-	code, _ = e.s.resolveIdentity(ctx, id, "/inbox", challenge, reqInfo{})
+	code, _ = e.s.resolveIdentity(ctx, id, "/inbox", challenge, "", reqInfo{})
 	if r := e.client().do("POST", "/v1/auth/oauth/exchange", map[string]any{"code": code, "code_verifier": crypto.RandomToken(48)}, iosHeader...); r.Status != 400 ||
 		r.str("code") != "invalid_code" {
 		t.Fatalf("wrong verifier: %d %s", r.Status, r.Raw)
 	}
-	code, _ = e.s.resolveIdentity(ctx, id, "/inbox", challenge, reqInfo{})
+	code, _ = e.s.resolveIdentity(ctx, id, "/inbox", challenge, "", reqInfo{})
 	r := e.client().do("POST", "/v1/auth/oauth/exchange", map[string]any{"code": code, "code_verifier": verifier}, iosHeader...)
 	if r.Status != 200 || r.str("access_token") == "" || r.str("refresh_token") == "" || r.str("redirect_to") != "/inbox" {
 		t.Fatalf("native exchange: %d %s", r.Status, r.Raw)
 	}
 	// A web code needs no verifier.
-	code, _ = e.s.resolveIdentity(ctx, id, "", "", reqInfo{})
+	code, _ = e.s.resolveIdentity(ctx, id, "", "", "", reqInfo{})
 	if r := e.client().do("POST", "/v1/auth/oauth/exchange", map[string]any{"code": code}); r.Status != 200 || r.str("refresh_token") != "" {
 		t.Fatalf("web exchange: %d %s", r.Status, r.Raw)
 	}

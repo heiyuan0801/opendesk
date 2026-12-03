@@ -115,7 +115,7 @@ func RegisterSignature(d *deps.Deps, api huma.API) {
 			if !d.Limiter.Allow("signature-image:"+p.UserID.String(), 60, time.Hour) {
 				return nil, httpx.RateLimited()
 			}
-			img, err := readSignatureUpload(in)
+			img, err := ReadUnpaddedUpload(in)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -188,7 +188,8 @@ func claimSignatures(ctx context.Context, d *deps.Deps) error {
 }
 
 // readSignatureUpload is ReadUpload with the signature rendering.
-func readSignatureUpload(in *UploadInput) (Processed, error) {
+// ReadUnpaddedUpload processes a picture without cropping or padding its shape.
+func ReadUnpaddedUpload(in *UploadInput) (Processed, error) {
 	defer removeForm(in.RawBody.Form)
 	data := in.RawBody.Data()
 	if data == nil || data.File.File == nil || !data.File.IsSet {
