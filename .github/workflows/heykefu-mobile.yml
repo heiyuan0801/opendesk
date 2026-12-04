@@ -73,13 +73,14 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.release_tag || github.ref }}
-      - name: Build the iOS release for the simulator
+      - name: Compile the iOS Release configuration for the simulator
         run: >-
           xcodebuild -project ios/Opendesk.xcodeproj -scheme Opendesk
           -configuration Release -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath "$RUNNER_TEMP/ios-simulator"
-          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
+          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO SWIFT_COMPILATION_MODE=incremental
+          SWIFT_OPTIMIZATION_LEVEL=-Onone -quiet build
       - name: Check the iOS identity and bundled addresses
         run: |
           app="$RUNNER_TEMP/ios-simulator/Build/Products/Release-iphonesimulator/Opendesk.app"
