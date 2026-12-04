@@ -4,6 +4,10 @@ on:
   push:
     tags: ["heykefu-mobile-v*"]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Build an existing HeyKefu mobile release tag (optional)"
+        type: string
 
 permissions:
   contents: read
@@ -20,6 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.release_tag || github.ref }}
       - name: Build and test Android
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
@@ -29,6 +34,8 @@ jobs:
           fi
           ./gradlew --no-daemon --console=plain assembleRelease lintRelease testReleaseUnitTest
       - name: Check the Android application ID and API address
+        env:
+          EXPECTED_RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
         run: |
           apk=build/outputs/apk/release/HeyKefuAndroid-release-unsigned.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" > "$RUNNER_TEMP/android-badging.txt"
@@ -42,8 +49,8 @@ jobs:
           badging = pathlib.Path(sys.argv[2]).read_text()
           package = re.search(r"^package: name='([^']+)' versionCode='\d+' versionName='([^']+)'", badging)
           assert package and package[1] == "com.heykefu.app"
-          if os.environ["GITHUB_REF_TYPE"] == "tag":
-              assert os.environ["GITHUB_REF_NAME"] == f"heykefu-mobile-v{package[2]}"
+          if os.environ["EXPECTED_RELEASE_TAG"]:
+              assert os.environ["EXPECTED_RELEASE_TAG"] == f"heykefu-mobile-v{package[2]}"
           with zipfile.ZipFile(sys.argv[1]) as apk:
               dex = b"".join(apk.read(name) for name in apk.namelist() if name.endswith(".dex"))
           assert b"https://heykefu.com" in dex
@@ -65,13 +72,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.release_tag || github.ref }}
       - name: Build the iOS release for the simulator
         run: >-
           xcodebuild -project ios/Opendesk.xcodeproj -scheme Opendesk
           -configuration Release -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath "$RUNNER_TEMP/ios-simulator"
-          CODE_SIGNING_ALLOWED=NO -quiet build
+          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Check the iOS identity and bundled addresses
         run: |
           app="$RUNNER_TEMP/ios-simulator/Build/Products/Release-iphonesimulator/Opendesk.app"
