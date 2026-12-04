@@ -14,10 +14,10 @@ struct ShortcutCommand: Identifiable, Hashable, Sendable {
 
         var title: String {
             switch self {
-            case .anywhere: "Anywhere"
-            case .go: "Go to"
-            case .sidebar: "Sidebar"
-            case .page: "On a page"
+            case .anywhere: String(localized: "Anywhere")
+            case .go: String(localized: "Go to")
+            case .sidebar: String(localized: "Sidebar")
+            case .page: String(localized: "On a page")
             }
         }
     }
@@ -31,38 +31,38 @@ struct ShortcutCommand: Identifiable, Hashable, Sendable {
 
 enum ShortcutRegistry {
     static let commands: [ShortcutCommand] = [
-        ShortcutCommand(id: "global.palette", keys: "mod+k", title: "Search", group: .anywhere),
-        ShortcutCommand(id: "global.help", keys: "?", title: "Keyboard shortcuts", group: .anywhere),
-        ShortcutCommand(id: "global.ollie", keys: "mod+j", title: "Ask Ollie", group: .anywhere),
-        ShortcutCommand(id: "global.new", keys: "c", title: "New ticket", group: .anywhere),
-        ShortcutCommand(id: "global.back", keys: "mod+[", title: "Back", group: .anywhere),
-        ShortcutCommand(id: "tickets.search", keys: "/", title: "Search tickets", group: .anywhere),
-        ShortcutCommand(id: "go.inbox", keys: "g i", title: "Inbox", group: .go),
-        ShortcutCommand(id: "go.mine", keys: "g m", title: "My tickets", group: .go),
-        ShortcutCommand(id: "go.team", keys: "g t", title: "My teams", group: .go),
-        ShortcutCommand(id: "go.mail", keys: "g a", title: "Mail", group: .go),
-        ShortcutCommand(id: "go.pages", keys: "g p", title: "Pages", group: .go),
-        ShortcutCommand(id: "go.graph", keys: "g g", title: "Graph", group: .go),
-        ShortcutCommand(id: "go.wiki", keys: "g w", title: "Wiki", group: .go),
-        ShortcutCommand(id: "go.contacts", keys: "g c", title: "Contacts", group: .go),
-        ShortcutCommand(id: "go.kb", keys: "g k", title: "Knowledge base", group: .go),
-        ShortcutCommand(id: "go.reports", keys: "g r", title: "Reports", group: .go),
-        ShortcutCommand(id: "go.settings", keys: "g s", title: "Settings", group: .go),
-        ShortcutCommand(id: "go.shortcuts", keys: "g ?", title: "Shortcut settings", group: .go),
-        ShortcutCommand(id: "sidebar.toggle", keys: "b", title: "Open the sidebar", group: .sidebar),
-        ShortcutCommand(id: "sidebar.edit", keys: "g e", title: "Edit the sidebar", group: .sidebar),
-        ShortcutCommand(id: "page.new", keys: "n", title: "New page", group: .page),
-        ShortcutCommand(id: "page.newSubpage", keys: "shift+n", title: "New subpage", group: .page),
-        ShortcutCommand(id: "page.parent", keys: "u", title: "Go to the parent page", group: .page),
-        ShortcutCommand(id: "page.favorite", keys: "s", title: "Add to or remove from favorites", group: .page),
-        ShortcutCommand(id: "page.move", keys: "m", title: "Move the page", group: .page),
-        ShortcutCommand(id: "page.copyLink", keys: "l", title: "Copy the page's link", group: .page),
-        ShortcutCommand(id: "page.panel", keys: "mod+shift+;", title: "About this page", group: .page),
-        ShortcutCommand(id: "page.history", keys: "shift+h", title: "Page history", group: .page),
-        ShortcutCommand(id: "page.publish", keys: "shift+p", title: "Publish to help center", group: .page),
-        ShortcutCommand(id: "page.export", keys: "shift+e", title: "Export the page", group: .page),
-        ShortcutCommand(id: "page.lock", keys: "shift+l", title: "Lock or unlock the page", group: .page),
-        ShortcutCommand(id: "page.save", keys: "mod+s", title: "Save now", group: .page),
+        ShortcutCommand(id: "global.palette", keys: "mod+k", title: String(localized: "Search"), group: .anywhere),
+        ShortcutCommand(id: "global.help", keys: "?", title: String(localized: "Keyboard shortcuts"), group: .anywhere),
+        ShortcutCommand(id: "global.ollie", keys: "mod+j", title: String(localized: "Ask Ollie"), group: .anywhere),
+        ShortcutCommand(id: "global.new", keys: "c", title: String(localized: "New ticket"), group: .anywhere),
+        ShortcutCommand(id: "global.back", keys: "mod+[", title: String(localized: "Back"), group: .anywhere),
+        ShortcutCommand(id: "tickets.search", keys: "/", title: String(localized: "Search tickets"), group: .anywhere),
+        ShortcutCommand(id: "go.inbox", keys: "g i", title: String(localized: "Inbox"), group: .go),
+        ShortcutCommand(id: "go.mine", keys: "g m", title: String(localized: "My tickets"), group: .go),
+        ShortcutCommand(id: "go.team", keys: "g t", title: String(localized: "My teams"), group: .go),
+        ShortcutCommand(id: "go.mail", keys: "g a", title: String(localized: "Mail"), group: .go),
+        ShortcutCommand(id: "go.pages", keys: "g p", title: String(localized: "Pages"), group: .go),
+        ShortcutCommand(id: "go.graph", keys: "g g", title: String(localized: "Graph"), group: .go),
+        ShortcutCommand(id: "go.wiki", keys: "g w", title: String(localized: "Wiki"), group: .go),
+        ShortcutCommand(id: "go.contacts", keys: "g c", title: String(localized: "Contacts"), group: .go),
+        ShortcutCommand(id: "go.kb", keys: "g k", title: String(localized: "Knowledge base"), group: .go),
+        ShortcutCommand(id: "go.reports", keys: "g r", title: String(localized: "Reports"), group: .go),
+        ShortcutCommand(id: "go.settings", keys: "g s", title: String(localized: "Settings"), group: .go),
+        ShortcutCommand(id: "go.shortcuts", keys: "g ?", title: String(localized: "Shortcut settings"), group: .go),
+        ShortcutCommand(id: "sidebar.toggle", keys: "b", title: String(localized: "Open the sidebar"), group: .sidebar),
+        ShortcutCommand(id: "sidebar.edit", keys: "g e", title: String(localized: "Edit the sidebar"), group: .sidebar),
+        ShortcutCommand(id: "page.new", keys: "n", title: String(localized: "New page"), group: .page),
+        ShortcutCommand(id: "page.newSubpage", keys: "shift+n", title: String(localized: "New subpage"), group: .page),
+        ShortcutCommand(id: "page.parent", keys: "u", title: String(localized: "Go to the parent page"), group: .page),
+        ShortcutCommand(id: "page.favorite", keys: "s", title: String(localized: "Add to or remove from favorites"), group: .page),
+        ShortcutCommand(id: "page.move", keys: "m", title: String(localized: "Move the page"), group: .page),
+        ShortcutCommand(id: "page.copyLink", keys: "l", title: String(localized: "Copy the page's link"), group: .page),
+        ShortcutCommand(id: "page.panel", keys: "mod+shift+;", title: String(localized: "About this page"), group: .page),
+        ShortcutCommand(id: "page.history", keys: "shift+h", title: String(localized: "Page history"), group: .page),
+        ShortcutCommand(id: "page.publish", keys: "shift+p", title: String(localized: "Publish to help center"), group: .page),
+        ShortcutCommand(id: "page.export", keys: "shift+e", title: String(localized: "Export the page"), group: .page),
+        ShortcutCommand(id: "page.lock", keys: "shift+l", title: String(localized: "Lock or unlock the page"), group: .page),
+        ShortcutCommand(id: "page.save", keys: "mod+s", title: String(localized: "Save now"), group: .page),
     ]
 
     static func command(_ id: String) -> ShortcutCommand? { commands.first { $0.id == id } }
@@ -284,7 +284,7 @@ final class ShortcutsStore {
     func resetAll() async -> String? { await save([:]) }
 
     private func save(_ next: [String: String?]) async -> String? {
-        guard let api else { return "Sign in again to change your shortcuts." }
+        guard let api else { return String(localized: "Sign in again to change your shortcuts.") }
         let previous = bindings
         bindings = next
         let body = JSONValue.object(["bindings": .object(next.mapValues { $0.map(JSONValue.string) ?? .null })])

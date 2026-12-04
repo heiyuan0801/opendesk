@@ -27,7 +27,7 @@ struct AgentToAgentSettings: View {
     private var name: String { env.directory.ai.assistantName.flatMap { $0.isEmpty ? nil : $0 } ?? "Ollie" }
 
     var body: some View {
-        AccountPage(title: "Agent-to-agent", spacing: 22) {
+        AccountPage(title: String(localized: "Agent-to-agent"), spacing: 22) {
             AgentIntro(text: "Let teammates' \(name) ask yours about your mail when they need something only you can see.")
             if !loaded {
                 Panel { SkeletonRows(count: 3) }
@@ -43,7 +43,7 @@ struct AgentToAgentSettings: View {
                 }
             } else {
                 Panel {
-                    EmptyState(symbol: "person.2.slash", title: "Agent-to-agent is not available", message: failed ? nil : "An admin can allow it in Settings, AI.")
+                    EmptyState(symbol: "person.2.slash", title: String(localized: "Agent-to-agent is not available"), message: failed ? nil : String(localized: "An admin can allow it in Settings, AI."))
                 }
             }
         }
@@ -66,9 +66,9 @@ struct AgentToAgentSettings: View {
     private var off: some View {
         Panel {
             EmptyState(
-                title: "Your workspace has not turned this on",
-                message: env.session.isAdmin ? "Allow it in Settings, AI, with \"Let teammates' \(name) ask each other\". Each member then chooses for their own mail." : "An admin can allow it in Settings, AI.",
-                actionTitle: env.session.isAdmin ? "Open AI settings" : nil,
+                title: String(localized: "Your workspace has not turned this on"),
+                message: env.session.isAdmin ? String(localized: "Allow it in Settings, AI, with \"Let teammates' \(name) ask each other\". Each member then chooses for their own mail.") : String(localized: "An admin can allow it in Settings, AI."),
+                actionTitle: env.session.isAdmin ? String(localized: "Open AI settings") : nil,
                 action: env.session.isAdmin ? { env.router.accountPath.append(.setting(.ai)) } : nil
             ) {
                 OllieMark(size: 28, state: .muted)
@@ -103,15 +103,15 @@ struct AgentToAgentSettings: View {
 
     private func people(_ settings: PeerSettings) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            AgentGroupTitle(title: "People", hint: "Who may ask your \(name). Changes apply to the next question.")
+            AgentGroupTitle(title: String(localized: "People"), hint: String(localized: "Who may ask your \(name). Changes apply to the next question."))
             Panel {
-                AccountChoiceRow(symbol: "globe", tone: .teal, title: "Everyone", subtitle: "Every member of this workspace.", chosen: settings.shareWith != "chosen") {
+                AccountChoiceRow(symbol: "globe", tone: .teal, title: String(localized: "Everyone"), subtitle: String(localized: "Every member of this workspace."), chosen: settings.shareWith != "chosen") {
                     var next = settings
                     next.shareWith = "everyone"
                     Task { await save(next) }
                 }
                 AccountDivider()
-                AccountChoiceRow(symbol: "person.2", tone: .violet, title: "Chosen people and teams", subtitle: "Only the people and teams you pick.", chosen: settings.shareWith == "chosen") {
+                AccountChoiceRow(symbol: "person.2", tone: .violet, title: String(localized: "Chosen people and teams"), subtitle: String(localized: "Only the people and teams you pick."), chosen: settings.shareWith == "chosen") {
                     var next = settings
                     next.shareWith = "chosen"
                     Task { await save(next) }
@@ -168,10 +168,10 @@ struct AgentToAgentSettings: View {
 
     private func accounts(_ settings: PeerSettings) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            AgentGroupTitle(title: "Accounts", hint: "Which of your own mail accounts your \(name) may draw on. Mail others share with you is never used.")
+            AgentGroupTitle(title: String(localized: "Accounts"), hint: String(localized: "Which of your own mail accounts your \(name) may draw on. Mail others share with you is never used."))
             if settings.accounts.isEmpty {
                 Panel {
-                    EmptyState(symbol: "tray", title: "No mail accounts of your own", message: "Connect one in Mail accounts, then choose here what it may share.", actionTitle: "Connect an account") {
+                    EmptyState(symbol: "tray", title: String(localized: "No mail accounts of your own"), message: String(localized: "Connect one in Mail accounts, then choose here what it may share."), actionTitle: String(localized: "Connect an account")) {
                         env.router.accountPath.append(.setting(.mailAccounts))
                     }
                 }
@@ -188,7 +188,7 @@ struct AgentToAgentSettings: View {
                         ForEach(Array(settings.accounts.enumerated()), id: \.element.id) { index, account in
                             if index > 0 { AccountDivider() }
                             AccountRow(symbol: account.provider == "gmail" || account.provider == "google" ? "envelope" : account.provider == "microsoft" ? "envelope.badge" : "tray", tone: .blue, title: account.name.isEmpty ? account.email : account.name, subtitle: account.name.isEmpty || account.name == account.email ? nil : account.email) {
-                                modeMenu(account.mode, label: "What \(account.email) may share") { mode in
+                                modeMenu(account.mode, label: String(localized: "What \(account.email) may share")) { mode in
                                     var next = settings
                                     if let at = next.accounts.firstIndex(where: { $0.id == account.id }) {
                                         next.accounts[at].mode = mode
@@ -200,8 +200,8 @@ struct AgentToAgentSettings: View {
                         }
                         if settings.allAccounts {
                             AccountDivider()
-                            AccountRow(symbol: "plus.circle", tone: .gray, title: "New accounts", subtitle: "Accounts you connect later start with this.") {
-                                modeMenu(settings.defaultMode, label: "New accounts") { mode in
+                            AccountRow(symbol: "plus.circle", tone: .gray, title: String(localized: "New accounts"), subtitle: String(localized: "Accounts you connect later start with this.")) {
+                                modeMenu(settings.defaultMode, label: String(localized: "New accounts")) { mode in
                                     var next = settings
                                     next.defaultMode = mode
                                     next.remode()
@@ -243,7 +243,7 @@ struct AgentToAgentSettings: View {
     private func rulesSection(_ settings: PeerSettings) -> some View {
         let suggestion = "Share dates, decisions and next steps. Never share prices, contracts, personal matters or anything marked confidential."
         return VStack(alignment: .leading, spacing: 8) {
-            AgentGroupTitle(title: "Sharing rules", hint: "Your \(name) follows these when it answers. It also uses common sense and keeps private matters private.")
+            AgentGroupTitle(title: String(localized: "Sharing rules"), hint: String(localized: "Your \(name) follows these when it answers. It also uses common sense and keeps private matters private."))
             VStack(alignment: .leading, spacing: 6) {
                 TextField(text: $rules, axis: .vertical) { Text(suggestion).foregroundStyle(Theme.fg4) }
                     .font(ODFont.sans(15))
@@ -288,12 +288,12 @@ struct AgentToAgentSettings: View {
 
     private var asksSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            AgentGroupTitle(title: "Recent asks", hint: "Questions teammates asked your \(name), and what it answered. Kept for 90 days.")
+            AgentGroupTitle(title: String(localized: "Recent asks"), hint: String(localized: "Questions teammates asked your \(name), and what it answered. Kept for 90 days."))
             Panel {
                 if !asksLoaded {
                     SkeletonRows(count: 2)
                 } else if asks.isEmpty {
-                    EmptyState(symbol: "bubble.left.and.text.bubble.right", title: "No one has asked yet", message: "When a teammate's \(name) asks yours, the question and the answer show up here.")
+                    EmptyState(symbol: "bubble.left.and.text.bubble.right", title: String(localized: "No one has asked yet"), message: String(localized: "When a teammate's \(name) asks yours, the question and the answer show up here."))
                 } else {
                     ForEach(Array(asks.enumerated()), id: \.element.id) { index, ask in
                         if index > 0 { Hairline(inset: 14) }
@@ -316,7 +316,7 @@ struct AgentToAgentSettings: View {
                     if asksCursor != nil {
                         Hairline()
                         Button { Task { await loadAsks(more: true) } } label: {
-                            ButtonLabel(title: "Show more", busy: loadingMore)
+                            ButtonLabel(title: String(localized: "Show more"), busy: loadingMore)
                                 .font(ODFont.sans(14, weight: .medium))
                                 .foregroundStyle(Theme.fg2)
                                 .frame(maxWidth: .infinity)
@@ -376,7 +376,7 @@ struct AgentToAgentSettings: View {
                 settings = before
                 rules = before.rules
             }
-            env.toasts.show("Could not save your agent-to-agent settings.", kind: .error)
+            env.toasts.show(String(localized: "Could not save your agent-to-agent settings."), kind: .error)
             Haptics.error()
         }
     }
@@ -425,7 +425,7 @@ private struct PeerAudiencePicker: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Theme.chrome)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search people and teams")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search people and teams"))
             .accountTitle("Who may ask")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { SheetButton(.cancel, "Cancel") { dismiss() } }

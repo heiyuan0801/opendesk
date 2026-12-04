@@ -70,7 +70,7 @@ struct DirectoryFieldsPanel: View {
                             Circle().fill(Tone(label: option.color).solid).frame(width: 6, height: 6)
                         }
                     } else {
-                        DirectoryNone(text: "Empty")
+                        DirectoryNone(text: String(localized: "Empty"))
                     }
                 }
             }
@@ -95,10 +95,10 @@ struct DirectoryFieldsPanel: View {
                         let member = members.first { $0.id == id }
                         HStack(spacing: 7) {
                             Avatar(name: member?.user.name ?? "?", url: member?.user.avatarURL, seed: id, size: 20)
-                            Text(member?.user.name ?? "Someone").font(ODFont.sans(14.5)).foregroundStyle(Theme.fg).lineLimit(1)
+                            Text(member?.user.name ?? String(localized: "Someone")).font(ODFont.sans(14.5)).foregroundStyle(Theme.fg).lineLimit(1)
                         }
                     } else {
-                        DirectoryNone(text: "Empty")
+                        DirectoryNone(text: String(localized: "Empty"))
                     }
                 }
             }
@@ -155,7 +155,7 @@ struct DirectoryFieldsPanel: View {
                 .multilineTextAlignment(.leading)
                 .padding(.vertical, field.type == .longText ? 10 : 0)
         } else {
-            DirectoryNone(text: "Empty")
+            DirectoryNone(text: String(localized: "Empty"))
         }
     }
 }
@@ -305,7 +305,7 @@ struct DirectoryFieldEditor: View {
         case .number: "0"
         case .url: "https://"
         case .email: "name@example.com"
-        default: "Add a value"
+        default: String(localized: "Add a value")
         }
     }
 
@@ -348,14 +348,14 @@ struct DirectoryFieldEditor: View {
             } else if let number = Double(trimmed.replacingOccurrences(of: ",", with: ".")) {
                 next = .number(number)
             } else {
-                error = "Enter a number."
+                error = String(localized: "Enter a number.")
                 return
             }
         case .url:
             if !trimmed.isEmpty {
                 let link = trimmed.contains("://") ? trimmed : "https://" + trimmed
                 guard let url = URL(string: link), url.scheme == "https" || url.scheme == "http", url.host() != nil else {
-                    error = "That link doesn't look right."
+                    error = String(localized: "That link doesn't look right.")
                     return
                 }
                 next = .string(link)
@@ -363,7 +363,7 @@ struct DirectoryFieldEditor: View {
         case .email:
             if !trimmed.isEmpty {
                 guard trimmed.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil else {
-                    error = "That email doesn't look right."
+                    error = String(localized: "That email doesn't look right.")
                     return
                 }
                 next = .string(trimmed)

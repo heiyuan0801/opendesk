@@ -5,14 +5,14 @@ The apps use the workspace web app or its public API (`contracts/api.md`):
 | app | path | what it is |
 | --- | --- | --- |
 | Desktop | `desktop/` | Electron shell (macOS, Windows, Linux) that loads the instance's own web app in a window and adds what a browser cannot: OS notifications, a dock/taskbar badge, `opendesk://` deep links, auto-update, a translucent sidebar |
-| iPhone | `ios/` | Native SwiftUI app (`sh.opendesk.app`, iOS 26+) for daily work: inbox with folders, views, team inboxes, filters, bulk edits and search; new tickets; the ticket view (reply, note, side conversations, saved replies, attachments, details and custom fields, merge); live chat; notifications; Ollie (ticket AI and the assistant with approvals); Collab mail; contacts and companies; knowledge base and changelog; the internal wiki (its sections, favorites, private and team pages, the trash with Undo, verified pages, following, comment threads, database rows as a list, the web's blocks read as links and cards, and pages holding them edited as HTML; database views, values and inline comments stay on the web); reports; Spaces and the Everywhere lists; several signed-in accounts; personal settings (profile, security, notification preferences, saved replies, views, agent-to-agent) and every workspace settings page, grouped as on the web and read-only below admin. Email design, Import, provider sign-ins for mailboxes, Collab accounts and MCP tools, rich signatures and image uploads open the web app in an in-app browser that keeps its own web session |
-| Android | `android/` | Launcher (`com.heykefu.app`, Android 8+) for the workspace in a browser-owned Custom Tab. The browser owns the web session and handles sign-in. |
+| iPhone | `ios/` | Native SwiftUI app (`com.heykefu.app`, iOS 26+) for daily work: inbox with folders, views, team inboxes, filters, bulk edits and search; new tickets; the ticket view (reply, note, side conversations, saved replies, attachments, details and custom fields, merge); live chat; notifications; Ollie (ticket AI and the assistant with approvals); Collab mail; contacts and companies; knowledge base and changelog; the internal wiki (its sections, favorites, private and team pages, the trash with Undo, verified pages, following, comment threads, database rows as a list, the web's blocks read as links and cards, and pages holding them edited as HTML; database views, values and inline comments stay on the web); reports; Spaces and the Everywhere lists; several signed-in accounts; personal settings (profile, security, notification preferences, saved replies, views, agent-to-agent) and every workspace settings page, grouped as on the web and read-only below admin. Email design, Import, provider sign-ins for mailboxes, Collab accounts and MCP tools, rich signatures and image uploads open the web app in an in-app browser that keeps its own web session |
+| Android | `android/` | Native Android app (`com.heykefu.app`, Android 8+) for daily work: ticket inbox, search, replies and internal notes, attachments, saved replies, automatic translation, ticket AI, workspace and account switching, contacts and companies, knowledge base, changelog, wiki, reports, Spaces, Collab mail, notifications, a channel directory, Ollie and account security. Uses the single-domain API and realtime gateway. |
 
 HeyKefu releases connect directly to `https://heykefu.com`. The desktop window opens
 `/app/`, the API is under `/v1/`, and realtime uses `wss://heykefu.com/socket`.
 The public site occupies `/`, with documentation at `/docs/` and administration at `/admin/`.
-The web runtime config uses the same API origin and realtime endpoint. Local development
-defaults to `http://localhost:5173` and includes server setup for testing other instances.
+The web runtime config uses the same API origin and realtime endpoint. Mobile builds
+open that service directly. Developers can target a local server from a Debug build.
 
 A `v*` release builds and publishes the server and desktop apps together, and the
 same tag uploads the iOS build to TestFlight beside it, without holding the release
@@ -22,9 +22,8 @@ builds use production push and App Attest entitlements. Signing and upload are i
 
 ## Finding an instance
 
-In development, when the user types an address, the client normalizes it to an
-origin (adds `https://`; `http://` only for localhost and private addresses in debug
-builds) and reads the runtime config the web app already uses:
+The web app reads the service's runtime configuration. The mobile apps bundle the
+production API origin and connect to the same origin for realtime.
 
 `GET <app origin>/config.json` → `RuntimeConfig`
 
@@ -68,6 +67,10 @@ type AuthConfig = { /* existing members */
     app_attest: boolean;                  // App Attest proofs are accepted in place of Turnstile
     push: "direct" | "relay" | "off";     // how this instance reaches iPhones (see Push)
     relay_url: string | null;             // the relay origin when push = "relay"
+    android_push?: {
+      server: string;                    // API origin in FCM messages
+      apps: { package_name: string; app_id: string; api_key: string; project_id: string; sender_id: string }[];
+    };                                   // Firebase client settings, present when configured
   };
 };
 ```
@@ -76,20 +79,21 @@ type AuthConfig = { /* existing members */
 
 Browsers, the desktop app included, keep the refresh token in a cookie (one per signed-in
 account, `od_rt_<user id hex>`, `contracts/tokens.md`) and never see it. The desktop app loads
-the web app, so it can hold several accounts at once like any browser. The iPhone app has no cookie jar it trusts, so it receives the refresh token
-in the response body and keeps it in the Keychain.
+the web app, so it can hold several accounts at once like any browser. The iPhone and Android
+apps receive the refresh token in the response body. iPhone uses the Keychain, and Android
+encrypts the token with a key held in Android Keystore.
 
-- A request is a **native request** when it carries `OD-Client: ios/<version>` **and no
-  `Origin` header**. Browsers always send `Origin` on `POST`, so script in a page can never
-  read a refresh token from a body.
+- A request is a **native request** when it carries `OD-Client: ios/<version>` or
+  `OD-Client: android/<version>`, with no `Origin` header. Browser `POST` requests
+  send `Origin` and receive the refresh token in the cookie.
 - Every endpoint that issues a session (`/v1/auth/register`, `/login`, `/mfa`,
   `/oauth/exchange`, `/passkey/login/finish`, `/v1/auth/refresh`) answers a native request
   with `refresh_token` in the body (`CoreAuthResult.refresh_token`) and **sets no cookie**.
   Everything else about the session is unchanged: stored hashed, rotates on use, reuse
   outside the grace window revokes it (inside it: `409 refresh_in_progress`), 30-day cap.
 - `POST /v1/auth/refresh` and `POST /v1/auth/logout` accept `{ "refresh_token": "…" }` in the
-  body when there is no cookie.
-- Sessions record their client (`sessions.client`: `web`, `desktop`, `ios`), taken from
+  body of a native request when there is no cookie.
+- Sessions record their client (`sessions.client`: `web`, `desktop`, `ios`, `android`), taken from
   `OD-Client` (`desktop/<version>` is sent by the desktop shell's user agent suffix
   `opendesk-desktop/<version>`). `GET /v1/me/sessions` items gain `client`.
 - **Several accounts on the iPhone.** The app holds up to 5 accounts at once, on one server or
@@ -100,6 +104,8 @@ in the response body and keeps it in the Keychain.
   earlier session (`/v1/auth/logout`); signing out of one account ends only its session. A
   version that held one account (its token under the server alone) moves it to its own item
   on the first launch after the update, so nobody is signed out by it.
+- **Several accounts on Android.** The app holds up to 5 accounts for `https://heykefu.com`.
+  Each account has its own encrypted device session. Switching account restarts realtime.
 
 ### App Attest (iPhone stand-in for Turnstile)
 
@@ -141,10 +147,17 @@ Verification (`internal/appattest`, Apple's App Attest server rules):
 `app_attest_keys`: `key_id` (pk), `app_id`, `public_key`, `counter`, `environment`,
 `created_at`, `last_used_at`. Keys unused for 180 days are deleted by a periodic job.
 
+### Turnstile (Android)
+
+With Turnstile configured, Android displays the instance's narrowly scoped challenge at
+`/v1/auth/android/turnstile`. The app submits its result as `turnstile_token` on the protected
+request. The server verifies that token through its normal Turnstile verifier. The challenge
+view never holds the user's password, refresh token or access token.
+
 ### OAuth sign-in from a native client
 
 Google and other providers refuse embedded browsers, so native clients run OAuth in the
-system browser (desktop) or `ASWebAuthenticationSession` (iPhone) and get the result back
+system browser (desktop and Android) or `ASWebAuthenticationSession` (iPhone) and get the result back
 through the `opendesk://` scheme, protected with PKCE:
 
 1. The client makes `verifier` (43..128 chars) and `challenge = BASE64URL(SHA256(verifier))`
@@ -156,7 +169,7 @@ through the `opendesk://` scheme, protected with PKCE:
 3. The client calls `POST /v1/auth/oauth/exchange` with `{code, code_verifier}`. A code issued
    to a native flow requires the verifier (`400 invalid_code` otherwise, and the code is spent).
    The desktop shell hands `{code, verifier}` to the page, which calls exchange itself so the
-   cookie lands in its session; the iPhone app calls it as a native request.
+   cookie lands in its session. Android and iPhone call it as a native request.
 
 `link_required` answers work as on the web: the client asks for the account password and
 calls `/v1/auth/oauth/link`.
@@ -170,22 +183,27 @@ integration (server settings, tools, tests, disconnect) is native.
 ### Passkeys
 
 The WebAuthn RP ID is the app host. The HeyKefu iPhone build uses
-`webcredentials:heykefu.com`. Serve `/.well-known/apple-app-site-association`
-on that host with the team and bundle identifier of the signed iPhone app.
+`webcredentials:heykefu.com` and `applinks:heykefu.com`.
+The site's `/.well-known/apple-app-site-association` includes the Apple signing team
+and the `com.heykefu.app` bundle identifier.
 
-## Push (iPhone)
+## Notifications
+
+The phone apps read the same notification feed. Android uses FCM for background alerts,
+or the realtime connection for foreground alerts while the device has no FCM registration.
 
 ### Devices
 
 | method | path | body → response |
 | --- | --- | --- |
 | POST | `/v1/me/devices` | `{platform: "ios", token?: string /* APNs token, hex */, relay_token?: string, environment: "production" \| "sandbox", app_version, name}` → `Device`. Exactly one of `token` (push = direct) or `relay_token` (push = relay). Upserts by token; binds the device to the calling session |
+| POST | `/v1/me/devices` | `{platform: "android", token: string /* FCM registration token */, environment: "production", app_version, name}` → `Device`. The caller must have an Android session |
 | GET | `/v1/me/devices` | → `Device[]` for the user |
 | PATCH | `/v1/me/devices/{id}` | `{muted_types?: NotificationType[]}` → `Device` |
 | DELETE | `/v1/me/devices/{id}` | → 204 |
 
 ```ts
-type Device = { id: string; platform: "ios"; name: string; app_version: string; environment: "production" | "sandbox";
+type Device = { id: string; platform: "ios" | "android"; name: string; app_version: string; environment: "production" | "sandbox";
   muted_types: string[]; current: boolean /* bound to the caller's session */; created_at: string; last_push_at: string | null };
 ```
 
@@ -197,6 +215,9 @@ so a signed-out phone stops receiving pushes at once. Sessions are account-wide,
 a member does not end them; it deletes the member's notifications in that workspace, and a
 push is sent only while the recipient is a member, so that workspace's pushes stop at once.
 APNs `410 Unregistered` / `BadDeviceToken` / `DeviceTokenNotForTopic` deletes the device.
+FCM `UNREGISTERED` also removes the corresponding Android device. Android registrations
+keep their per-device mutes when their token rotates within a session. A token bound to a
+different Android session gets a new device id.
 
 A server keeps one device per token (`token_hash` is unique), so a phone with several accounts
 gets one server's pushes for one of its accounts there: the one that registered last, which the
@@ -233,6 +254,23 @@ enqueues a badge update (`aps.badge` only) to the user's devices.
 APNs: token auth (ES256 provider JWT from `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, renewed
 every 50 minutes), HTTP/2 to `api.push.apple.com` or `api.sandbox.push.apple.com` by the
 device's environment, topic `APNS_TOPIC` (default `sh.opendesk.app`).
+
+### Android delivery
+
+FCM uses the HTTP v1 API with a short-lived service-account bearer and a data-only
+message. Alerts carry `kind=alert`, `server`, `device_id`, `workspace_id`,
+`notification_id`, `type`, `badge`, and `ticket_id` where visible. The Android
+app checks the active account and device binding, builds a localized system alert,
+and loads the ticket or notification list with the signed-in API on tap. Alerts with
+the same notification id replace one another. Badge updates carry `kind=badge`,
+`server`, `device_id`, and `badge`. A zero badge clears outstanding system alerts.
+
+Set `FCM_ANDROID_CONFIG_JSON` to the Firebase Android client file
+(`google-services.json`) and `FCM_SERVICE_ACCOUNT_JSON` to a Firebase service-account
+key from the same project. Both accept JSON or single-line base64. Only public
+client options are returned by the auth configuration. The APK's package must be
+listed in the Firebase client file. FCM follows the same phone-channel preferences,
+pauses, and per-device mutes as APNs.
 
 ### Modes
 

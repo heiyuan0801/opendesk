@@ -19,11 +19,11 @@ struct EverywhereListView: View {
                 query: .constant(""),
                 searchPrompt: "",
                 searchFocused: $searchFocused,
-                menuLabel: "Areas",
+                menuLabel: String(localized: "Areas"),
                 searchable: false,
                 onMenu: { showScopes = true }
             ) {
-                GlassCircleButton(symbol: list == .mine ? EverywhereList.mail.symbol : EverywhereList.mine.symbol, label: list == .mine ? "All mail everywhere" : "Assigned to me everywhere", badge: 0) {
+                GlassCircleButton(symbol: list == .mine ? EverywhereList.mail.symbol : EverywhereList.mine.symbol, label: list == .mine ? String(localized: "All mail everywhere") : String(localized: "Assigned to me everywhere"), badge: 0) {
                     Haptics.selection()
                     env.router.everywhere = list == .mine ? .mail : .mine
                     env.router.inboxPath = []
@@ -61,15 +61,15 @@ struct EverywhereListView: View {
         let failed = store.workspaces(for: list).filter { store.failed[list]?.contains($0.id) == true }
         switch list {
         case .mine:
-            rows(store.mineRows(), failed: failed, empty: EmptyState(symbol: "checkmark.circle", title: "Nothing assigned to you", message: "Open tickets assigned to you in any workspace show up here.")) { row in
+            rows(store.mineRows(), failed: failed, empty: EmptyState(symbol: "checkmark.circle", title: String(localized: "Nothing assigned to you"), message: String(localized: "Open tickets assigned to you in any workspace show up here."))) { row in
                 ticketRow(row)
             } open: { store.open($0, env: env) }
         case .mail:
             if OverviewStore.shared.loaded, store.workspaces(for: .mail).isEmpty {
-                EmptyState(symbol: "envelope", title: "No mail in your workspaces", message: "Mail shows here from every workspace with Mail and a connected account.")
+                EmptyState(symbol: "envelope", title: String(localized: "No mail in your workspaces"), message: String(localized: "Mail shows here from every workspace with Mail and a connected account."))
                     .frame(maxHeight: .infinity)
             } else {
-                rows(store.mailRows(), failed: failed, empty: EmptyState(symbol: "tray", title: "No mail yet", message: "Conversations in your inboxes across workspaces show up here.")) { row in
+                rows(store.mailRows(), failed: failed, empty: EmptyState(symbol: "tray", title: String(localized: "No mail yet"), message: String(localized: "Conversations in your inboxes across workspaces show up here."))) { row in
                     threadRow(row)
                 } open: { store.open($0, env: env) }
             }
@@ -177,7 +177,7 @@ struct EverywhereListView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     PriorityIcon(priority: ticket.priority)
-                    Text(ticket.subject.isEmpty ? "No subject" : ticket.subject)
+                    Text(ticket.subject.isEmpty ? String(localized: "No subject") : ticket.subject)
                         .font(ODFont.sans(15, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
@@ -205,7 +205,7 @@ struct EverywhereListView: View {
         .overlay(alignment: .bottom) { Hairline(inset: 54) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint(ws.map { "Opens in \($0.name)" } ?? "")
+        .accessibilityHint(ws.map { String(localized: "Opens in \($0.name)") } ?? "")
     }
 
     private func threadRow(_ row: EverywhereRow<MailThread>) -> some View {
@@ -241,7 +241,7 @@ struct EverywhereListView: View {
         .overlay(alignment: .bottom) { Hairline(inset: 54) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint(ws.map { "Opens in \($0.name)" } ?? "")
+        .accessibilityHint(ws.map { String(localized: "Opens in \($0.name)") } ?? "")
     }
 }
 
@@ -252,7 +252,7 @@ struct EverywhereEntries: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Everywhere").padding(.horizontal, 4)
+            SectionLabel(String(localized: "Everywhere")).padding(.horizontal, 4)
             Panel {
                 ForEach(Array(EverywhereList.allCases.enumerated()), id: \.element) { index, list in
                     if index > 0 { Hairline(inset: 46) }

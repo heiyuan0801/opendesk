@@ -10,7 +10,7 @@ struct AccountClockSection: View {
     private var chosen: TimeFormat { TimeFormat(env.session.user?.timeFormat) }
 
     var body: some View {
-        AccountSection(title: "Time format", footer: "For times in the app and in your notification emails, on every device. Automatic follows your \(AppInfo.device)'s settings here and uses 24-hour in emails.") {
+        AccountSection(title: String(localized: "Time format"), footer: String(localized: "For times in the app and in your notification emails, on every device. Automatic follows your \(AppInfo.device)'s settings here and uses 24-hour in emails.")) {
             ForEach(Array(TimeFormat.allCases.enumerated()), id: \.element) { index, option in
                 if index > 0 { AccountDivider(tiles: false) }
                 AccountChoiceRow(title: option.title, subtitle: option.example, chosen: chosen == option) {
@@ -28,7 +28,7 @@ struct AccountClockSection: View {
             defer { saving = false }
             do {
                 try await env.session.setTimeFormat(option)
-                env.toasts.show("Time format saved", kind: .success)
+                env.toasts.show(String(localized: "Time format saved"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }

@@ -230,7 +230,7 @@ struct HeroCards: View {
                     .lineLimit(1)
                 HStack(spacing: 6) {
                     StatusPill(status: .open)
-                    TonePill(text: "Billing", tone: .blue)
+                    TonePill(text: String(localized: "Billing"), tone: .blue)
                 }
                 .padding(.top, 2)
             }

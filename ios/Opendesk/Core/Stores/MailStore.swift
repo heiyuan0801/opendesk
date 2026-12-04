@@ -345,7 +345,7 @@ final class MailStore {
     /// The box or folder's name.
     var title: String {
         if let folder = folder(scope.folderID) { return folder.name }
-        if scope.box == .inbox, scope.accountID == nil, accounts.count > 1 { return "All inboxes" }
+        if scope.box == .inbox, scope.accountID == nil, accounts.count > 1 { return String(localized: "All inboxes") }
         return scope.box.title
     }
 

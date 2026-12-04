@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="swipe_solve">해결</string>
+    <string name="swipe_reopen">다시 열기</string>
+    <string name="swipe_snooze">다시 알림</string>
+    <string name="swipe_unsnooze">다시 알림 해제</string>
+    <string name="swipe_assign_me">나에게 배정</string>
+    <string name="swipe_assign">배정</string>
+    <string name="swipe_assign_ellipsis">담당자 지정…</string>
+    <string name="swipe_ticket_actions">티켓 작업</string>
+    <string name="swipe_undo">실행 취소</string>
+
+    <string name="swipe_solved_toast">#%1$s 해결됨</string>
+    <string name="swipe_reopened_toast">#%1$s 다시 열림</string>
+    <string name="swipe_snoozed_toast">#%1$s 다시 알림 설정됨</string>
+    <string name="swipe_unsnoozed_toast">#%1$s 다시 알림 해제됨</string>
+    <string name="swipe_assigned_me_toast">#%1$s 티켓이 나에게 배정됨</string>
+    <string name="swipe_assigned_to_toast">#%1$s 티켓이 %2$s님에게 배정됨</string>
+    <string name="swipe_unassigned_toast">#%1$s 담당자 해제됨</string>
+    <string name="swipe_marked_spam_toast">#%1$s 스팸으로 표시됨</string>
+    <string name="swipe_unmarked_spam_toast">#%1$s 스팸 해제됨</string>
+    <string name="swipe_not_spam">스팸 아님</string>
+
+    <string name="swipe_snooze_until">다시 알림 시각</string>
+    <string name="swipe_in_1_hour">1시간 후</string>
+    <string name="swipe_in_4_hours">4시간 후</string>
+    <string name="swipe_tomorrow">내일</string>
+    <string name="swipe_next_week">다음 주</string>
+    <string name="swipe_pick_date_time">날짜 및 시간 선택</string>
+    <string name="swipe_snooze_until_then">이 시각까지 보류</string>
+    <string name="swipe_snooze_footnote">티켓이 보류 상태로 전환되며 지정 시각이 되거나 고객이 답장하면 다시 열립니다.</string>
+    <string name="swipe_snooze_future_error">미래의 시각을 선택하세요.</string>
+
+    <string name="swipe_assign_to_title">담당자 지정</string>
+    <string name="swipe_search_people">팀원 검색</string>
+    <string name="swipe_you_suffix">%1$s (나)</string>
+    <string name="swipe_no_people_found">일치하는 팀원이 없습니다</string>
+
+    <string name="swipe_required_title">입력 후 해결</string>
+    <string name="swipe_required_hint_one">해결하기 전에 %1$s 항목을 입력하세요.</string>
+    <string name="swipe_required_hint_many">해결하기 전에 %1$d개의 필수 항목을 입력해야 합니다.</string>
+    <string name="swipe_fill_and_solve">저장하고 해결</string>
+    <string name="swipe_needed_before_solving">해결 전 필수 항목</string>
+    <string name="swipe_pick_date">날짜 선택</string>
+    <string name="swipe_clear_date">날짜 지우기</string>
+    <string name="swipe_nobody">없음</string>
+    <string name="swipe_yes">예</string>
+    <string name="swipe_no">아니요</string>
+    <string name="swipe_open_ticket_to_edit">티켓 열기</string>
+</resources>

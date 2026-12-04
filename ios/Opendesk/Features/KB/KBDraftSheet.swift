@@ -27,7 +27,7 @@ struct KBDraftSheet: View {
     private var ready: Bool { !selected.isEmpty || !topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var steps: [String] {
         let read = selected.isEmpty ? "Reading the topic" : "Reading \(Format.plural(selected.count, "ticket"))"
-        return [read, "Finding what customers ask", "Writing the article"]
+        return [read, String(localized: "Finding what customers ask"), String(localized: "Writing the article")]
     }
 
     var body: some View {
@@ -133,7 +133,7 @@ struct KBDraftSheet: View {
                     searchField
                     Panel {
                         if results.isEmpty {
-                            Text(searching ? "Searching" : "No tickets match.")
+                            Text(searching ? String(localized: "Searching") : String(localized: "No tickets match."))
                                 .font(ODFont.sans(14))
                                 .foregroundStyle(Theme.fg3)
                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -157,7 +157,7 @@ struct KBDraftSheet: View {
             Button(action: generate) {
                 HStack(spacing: 8) {
                     Image(systemName: "sparkles").font(.system(size: 14, weight: .semibold))
-                    Text(selected.isEmpty ? "Write the draft" : "Write from \(Format.plural(selected.count, "ticket"))")
+                    Text(selected.isEmpty ? String(localized: "Write the draft") : String(localized: "Write from \(Format.plural(selected.count, "ticket"))"))
                 }
             }
             .buttonStyle(KBOllieButtonStyle())

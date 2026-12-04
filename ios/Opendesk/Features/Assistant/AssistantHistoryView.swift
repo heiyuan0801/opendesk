@@ -19,7 +19,7 @@ struct AssistantHistoryView: View {
             .background(Theme.surface)
             .navigationTitle("Conversations")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search conversations")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: String(localized: "Search conversations"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -49,16 +49,16 @@ struct AssistantHistoryView: View {
             VStack(spacing: 0) { SkeletonRows(count: 5) }
                 .frame(maxHeight: .infinity, alignment: .top)
         } else if let error = history.error, history.sessions.isEmpty {
-            ErrorState(title: "Couldn't load conversations", message: error) { Task { await history.load() } }
+            ErrorState(title: String(localized: "Couldn't load conversations"), message: error) { Task { await history.load() } }
                 .frame(maxHeight: .infinity)
         } else if groups.isEmpty {
             Group {
                 if query.isEmpty {
-                    EmptyState(title: "No conversations yet", message: "Ask \(env.directory.ai.assistantName ?? "Ollie") anything and it shows up here.", actionTitle: "New chat", action: onNewChat) {
+                    EmptyState(title: String(localized: "No conversations yet"), message: String(localized: "Ask \(env.directory.ai.assistantName ?? "Ollie") anything and it shows up here."), actionTitle: String(localized: "New chat"), action: onNewChat) {
                         OllieMark(size: 30, state: .muted)
                     }
                 } else {
-                    EmptyState(symbol: "magnifyingglass", title: "No matches", message: "No conversation is called \u{201C}\(query)\u{201D}.")
+                    EmptyState(symbol: "magnifyingglass", title: String(localized: "No matches"), message: String(localized: "No conversation is called \u{201C}\(query)\u{201D}."))
                 }
             }
             .frame(maxHeight: .infinity)
@@ -145,7 +145,7 @@ struct AssistantHistoryView: View {
 
     static func title(_ session: AssistantSession) -> String {
         let title = session.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return title.isEmpty ? "New conversation" : title
+        return title.isEmpty ? String(localized: "New conversation") : title
     }
 
     private func startRename(_ session: AssistantSession) {

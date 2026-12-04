@@ -17,9 +17,9 @@ enum TimeFormat: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .auto: "Automatic"
-        case .twelveHour: "12-hour"
-        case .twentyFourHour: "24-hour"
+        case .auto: String(localized: "Automatic")
+        case .twelveHour: String(localized: "12-hour")
+        case .twentyFourHour: String(localized: "24-hour")
         }
     }
 
@@ -92,10 +92,10 @@ enum Format {
         let hours = Int((Double(minutes) / 60).rounded())
         let days = Int((Double(hours) / 24).rounded())
         if days < 7 {
-            if seconds < 45 { return "now" }
-            if minutes < 60 { return "\(minutes)m" }
-            if hours < 24 { return "\(hours)h" }
-            return "\(days)d"
+            if seconds < 45 { return String(localized: "now") }
+            if minutes < 60 { return String(localized: "\(minutes)m") }
+            if hours < 24 { return String(localized: "\(hours)h") }
+            return String(localized: "\(days)d")
         }
         return shortDate(date, now: now)
     }
@@ -103,7 +103,7 @@ enum Format {
     /// "just now", "5 minutes ago".
     static func relLong(_ date: Date?, now: Date = AppClock.now) -> String {
         guard let date else { return "" }
-        if now.timeIntervalSince(date) < 45 { return "just now" }
+        if now.timeIntervalSince(date) < 45 { return String(localized: "just now") }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: now)
@@ -147,9 +147,9 @@ enum Format {
     /// "Today", "Yesterday", "Monday, Oct 6", or "Oct 6, 2024".
     static func dayLabel(_ date: Date, now: Date = AppClock.now) -> String {
         let calendar = Calendar.current
-        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Today") }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
-            return "Yesterday"
+            return String(localized: "Yesterday")
         }
         if calendar.component(.year, from: date) == calendar.component(.year, from: now) {
             return date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
@@ -160,13 +160,13 @@ enum Format {
     /// 135 → "2h 15m", 2880 → "2d".
     static func minutes(_ value: Double) -> String {
         let total = Int(abs(value).rounded())
-        if total < 60 { return "\(total)m" }
+        if total < 60 { return String(localized: "\(total)m") }
         let hours = total / 60
         let rest = total % 60
-        if hours < 24 { return rest > 0 ? "\(hours)h \(rest)m" : "\(hours)h" }
+        if hours < 24 { return rest > 0 ? String(localized: "\(hours)h \(rest)m") : String(localized: "\(hours)h") }
         let days = hours / 24
         let restHours = hours % 24
-        return restHours > 0 ? "\(days)d \(restHours)h" : "\(days)d"
+        return restHours > 0 ? String(localized: "\(days)d \(restHours)h") : String(localized: "\(days)d")
     }
 
     static func bytes(_ count: Int) -> String {
@@ -174,7 +174,9 @@ enum Format {
     }
 
     static func plural(_ count: Int, _ one: String, _ many: String? = nil) -> String {
-        "\(count) \(count == 1 ? one : (many ?? one + "s"))"
+        let word = count == 1 ? one : (many ?? one + "s")
+        let localized = Bundle.main.localizedString(forKey: "count.unit.\(word)", value: word, table: nil)
+        return String(localized: "\(count) \(localized)")
     }
 
     /// Initials for an avatar: up to two letters.
@@ -204,8 +206,8 @@ struct SLAState: Equatable, Sendable {
     func label(now: Date = AppClock.now) -> String {
         let left = due.timeIntervalSince(now) / 60
         switch kind {
-        case .breached: return left < 0 ? "Overdue \(Format.minutes(left))" : "Breached"
-        case .dueSoon, .onTrack: return "Due in \(Format.minutes(left))"
+        case .breached: return left < 0 ? String(localized: "Overdue \(Format.minutes(left))") : String(localized: "Breached")
+        case .dueSoon, .onTrack: return String(localized: "Due in \(Format.minutes(left))")
         }
     }
 }
@@ -218,10 +220,10 @@ enum SnoozePreset: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .oneHour: "In 1 hour"
-        case .fourHours: "In 4 hours"
-        case .tomorrow: "Tomorrow"
-        case .nextWeek: "Next week"
+        case .oneHour: String(localized: "In 1 hour")
+        case .fourHours: String(localized: "In 4 hours")
+        case .tomorrow: String(localized: "Tomorrow")
+        case .nextWeek: String(localized: "Next week")
         }
     }
 

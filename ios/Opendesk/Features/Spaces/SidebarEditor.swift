@@ -187,7 +187,7 @@ struct SidebarEditorSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(hidden ? "Show \(layout.title(section: id))" : "Hide \(layout.title(section: id))")
+                .accessibilityLabel(hidden ? String(localized: "Show \(layout.title(section: id))") : String(localized: "Hide \(layout.title(section: id))"))
             }
             Button {
                 path.append(id)
@@ -199,7 +199,7 @@ struct SidebarEditorSheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Arrange \(layout.title(section: id))")
+            .accessibilityLabel(String(localized: "Arrange \(layout.title(section: id))"))
         }
         .opacity(hidden ? 0.7 : 1)
     }
@@ -299,14 +299,14 @@ struct SidebarSectionEditor: View {
                     }
                 }
             } footer: {
-                Text(own ? "Only you see this section." : "Only you see this name. Everyone else keeps the usual one.")
+                Text(own ? String(localized: "Only you see this section.") : String(localized: "Only you see this name. Everyone else keeps the usual one."))
             }
             .moveDisabled(true)
             .deleteDisabled(true)
 
             Section {
                 if rows.isEmpty {
-                    Text(own ? "Nothing here yet. Add rows below." : "Nothing to arrange here yet.")
+                    Text(own ? String(localized: "Nothing here yet. Add rows below.") : String(localized: "Nothing to arrange here yet."))
                         .font(ODFont.sans(14.5))
                         .foregroundStyle(Theme.fg3)
                         .moveDisabled(true)
@@ -351,7 +351,7 @@ struct SidebarSectionEditor: View {
                         draft.order.removeAll { $0 == id }
                         onGone()
                     } label: {
-                        Label(SidebarLayout.mailboxID(id) != nil ? "Back into Tickets" : "Back into Teams", systemImage: "arrow.uturn.left")
+                        Label(SidebarLayout.mailboxID(id) != nil ? String(localized: "Back into Tickets") : String(localized: "Back into Teams"), systemImage: "arrow.uturn.left")
                     }
                 } footer: {
                     Text("It stays where it always is too; this takes away its section of its own.")
@@ -425,12 +425,12 @@ struct SidebarSectionEditor: View {
     }
 
     private func rowsFooter(_ layout: SidebarLayout) -> String {
-        if own { return "Drag to reorder. A row sits in one of your sections at a time." }
+        if own { return String(localized: "Drag to reorder. A row sits in one of your sections at a time.") }
         switch id {
-        case "favorites": return "Drag to reorder. Folders, teams, views, mail boxes, accounts and folders can be favorites."
-        case "views": return "Views keep the workspace's order. Hide the ones you don't use."
-        case "pages": return "Pages keep the page tree's order, the same for everyone."
-        default: return layout.canReorder(section: id) ? "Drag to reorder, and hide with the eye." : "Hide the rows you don't use with the eye."
+        case "favorites": return String(localized: "Drag to reorder. Folders, teams, views, mail boxes, accounts and folders can be favorites.")
+        case "views": return String(localized: "Views keep the workspace's order. Hide the ones you don't use.")
+        case "pages": return String(localized: "Pages keep the page tree's order, the same for everyone.")
+        default: return layout.canReorder(section: id) ? String(localized: "Drag to reorder, and hide with the eye.") : String(localized: "Hide the rows you don't use with the eye.")
         }
     }
 
@@ -458,7 +458,7 @@ struct SidebarSectionEditor: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(row.hidden ? "Show \(row.model.title)" : "Hide \(row.model.title)")
+                .accessibilityLabel(row.hidden ? String(localized: "Show \(row.model.title)") : String(localized: "Hide \(row.model.title)"))
             }
             Menu {
                 Button {
@@ -475,7 +475,7 @@ struct SidebarSectionEditor: View {
                 if let pin = row.pin, id != "favorites" {
                     let pinned = draft.isPinned(pin.kind, pin.id)
                     Button { draft.setPinned(pin.kind, pin.id, !pinned) } label: {
-                        Label(pinned ? "Remove from Favorites" : "Add to Favorites", systemImage: pinned ? "star.slash" : "star")
+                        Label(pinned ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"), systemImage: pinned ? "star.slash" : "star")
                     }
                 }
                 if let item = row.item {
@@ -489,18 +489,18 @@ struct SidebarSectionEditor: View {
                             newSectionTitle = ""
                             newSectionFor = item
                         } label: { Label("New section", systemImage: "plus") }
-                    } label: { Label(own ? "Move to a section" : "Add to a section", systemImage: "rectangle.stack.badge.plus") }
+                    } label: { Label(own ? String(localized: "Move to a section") : String(localized: "Add to a section"), systemImage: "rectangle.stack.badge.plus") }
                 }
                 if own || id == "favorites" {
                     Divider()
                     Button(role: .destructive) {
                         withAnimation(Motion.snappy) { draft.remove(row.key, from: id) }
-                    } label: { Label(id == "favorites" ? "Remove from Favorites" : "Remove from this section", systemImage: "minus.circle") }
+                    } label: { Label(id == "favorites" ? String(localized: "Remove from Favorites") : String(localized: "Remove from this section"), systemImage: "minus.circle") }
                 }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.fg3).frame(width: 32, height: 32)
             }
-            .accessibilityLabel("Options for \(row.model.title)")
+            .accessibilityLabel(String(localized: "Options for \(row.model.title)"))
         }
         .opacity(row.hidden ? 0.7 : 1)
     }

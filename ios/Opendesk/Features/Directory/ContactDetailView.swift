@@ -30,7 +30,7 @@ struct ContactDetailView: View {
             if let contact = store.contact {
                 content(contact)
             } else if let error = store.error {
-                ErrorState(title: "Couldn't load this contact", message: error) { Task { await store.load() } }
+                ErrorState(title: String(localized: "Couldn't load this contact"), message: error) { Task { await store.load() } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ContactDetailSkeleton()
@@ -99,14 +99,14 @@ struct ContactDetailView: View {
                 let fields = store.fields
                 if !fields.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        DirectorySectionHeader(title: "Fields")
+                        DirectorySectionHeader(title: String(localized: "Fields"))
                         DirectoryFieldsPanel(fields: fields, values: contact.fields, canEdit: canWrite, members: env.directory.members) { key, value in
                             Task { await run { try await store.setField(key, value) } }
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    DirectorySectionHeader(title: "Notes")
+                    DirectorySectionHeader(title: String(localized: "Notes"))
                     DirectoryNotes(notes: contact.notes, canEdit: canWrite) { editingNotes = true }
                 }
                 tickets(contact)
@@ -188,7 +188,7 @@ struct ContactDetailView: View {
     private func photoMenu(_ contact: Contact) -> some View {
         Menu {
             Button { pickingPhoto = true } label: {
-                Label(contact.avatarSource == "upload" ? "Choose another photo" : "Choose photo", systemImage: "photo")
+                Label(contact.avatarSource == "upload" ? String(localized: "Choose another photo") : String(localized: "Choose photo"), systemImage: "photo")
             }
             if contact.avatarSource == "upload" {
                 Button(role: .destructive) { Task { await removeAvatar() } } label: { Label("Remove photo", systemImage: "trash") }
@@ -226,16 +226,16 @@ struct ContactDetailView: View {
 
     private func quickActions(_ contact: Contact) -> some View {
         HStack(spacing: 8) {
-            DirectoryQuickAction(title: "Email", symbol: "envelope", enabled: contact.email != nil) {
+            DirectoryQuickAction(title: String(localized: "Email"), symbol: "envelope", enabled: contact.email != nil) {
                 if let email = contact.email { DirectoryActions.open("mailto:" + email) }
             }
-            DirectoryQuickAction(title: "Call", symbol: "phone", enabled: DirectoryActions.telURL(contact.phone) != nil) {
+            DirectoryQuickAction(title: String(localized: "Call"), symbol: "phone", enabled: DirectoryActions.telURL(contact.phone) != nil) {
                 if let tel = DirectoryActions.telURL(contact.phone) { DirectoryActions.open(tel) }
             }
-            DirectoryQuickAction(title: "Copy email", symbol: "doc.on.doc", enabled: contact.email != nil) {
+            DirectoryQuickAction(title: String(localized: "Copy email"), symbol: "doc.on.doc", enabled: contact.email != nil) {
                 if let email = contact.email { DirectoryActions.copy(email, what: "Email", toasts: env.toasts) }
             }
-            DirectoryQuickAction(title: "New ticket", symbol: "square.and.pencil", enabled: canWrite && contact.email != nil) {
+            DirectoryQuickAction(title: String(localized: "New ticket"), symbol: "square.and.pencil", enabled: canWrite && contact.email != nil) {
                 newTicket(contact)
             }
         }
@@ -244,9 +244,9 @@ struct ContactDetailView: View {
     private func stats(_ contact: Contact) -> [DirectoryStats.Item] {
         let open = store.tickets.filter { !$0.status.isDone }.count
         return [
-            .init(label: "Tickets", value: "\(contact.ticketCount)"),
-            .init(label: "Open", value: store.ticketsLoaded ? "\(open)" : "–", tone: open > 0 ? .amber : nil),
-            .init(label: contact.blocked ? "First seen" : "Customer since", value: contact.createdAt.formatted(.dateTime.month(.abbreviated).year())),
+            .init(label: String(localized: "Tickets"), value: "\(contact.ticketCount)"),
+            .init(label: String(localized: "Open"), value: store.ticketsLoaded ? "\(open)" : "–", tone: open > 0 ? .amber : nil),
+            .init(label: contact.blocked ? String(localized: "First seen") : String(localized: "Customer since"), value: contact.createdAt.formatted(.dateTime.month(.abbreviated).year())),
         ]
     }
 
@@ -254,7 +254,7 @@ struct ContactDetailView: View {
 
     private func details(_ contact: Contact) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            DirectorySectionHeader(title: "Details") {
+            DirectorySectionHeader(title: String(localized: "Details")) {
                 if canWrite {
                     Button("Edit") { editing = true }
                         .font(ODFont.sans(13, weight: .medium))
@@ -262,7 +262,7 @@ struct ContactDetailView: View {
                 }
             }
             Panel {
-                DirectoryInfoRow(label: "Email", symbol: "envelope", action: contact.email.map { email in { DirectoryActions.open("mailto:" + email) } }) {
+                DirectoryInfoRow(label: String(localized: "Email"), symbol: "envelope", action: contact.email.map { email in { DirectoryActions.open("mailto:" + email) } }) {
                     if let email = contact.email {
                         Text(email).font(ODFont.sans(14.5)).foregroundStyle(Theme.fg).lineLimit(1).truncationMode(.middle)
                     } else {
@@ -271,7 +271,7 @@ struct ContactDetailView: View {
                 }
                 .contextMenu { if let email = contact.email { copyButton(email, what: "Email") } }
                 Hairline(inset: 46)
-                DirectoryInfoRow(label: "Phone", symbol: "phone", action: DirectoryActions.telURL(contact.phone).map { tel in { DirectoryActions.open(tel) } }) {
+                DirectoryInfoRow(label: String(localized: "Phone"), symbol: "phone", action: DirectoryActions.telURL(contact.phone).map { tel in { DirectoryActions.open(tel) } }) {
                     if contact.phone.isEmpty { DirectoryNone() } else {
                         Text(contact.phone).font(ODFont.sans(14.5)).monospacedDigit().foregroundStyle(Theme.fg).lineLimit(1)
                     }
@@ -279,7 +279,7 @@ struct ContactDetailView: View {
                 .contextMenu { if !contact.phone.isEmpty { copyButton(contact.phone, what: "Phone number") } }
                 Hairline(inset: 46)
                 DirectoryInfoRow(
-                    label: "Company",
+                    label: String(localized: "Company"),
                     symbol: "building.2",
                     action: contact.company.map { company in { env.router.push(.company(company.id)) } },
                     showsChevron: contact.company != nil
@@ -294,7 +294,7 @@ struct ContactDetailView: View {
                     }
                 }
                 Hairline(inset: 46)
-                DirectoryInfoRow(label: "External id", symbol: "number") {
+                DirectoryInfoRow(label: String(localized: "External id"), symbol: "number") {
                     if let external = contact.externalID, !external.isEmpty {
                         Text(external).font(ODFont.mono(13)).foregroundStyle(Theme.fg).lineLimit(1).textSelection(.enabled)
                     } else {
@@ -303,7 +303,7 @@ struct ContactDetailView: View {
                 }
                 .contextMenu { if let external = contact.externalID, !external.isEmpty { copyButton(external, what: "External id") } }
                 Hairline(inset: 46)
-                DirectoryInfoRow(label: "Created", symbol: "calendar") {
+                DirectoryInfoRow(label: String(localized: "Created"), symbol: "calendar") {
                     Text(contact.createdAt.formatted(date: .long, time: .omitted)).font(ODFont.sans(14.5)).foregroundStyle(Theme.fg2).lineLimit(1)
                 }
             }
@@ -318,7 +318,7 @@ struct ContactDetailView: View {
 
     private func tickets(_ contact: Contact) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            DirectorySectionHeader(title: "Recent tickets", count: contact.ticketCount > 0 ? contact.ticketCount : nil)
+            DirectorySectionHeader(title: String(localized: "Recent tickets"), count: contact.ticketCount > 0 ? contact.ticketCount : nil)
             if !store.ticketsLoaded {
                 Panel { SkeletonRows(count: 2) }
             } else if store.tickets.isEmpty {
@@ -354,8 +354,8 @@ struct ContactDetailView: View {
                 HStack(spacing: 12) {
                     Image(systemName: contact.blocked ? "hand.raised.slash" : "hand.raised").font(.system(size: 14)).frame(width: 20)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(contact.blocked ? "Unblock contact" : "Block contact").font(ODFont.sans(15, weight: .medium))
-                        Text(contact.blocked ? "Their emails and chats reach the inbox again." : "New emails and chats from them go to spam.")
+                        Text(contact.blocked ? String(localized: "Unblock contact") : String(localized: "Block contact")).font(ODFont.sans(15, weight: .medium))
+                        Text(contact.blocked ? String(localized: "Their emails and chats reach the inbox again.") : String(localized: "New emails and chats from them go to spam."))
                             .font(ODFont.footnote).foregroundStyle(Theme.fg3)
                     }
                     Spacer()
@@ -397,7 +397,7 @@ struct ContactDetailView: View {
             Button {
                 if contact.blocked { Task { await setBlocked(false) } } else { confirmBlock = true }
             } label: {
-                Label(contact.blocked ? "Unblock" : "Block", systemImage: contact.blocked ? "hand.raised.slash" : "hand.raised")
+                Label(contact.blocked ? String(localized: "Unblock") : String(localized: "Block"), systemImage: contact.blocked ? "hand.raised.slash" : "hand.raised")
             }
             Button(role: .destructive) { confirmDelete = true } label: { Label("Delete contact", systemImage: "trash") }
         } label: {
@@ -411,7 +411,7 @@ struct ContactDetailView: View {
         if let contact = store.contact {
             ContactEditSheet(contact: contact, focusNotes: focusNotes, onSave: { body in
                 try await store.save(body)
-                env.toasts.show("Contact saved", kind: .success)
+                env.toasts.show(String(localized: "Contact saved"), kind: .success)
             }, onDelete: { Task { await delete() } })
             .presentationCornerRadius(Theme.Radius.sheet)
         }
@@ -431,7 +431,7 @@ struct ContactDetailView: View {
         Haptics.tap()
         await run {
             try await store.setBlocked(blocked)
-            env.toasts.show(blocked ? "Contact blocked" : "Contact unblocked", kind: .success)
+            env.toasts.show(blocked ? String(localized: "Contact blocked") : String(localized: "Contact unblocked"), kind: .success)
         }
     }
 
@@ -439,7 +439,7 @@ struct ContactDetailView: View {
         await run {
             try await store.delete()
             Haptics.success()
-            env.toasts.show("Contact deleted", kind: .success)
+            env.toasts.show(String(localized: "Contact deleted"), kind: .success)
         }
     }
 
@@ -450,7 +450,7 @@ struct ContactDetailView: View {
             let (body, type) = Self.prepare(data)
             try await store.uploadAvatar(body, mimeType: type)
             Haptics.success()
-            env.toasts.show("Photo updated", kind: .success)
+            env.toasts.show(String(localized: "Photo updated"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -459,7 +459,7 @@ struct ContactDetailView: View {
     private func removeAvatar() async {
         await run {
             try await store.removeAvatar()
-            env.toasts.show("Photo removed", kind: .success)
+            env.toasts.show(String(localized: "Photo removed"), kind: .success)
         }
     }
 
@@ -477,7 +477,7 @@ struct ContactDetailView: View {
 
     private func newTicket(_ contact: Contact) {
         Haptics.tap()
-        env.toasts.show(Toast(message: "New tickets start from the web app for now", kind: .info, actionTitle: contact.email == nil ? nil : "Copy email") {
+        env.toasts.show(Toast(message: String(localized: "New tickets start from the web app for now"), kind: .info, actionTitle: contact.email == nil ? nil : String(localized: "Copy email")) {
             if let email = contact.email { DirectoryActions.copy(email, what: "Email", toasts: env.toasts) }
         })
     }

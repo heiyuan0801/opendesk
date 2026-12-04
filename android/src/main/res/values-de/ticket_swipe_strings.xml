@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="swipe_solve">Lösen</string>
+    <string name="swipe_reopen">Wieder öffnen</string>
+    <string name="swipe_snooze">Zurückstellen</string>
+    <string name="swipe_unsnooze">Aufwecken</string>
+    <string name="swipe_assign_me">Mir zuweisen</string>
+    <string name="swipe_assign">Zuweisen</string>
+    <string name="swipe_assign_ellipsis">Zuweisen an…</string>
+    <string name="swipe_ticket_actions">Ticket-Aktionen</string>
+    <string name="swipe_undo">Rückgängig</string>
+
+    <string name="swipe_solved_toast">#%1$s gelöst</string>
+    <string name="swipe_reopened_toast">#%1$s wieder geöffnet</string>
+    <string name="swipe_snoozed_toast">#%1$s zurückgestellt</string>
+    <string name="swipe_unsnoozed_toast">#%1$s aufgeweckt</string>
+    <string name="swipe_assigned_me_toast">#%1$s dir zugewiesen</string>
+    <string name="swipe_assigned_to_toast">#%1$s an %2$s zugewiesen</string>
+    <string name="swipe_unassigned_toast">Zuweisung für #%1$s entfernt</string>
+    <string name="swipe_marked_spam_toast">#%1$s als Spam markiert</string>
+    <string name="swipe_unmarked_spam_toast">#%1$s aus Spam entfernt</string>
+    <string name="swipe_not_spam">Kein Spam</string>
+
+    <string name="swipe_snooze_until">Zurückstellen bis</string>
+    <string name="swipe_in_1_hour">In 1 Stunde</string>
+    <string name="swipe_in_4_hours">In 4 Stunden</string>
+    <string name="swipe_tomorrow">Morgen</string>
+    <string name="swipe_next_week">Nächste Woche</string>
+    <string name="swipe_pick_date_time">Datum &amp; Uhrzeit wählen</string>
+    <string name="swipe_snooze_until_then">Bis dahin zurückstellen</string>
+    <string name="swipe_snooze_footnote">Das Ticket wird geparkt und erscheint wieder, wenn die Zeit erreicht ist oder der Kunde antwortet.</string>
+    <string name="swipe_snooze_future_error">Wähle einen Zeitpunkt in der Zukunft.</string>
+
+    <string name="swipe_assign_to_title">Zuweisen an</string>
+    <string name="swipe_search_people">Personen suchen</string>
+    <string name="swipe_you_suffix">%1$s (du)</string>
+    <string name="swipe_no_people_found">Keine passenden Teammitglieder</string>
+
+    <string name="swipe_required_title">Zum Lösen ausfüllen</string>
+    <string name="swipe_required_hint_one">Fülle %1$s vor dem Lösen aus.</string>
+    <string name="swipe_required_hint_many">Dieses Ticket benötigt %1$d Felder, bevor es gelöst werden kann.</string>
+    <string name="swipe_fill_and_solve">Speichern und lösen</string>
+    <string name="swipe_needed_before_solving">Vor dem Lösen erforderlich</string>
+    <string name="swipe_pick_date">Datum wählen</string>
+    <string name="swipe_clear_date">Datum löschen</string>
+    <string name="swipe_nobody">Niemand</string>
+    <string name="swipe_yes">Ja</string>
+    <string name="swipe_no">Nein</string>
+    <string name="swipe_open_ticket_to_edit">Ticket öffnen</string>
+</resources>

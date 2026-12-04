@@ -16,7 +16,7 @@ struct APIKeysSettings: View {
         if env.session.isAdmin {
             page
         } else {
-            DevNoAccess(title: "API keys", what: "API keys")
+            DevNoAccess(title: String(localized: "API keys"), what: "API keys")
         }
     }
 
@@ -25,7 +25,7 @@ struct APIKeysSettings: View {
         let sorted = store.sorted
         let live = sorted.filter { $0.state(now: now) != .expired }
         let expired = sorted.filter { $0.state(now: now) == .expired }
-        return AccountPage(title: "API keys", spacing: 18) {
+        return AccountPage(title: String(localized: "API keys"), spacing: 18) {
             (Text("Keys act on this workspace through the public API with only the scopes you give them. Send them as ")
                 + Text("Authorization: Bearer od_live_…").font(ODFont.mono(12.5)).foregroundStyle(Theme.fg2))
                 .font(ODFont.footnote)
@@ -102,10 +102,10 @@ struct APIKeysSettings: View {
         let expired = keys.filter { $0.state(now: now) == .expired }.count
         let unused = keys.filter { $0.lastUsedAt == nil }.count
         return DevSummaryStrip(items: [
-            .init(label: "Active", value: String(active), tone: active > 0 ? .green : nil),
-            .init(label: "Expiring soon", value: String(expiring), tone: expiring > 0 ? .amber : nil, hint: "Within 14 days"),
-            .init(label: "Never used", value: String(unused)),
-            .init(label: "Expired", value: String(expired), tone: expired > 0 ? .gray : nil),
+            .init(label: String(localized: "Active"), value: String(active), tone: active > 0 ? .green : nil),
+            .init(label: String(localized: "Expiring soon"), value: String(expiring), tone: expiring > 0 ? .amber : nil, hint: String(localized: "Within 14 days")),
+            .init(label: String(localized: "Never used"), value: String(unused)),
+            .init(label: String(localized: "Expired"), value: String(expired), tone: expired > 0 ? .gray : nil),
         ])
     }
 
@@ -114,9 +114,9 @@ struct APIKeysSettings: View {
             VStack(spacing: 6) {
                 EmptyState(
                     symbol: "key",
-                    title: "No API keys yet",
-                    message: "Create a key to connect a script, an integration or your own backend.",
-                    actionTitle: "New key"
+                    title: String(localized: "No API keys yet"),
+                    message: String(localized: "Create a key to connect a script, an integration or your own backend."),
+                    actionTitle: String(localized: "New key")
                 ) { creating = true }
                 VStack(alignment: .leading, spacing: 8) {
                     tip("checkmark.shield", "Scopes limit what each key can do")
@@ -222,23 +222,23 @@ struct APIKeyMenuItems: View {
                 do {
                     try await APIKeysStore.shared.optimistic(key.id, ["record_requests": .bool(on)]) { $0.recordRequests = on }
                 } catch {
-                    env.toasts.show("Couldn't change recording", kind: .error)
+                    env.toasts.show(String(localized: "Couldn't change recording"), kind: .error)
                 }
             }
         }
         Divider()
         Button("Revoke", systemImage: "trash", role: .destructive) {
             confirm = AccountConfirm(
-                title: "Revoke this key?",
-                message: "Anything using \(key.name) stops working right away. This can't be undone.",
-                confirmTitle: "Revoke key"
+                title: String(localized: "Revoke this key?"),
+                message: String(localized: "Anything using \(key.name) stops working right away. This can't be undone."),
+                confirmTitle: String(localized: "Revoke key")
             ) {
                 do {
                     try await APIKeysStore.shared.revoke(key.id)
                     Haptics.success()
                     onRevoked?()
                 } catch {
-                    env.toasts.show("Couldn't revoke the key", kind: .error)
+                    env.toasts.show(String(localized: "Couldn't revoke the key"), kind: .error)
                 }
             }
         }
@@ -401,14 +401,14 @@ struct APIKeyDetailView: View {
 
     var body: some View {
         if !env.session.isAdmin {
-            DevNoAccess(title: "API keys", what: "API keys")
+            DevNoAccess(title: String(localized: "API keys"), what: "API keys")
         } else {
             let key = store.key(keyID)
-            DevLazyPage(title: key?.name ?? "API key") {
+            DevLazyPage(title: key?.name ?? String(localized: "API key")) {
                 if let key {
                     content(key)
                 } else if store.loaded {
-                    EmptyState(symbol: "key", title: "Key not found", message: "It may have been revoked.", actionTitle: "Back to API keys") { back() }
+                    EmptyState(symbol: "key", title: String(localized: "Key not found"), message: String(localized: "It may have been revoked."), actionTitle: String(localized: "Back to API keys")) { back() }
                         .padding(.top, 40)
                 } else {
                     Panel { SkeletonRows(count: 4) }
@@ -446,7 +446,7 @@ struct APIKeyDetailView: View {
         let state = key.state()
         header(key, state: state)
 
-        AccountSection(title: "Access") {
+        AccountSection(title: String(localized: "Access")) {
             Button { sheet = .scopes(key) } label: {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -466,10 +466,10 @@ struct APIKeyDetailView: View {
 
         AccountSection {
             if state == .expired {
-                AccountRow(symbol: "calendar", title: "Expires") { valueText(key.expiresAt.map { Format.fullDate($0) } ?? "No expiry") }
+                AccountRow(symbol: "calendar", title: String(localized: "Expires")) { valueText(key.expiresAt.map { Format.fullDate($0) } ?? "No expiry") }
             } else {
                 Button { sheet = .expiry(key) } label: {
-                    AccountRow(symbol: "calendar", tone: state == .expiring ? .amber : .gray, title: "Expires") {
+                    AccountRow(symbol: "calendar", tone: state == .expiring ? .amber : .gray, title: String(localized: "Expires")) {
                         AccountDisclosure(value: key.expiresAt.map { Format.shortDate($0) } ?? "Never")
                     }
                 }
@@ -477,11 +477,11 @@ struct APIKeyDetailView: View {
                 .accessibilityLabel("Change the expiry of \(key.name)")
             }
             AccountDivider()
-            AccountRow(symbol: "clock", title: "Last used") { valueText(key.lastUsedAt.map { Format.relLong($0) } ?? "Never used") }
+            AccountRow(symbol: "clock", title: String(localized: "Last used")) { valueText(key.lastUsedAt.map { Format.relLong($0) } ?? "Never used") }
             if APIKeyScopes.canSpeak(key.scopes) {
                 AccountDivider()
                 Button { sheet = .bot(key) } label: {
-                    AccountRow(symbol: "face.smiling", tone: key.botID == nil ? .gray : .violet, title: "Speaks as") {
+                    AccountRow(symbol: "face.smiling", tone: key.botID == nil ? .gray : .violet, title: String(localized: "Speaks as")) {
                         AccountDisclosure(value: key.botID == nil ? "No bot" : DevDirectory.shared.bot(key.botID)?.name ?? (DevDirectory.shared.botsLoaded ? "A bot" : "…"))
                     }
                 }
@@ -498,15 +498,15 @@ struct APIKeyDetailView: View {
             }
         }
 
-        AccountSection(footer: key.recordRequests ? "Every request this key makes is kept 90 days." : nil) {
-            AccountToggleRow(symbol: "record.circle", tone: key.recordRequests ? .green : .gray, title: "Record requests", isOn: Binding(
+        AccountSection(footer: key.recordRequests ? String(localized: "Every request this key makes is kept 90 days.") : nil) {
+            AccountToggleRow(symbol: "record.circle", tone: key.recordRequests ? .green : .gray, title: String(localized: "Record requests"), isOn: Binding(
                 get: { key.recordRequests },
                 set: { on in
                     Task {
                         do {
                             try await store.optimistic(key.id, ["record_requests": .bool(on)]) { $0.recordRequests = on }
                         } catch {
-                            env.toasts.show("Couldn't change recording", kind: .error)
+                            env.toasts.show(String(localized: "Couldn't change recording"), kind: .error)
                         }
                     }
                 }
@@ -520,7 +520,7 @@ struct APIKeyDetailView: View {
                         since = AppClock.now.addingTimeInterval(-86400)
                     }
                 } label: {
-                    AccountRow(symbol: "exclamationmark.triangle", tone: .red, title: Format.plural(errors, "error") + " in 24 h", subtitle: "Show these failures") {
+                    AccountRow(symbol: "exclamationmark.triangle", tone: .red, title: Format.plural(errors, "error") + " in 24 h", subtitle: String(localized: "Show these failures")) {
                         Chevron()
                     }
                 }
@@ -532,16 +532,16 @@ struct APIKeyDetailView: View {
 
         Button {
             confirm = AccountConfirm(
-                title: "Revoke this key?",
-                message: "Anything using \(key.name) stops working right away. This can't be undone.",
-                confirmTitle: "Revoke key"
+                title: String(localized: "Revoke this key?"),
+                message: String(localized: "Anything using \(key.name) stops working right away. This can't be undone."),
+                confirmTitle: String(localized: "Revoke key")
             ) {
                 do {
                     try await store.revoke(key.id)
                     Haptics.success()
                     back()
                 } catch {
-                    env.toasts.show("Couldn't revoke the key", kind: .error)
+                    env.toasts.show(String(localized: "Couldn't revoke the key"), kind: .error)
                 }
             }
         } label: {

@@ -39,11 +39,11 @@ struct WikiTrashView: View {
         if !loaded && error == nil {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error, pages.isEmpty {
-            ErrorState(title: "Couldn't load the trash", message: error) { Task { await load() } }
+            ErrorState(title: String(localized: "Couldn't load the trash"), message: error) { Task { await load() } }
                 .frame(maxHeight: .infinity)
         } else if pages.isEmpty {
             ScrollView {
-                EmptyState(symbol: "trash", title: "The trash is empty", message: "Pages moved to the trash stay here for 30 days, then they are deleted for good.")
+                EmptyState(symbol: "trash", title: String(localized: "The trash is empty"), message: String(localized: "Pages moved to the trash stay here for 30 days, then they are deleted for good."))
                     .padding(.top, 60)
             }
             .refreshable { await load() }
@@ -137,15 +137,16 @@ struct WikiTrashView: View {
 
     /// Where it was when it went to the trash.
     private func place(_ page: WikiTrashedPage) -> String {
-        if page.path.isEmpty { return page.node.isPrivate ? "Was in your private pages" : "Was at the top level" }
-        return "Was in " + page.path.map(\.displayTitle).joined(separator: " / ")
+        if page.path.isEmpty { return page.node.isPrivate ? String(localized: "Was in your private pages") : String(localized: "Was at the top level") }
+        let path = page.path.map(\.displayTitle).joined(separator: " / ")
+        return String(localized: "Was in \(path)")
     }
 
     /// "Moved here by Maya 3 days ago, with 2 subpages. Deleted for good on Dec 6."
     private func detail(_ page: WikiTrashedPage) -> String {
         let who = page.deletedBy.map { "Moved here by \($0.displayName)" } ?? "Moved here"
         let with = page.subpages > 0 ? ", with \(Format.plural(page.subpages, "subpage"))" : ""
-        return "\(who) \(Format.relLong(page.deletedAt))\(with). Deleted for good on \(Format.shortDate(page.purgeAt))."
+        return String(localized: "\(who) \(Format.relLong(page.deletedAt))\(with). Deleted for good on \(Format.shortDate(page.purgeAt)).")
     }
 
     private func load() async {

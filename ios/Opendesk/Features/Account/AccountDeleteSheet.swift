@@ -21,7 +21,7 @@ struct AccountDeleteSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Delete your account", subtitle: env.session.user?.email) { dismiss() }
+                AccountSheetHeader(title: String(localized: "Delete your account"), subtitle: env.session.user?.email) { dismiss() }
                 VStack(alignment: .leading, spacing: 10) {
                     consequence("person.crop.circle.badge.xmark", "Your profile, sign-ins, passkeys and sessions are removed.")
                     consequence("rectangle.portrait.and.arrow.right", "You leave every workspace. Tickets you worked on stay with the workspace.")
@@ -35,12 +35,12 @@ struct AccountDeleteSheet: View {
                 .background(Tone.red.soft, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Tone.red.line, lineWidth: 1))
 
-                ODTextField(label: "Password", text: $password, secure: true, contentType: .password, submitLabel: needsCode ? .next : .done)
+                ODTextField(label: String(localized: "Password"), text: $password, secure: true, contentType: .password, submitLabel: needsCode ? .next : .done)
                 if needsCode {
-                    ODTextField(label: "Code from your authenticator, or a recovery code", text: $code, prompt: "123456", contentType: .oneTimeCode, keyboard: .asciiCapable, submitLabel: .done)
+                    ODTextField(label: String(localized: "Code from your authenticator, or a recovery code"), text: $code, prompt: "123456", contentType: .oneTimeCode, keyboard: .asciiCapable, submitLabel: .done)
                 }
                 FormError(text: error)
-                Button(action: delete) { ButtonLabel(title: "Delete my account", busy: busy) }
+                Button(action: delete) { ButtonLabel(title: String(localized: "Delete my account"), busy: busy) }
                     .buttonStyle(AccountDangerButtonStyle())
                     .disabled(!ready || busy)
                     .opacity(ready ? 1 : 0.5)

@@ -19,7 +19,7 @@ struct SupportChannelsSettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "Support channels") {
+        AccountPage(title: String(localized: "Support channels")) {
             Text("Mirror email tickets into Slack, Discord and Telegram. Teammates can reply, add notes and work tickets from the ticket's thread.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
@@ -54,7 +54,7 @@ struct SupportChannelsSettings: View {
         .sheet(item: $routing) { destination in SupportRoutingSheet(destination: destination, store: store) }
         .sheet(item: $ollie) { destination in SupportOllieSheet(destination: destination, store: store) }
         .sheet(item: Binding(get: { linkCode.map(SupportLinkCode.init) }, set: { linkCode = $0?.code })) { code in
-            ChannelSheet(title: "Link your chat account", subtitle: "Send this code to the bot from your chat account: /opendesk link \(code.code) in Slack, or /link \(code.code) in Discord and Telegram. It works once and expires in 10 minutes.") {
+            ChannelSheet(title: String(localized: "Link your chat account"), subtitle: String(localized: "Send this code to the bot from your chat account: /opendesk link \(code.code) in Slack, or /link \(code.code) in Discord and Telegram. It works once and expires in 10 minutes.")) {
                 ChannelCopyField(text: code.code, copiedMessage: "Code copied")
                 Button("Done") { linkCode = nil }.buttonStyle(InkButtonStyle())
             }
@@ -73,16 +73,16 @@ struct SupportChannelsSettings: View {
     // MARK: Connections
 
     private var connections: some View {
-        AccountSection(title: "Connections", footer: "Bot credentials are stored encrypted. opendesk sets up Discord and Telegram for you; Slack needs a few steps in its own settings.") {
+        AccountSection(title: String(localized: "Connections"), footer: String(localized: "Bot credentials are stored encrypted. opendesk sets up Discord and Telegram for you; Slack needs a few steps in its own settings.")) {
             if store.connections.isEmpty {
                 VStack(spacing: 0) {
-                    EmptyState(symbol: "bubble.left.and.bubble.right", title: "No support channels yet", message: "Connect a bot, then choose where each team's email tickets appear.")
+                    EmptyState(symbol: "bubble.left.and.bubble.right", title: String(localized: "No support channels yet"), message: String(localized: "Connect a bot, then choose where each team's email tickets appear."))
                     AccountDivider()
-                    AccountRow(symbol: "text.bubble", tone: .blue, title: "Each ticket gets its own thread")
+                    AccountRow(symbol: "text.bubble", tone: .blue, title: String(localized: "Each ticket gets its own thread"))
                     AccountDivider()
-                    AccountRow(symbol: "sparkles", tone: .violet, title: "Ask Ollie about a ticket in its thread")
+                    AccountRow(symbol: "sparkles", tone: .violet, title: String(localized: "Ask Ollie about a ticket in its thread"))
                     AccountDivider()
-                    AccountRow(symbol: "at", tone: .teal, title: "Mention the bot in a channel to create a ticket")
+                    AccountRow(symbol: "at", tone: .teal, title: String(localized: "Mention the bot in a channel to create a ticket"))
                 }
             } else {
                 ForEach(Array(store.connections.enumerated()), id: \.element.id) { index, connection in
@@ -132,8 +132,8 @@ struct SupportChannelsSettings: View {
             }
             if admin {
                 HStack(spacing: 8) {
-                    ChannelRowButton(title: "Test connection", busy: busy == connection.id) { test(connection) }
-                    ChannelRowButton(title: "Add destination") { adding = connection }
+                    ChannelRowButton(title: String(localized: "Test connection"), busy: busy == connection.id) { test(connection) }
+                    ChannelRowButton(title: String(localized: "Add destination")) { adding = connection }
                     Spacer(minLength: 0)
                     Menu {
                         Button { rotating = connection } label: { Label("Rotate credentials", systemImage: "key") }
@@ -164,7 +164,7 @@ struct SupportChannelsSettings: View {
                 }
             }
             if open {
-                ChannelCopyField(label: "Events address", text: connection.webhookURL, copiedMessage: "Events address copied")
+                ChannelCopyField(label: String(localized: "Events address"), text: connection.webhookURL, copiedMessage: "Events address copied")
                 ForEach(Array(SupportChannelsStore.setupSteps(connection.provider).enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(index + 1).").font(ODFont.mono(12)).foregroundStyle(Theme.fg3)
@@ -172,7 +172,7 @@ struct SupportChannelsSettings: View {
                     }
                 }
                 if !healthy {
-                    ChannelHint("This changes to Connected once the provider sends its first event. Mention the bot in a channel to send one.")
+                    ChannelHint(String(localized: "This changes to Connected once the provider sends its first event. Mention the bot in a channel to send one."))
                 }
             }
         }
@@ -209,14 +209,14 @@ struct SupportChannelsSettings: View {
     // MARK: Ollie
 
     private var ollieActions: some View {
-        AccountSection(title: "Ollie in support channels", footer: "Typed commands such as reply, note and status are the agent's own and always work. Changes Ollie suggests to a customer reply, a new ticket or a close still ask for confirmation.") {
+        AccountSection(title: String(localized: "Ollie in support channels"), footer: String(localized: "Typed commands such as reply, note and status are the agent's own and always work. Changes Ollie suggests to a customer reply, a new ticket or a close still ask for confirmation.")) {
             Text("Ollie summarizes each new ticket thread, suggests replies, answers questions and warns about SLAs and unhappy customers. Choose which changes it may make when it decides to.")
                 .font(ODFont.footnote).foregroundStyle(Theme.fg3).padding(14)
             ForEach(SupportChannelsStore.ollieActions, id: \.key) { action in
                 AccountDivider(tiles: false)
                 AccountToggleRow(title: action.title, subtitle: action.hint, isOn: Binding(get: { store.ollie.contains(action.key) }, set: { on in
                     Task {
-                        do { try await store.setOllie(action.key, on) } catch { env.toasts.show("Couldn't save what Ollie may do.", kind: .error) }
+                        do { try await store.setOllie(action.key, on) } catch { env.toasts.show(String(localized: "Couldn't save what Ollie may do."), kind: .error) }
                     }
                 }), disabled: !admin)
             }
@@ -229,7 +229,7 @@ struct SupportChannelsSettings: View {
     private var reliability: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Reliability").padding(.horizontal, 4)
+                SectionLabel(String(localized: "Reliability")).padding(.horizontal, 4)
                 Spacer()
                 Button("Refresh metrics") { Task { await store.loadOperations() } }.font(ODFont.sans(13, weight: .medium))
             }
@@ -237,16 +237,16 @@ struct SupportChannelsSettings: View {
                 .font(ODFont.footnote).foregroundStyle(Theme.fg3).padding(.horizontal, 4)
             if let ops = store.operations {
                 if ops.alerted > 0 {
-                    ChannelBanner(tone: .red, title: ops.alerted == 1 ? "1 connection has remained unhealthy for at least 15 minutes. Administrators have been notified." : "\(ops.alerted) connections have remained unhealthy for at least 15 minutes. Administrators have been notified.")
+                    ChannelBanner(tone: .red, title: ops.alerted == 1 ? String(localized: "1 connection has remained unhealthy for at least 15 minutes. Administrators have been notified.") : String(localized: "\(ops.alerted) connections have remained unhealthy for at least 15 minutes. Administrators have been notified."))
                 }
                 Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                     GridRow {
-                        ChannelStatTile(value: "\(ops.healthy) of \(ops.total)", label: "Connection health", hint: ops.unhealthy > 0 ? "\(ops.unhealthy) need\(ops.unhealthy == 1 ? "s" : "") attention" : "No unhealthy connections", tone: ops.unhealthy > 0 ? .red : .gray)
-                        ChannelStatTile(value: SupportChannelsStore.duration(ops.averageLatencyMS), label: "Average delivery latency", hint: ops.oldestPendingAt.map { "Oldest pending \(Format.relLong($0))" } ?? "Maximum \(SupportChannelsStore.duration(ops.maximumLatencyMS))")
+                        ChannelStatTile(value: "\(ops.healthy) of \(ops.total)", label: String(localized: "Connection health"), hint: ops.unhealthy > 0 ? String(localized: "\(ops.unhealthy) need\(ops.unhealthy == 1 ? "s" : "") attention") : String(localized: "No unhealthy connections"), tone: ops.unhealthy > 0 ? .red : .gray)
+                        ChannelStatTile(value: SupportChannelsStore.duration(ops.averageLatencyMS), label: String(localized: "Average delivery latency"), hint: ops.oldestPendingAt.map { "Oldest pending \(Format.relLong($0))" } ?? String(localized: "Maximum \(SupportChannelsStore.duration(ops.maximumLatencyMS))"))
                     }
                     GridRow {
-                        ChannelStatTile(value: "\(ops.rejected)", label: "Rejected webhooks", hint: "Last 24 hours")
-                        ChannelStatTile(value: "\(ops.duplicates)", label: "Duplicates suppressed", hint: "Last 24 hours")
+                        ChannelStatTile(value: "\(ops.rejected)", label: String(localized: "Rejected webhooks"), hint: String(localized: "Last 24 hours"))
+                        ChannelStatTile(value: "\(ops.duplicates)", label: String(localized: "Duplicates suppressed"), hint: String(localized: "Last 24 hours"))
                     }
                 }
                 FlowLayout(spacing: 6) {
@@ -255,7 +255,7 @@ struct SupportChannelsSettings: View {
                     TonePill(text: "Delivered · \(ops.delivered)", tone: .green)
                     TonePill(text: "Failed · \(ops.failed)", tone: .red)
                 }
-                ChannelHint("Delivery totals from the last 24 hours")
+                ChannelHint(String(localized: "Delivery totals from the last 24 hours"))
             } else if store.operationsFailed {
                 Notice(text: "Operational metrics couldn't be loaded.", tone: .red, symbol: "exclamationmark.triangle")
             }
@@ -265,7 +265,7 @@ struct SupportChannelsSettings: View {
     private var deliveries: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Delivery activity").padding(.horizontal, 4)
+                SectionLabel(String(localized: "Delivery activity")).padding(.horizontal, 4)
                 Spacer()
                 Button("Refresh deliveries") { Task { await store.loadDeliveries(reset: true) } }.font(ODFont.sans(13, weight: .medium))
             }
@@ -273,7 +273,7 @@ struct SupportChannelsSettings: View {
                 .font(ODFont.footnote).foregroundStyle(Theme.fg3).padding(.horizontal, 4)
             Panel {
                 if store.deliveries.isEmpty {
-                    EmptyState(symbol: "paperplane", title: "No delivery activity yet", message: "Ticket events will appear here after they are sent to a support channel.")
+                    EmptyState(symbol: "paperplane", title: String(localized: "No delivery activity yet"), message: String(localized: "Ticket events will appear here after they are sent to a support channel."))
                 } else {
                     ForEach(Array(store.deliveries.enumerated()), id: \.element.id) { index, delivery in
                         if index > 0 { Hairline(inset: 14) }
@@ -313,13 +313,13 @@ struct SupportChannelsSettings: View {
             VStack(alignment: .trailing, spacing: 6) {
                 if let updated = delivery.updatedAt { Text(Format.relShort(updated)).font(ODFont.sans(12)).foregroundStyle(Theme.fg3) }
                 if delivery.status == "failed" {
-                    ChannelRowButton(title: "Retry") {
+                    ChannelRowButton(title: String(localized: "Retry")) {
                         Task {
                             do {
                                 try await store.retry(delivery)
-                                env.toasts.show("Delivery queued for retry.", kind: .success)
+                                env.toasts.show(String(localized: "Delivery queued for retry."), kind: .success)
                             } catch {
-                                env.toasts.show("Couldn't retry this delivery.", kind: .error)
+                                env.toasts.show(String(localized: "Couldn't retry this delivery."), kind: .error)
                             }
                         }
                     }
@@ -332,7 +332,7 @@ struct SupportChannelsSettings: View {
     // MARK: Providers
 
     private var providers: some View {
-        AccountSection(title: "Available providers", footer: admin ? "Connect a bot account for each chat product your team works in." : "An admin can connect provider accounts.") {
+        AccountSection(title: String(localized: "Available providers"), footer: admin ? String(localized: "Connect a bot account for each chat product your team works in.") : String(localized: "An admin can connect provider accounts.")) {
             ForEach(Array(store.providers.enumerated()), id: \.element.id) { index, provider in
                 if index > 0 { AccountDivider() }
                 Button { connecting = provider } label: {
@@ -354,34 +354,34 @@ struct SupportChannelsSettings: View {
             do {
                 let tested = try await store.test(connection.id)
                 let ok = tested.status != "error" && tested.healthStatus == "healthy"
-                env.toasts.show(ok ? "The connection works." : "Checked. The connection still needs attention.", kind: ok ? .success : .info)
+                env.toasts.show(ok ? String(localized: "The connection works.") : String(localized: "Checked. The connection still needs attention."), kind: ok ? .success : .info)
             } catch {
-                env.toasts.show("Couldn't test the connection.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't test the connection."), kind: .error)
             }
             busy = nil
         }
     }
 
     private func askDisconnect(_ connection: SupportConnection) {
-        confirm = AccountConfirm(title: "Disconnect support channel", message: "Disconnect \(connection.name)? Its destinations are removed and its ticket threads stop updating.", confirmTitle: "Disconnect") {
+        confirm = AccountConfirm(title: String(localized: "Disconnect support channel"), message: String(localized: "Disconnect \(connection.name)? Its destinations are removed and its ticket threads stop updating."), confirmTitle: String(localized: "Disconnect")) {
             do {
                 try await store.disconnect(connection.id)
                 Haptics.success()
-                env.toasts.show("Support channel disconnected.", kind: .success)
+                env.toasts.show(String(localized: "Support channel disconnected."), kind: .success)
             } catch {
-                env.toasts.show("Couldn't disconnect the support channel.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't disconnect the support channel."), kind: .error)
             }
         }
     }
 
     private func askRemove(_ destination: SupportDestination) {
-        confirm = AccountConfirm(title: "Remove destination", message: "Stop mirroring tickets to #\(destination.label)? Threads already posted stay in the channel.", confirmTitle: "Remove") {
+        confirm = AccountConfirm(title: String(localized: "Remove destination"), message: String(localized: "Stop mirroring tickets to #\(destination.label)? Threads already posted stay in the channel."), confirmTitle: String(localized: "Remove")) {
             do {
                 try await store.removeDestination(destination.id)
                 Haptics.success()
-                env.toasts.show("Destination removed.", kind: .success)
+                env.toasts.show(String(localized: "Destination removed."), kind: .success)
             } catch {
-                env.toasts.show("Couldn't remove the destination.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't remove the destination."), kind: .error)
             }
         }
     }
@@ -391,7 +391,7 @@ struct SupportChannelsSettings: View {
             do {
                 linkCode = try await store.linkCode()
             } catch {
-                env.toasts.show("Couldn't create a link code.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't create a link code."), kind: .error)
             }
         }
     }
@@ -609,7 +609,7 @@ final class SupportChannelsStore {
 
     static func blurb(_ provider: SupportProvider) -> String? {
         switch provider.key {
-        case "slack": "Mirror email tickets into Slack threads and work them by talking to Ollie."
+        case "slack": String(localized: "Mirror email tickets into Slack threads and work them by talking to Ollie.")
         default: provider.description.isEmpty ? nil : provider.description
         }
     }
@@ -638,10 +638,10 @@ final class SupportChannelsStore {
 
     static func emptyChannels(_ provider: String) -> String {
         switch provider {
-        case "slack": "The bot isn't in any channel yet. Invite it with /invite @your-bot in Slack, then refresh."
-        case "discord": "No text channels found. Give the bot access to a text channel in this server, then refresh."
-        case "telegram": "No forum groups yet. Make the bot an admin of a group with topics turned on, or send a message in a group it's already in, then refresh."
-        default: "No channels found. Refresh after giving the bot access to one."
+        case "slack": String(localized: "The bot isn't in any channel yet. Invite it with /invite @your-bot in Slack, then refresh.")
+        case "discord": String(localized: "No text channels found. Give the bot access to a text channel in this server, then refresh.")
+        case "telegram": String(localized: "No forum groups yet. Make the bot an admin of a group with topics turned on, or send a message in a group it's already in, then refresh.")
+        default: String(localized: "No channels found. Refresh after giving the bot access to one.")
         }
     }
 

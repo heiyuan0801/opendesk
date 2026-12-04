@@ -7,7 +7,7 @@ struct MailCategoriesSettings: View {
     @State private var store = MailCategoriesStore()
 
     var body: some View {
-        AccountPage(title: "Inbox categories") {
+        AccountPage(title: String(localized: "Inbox categories")) {
             Text("Split inboxes into tabs like Primary, Updates and Newsletters. New mail is sorted as it arrives, and nothing leaves the inbox.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
@@ -64,32 +64,32 @@ private struct MailCategoriesWorkspaceCard: View {
     var body: some View {
         Group {
             if let draft {
-                AccountSection(title: "Workspace default", footer: "Everyone's accounts follow these, unless their team has its own or they choose their own.") {
-                    AccountToggleRow(title: "Split inboxes into categories", subtitle: draft.enabled ? "New mail is sorted into these tabs as it arrives." : "Inboxes stay one list. Members who may choose their own can still split theirs.", isOn: binding(\.enabled))
+                AccountSection(title: String(localized: "Workspace default"), footer: String(localized: "Everyone's accounts follow these, unless their team has its own or they choose their own.")) {
+                    AccountToggleRow(title: String(localized: "Split inboxes into categories"), subtitle: draft.enabled ? String(localized: "New mail is sorted into these tabs as it arrives.") : String(localized: "Inboxes stay one list. Members who may choose their own can still split theirs."), isOn: binding(\.enabled))
                     if draft.enabled {
                         AccountDivider(tiles: false)
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Categories").font(ODFont.sans(15, weight: .medium)).foregroundStyle(Theme.fg)
-                            ChannelHint("Primary always comes first. Each description tells Ollie what belongs there.")
+                            ChannelHint(String(localized: "Primary always comes first. Each description tells Ollie what belongs there."))
                             MailCategoryEditor(categories: binding(\.categories), presets: settings.presets, suggest: settings.suggest, api: store.api)
                         }
                         .padding(14)
                     }
                     AccountDivider(tiles: false)
-                    AccountToggleRow(title: "Members choose their own", subtitle: draft.locked ? "Everyone follows the workspace or their team. Members can still turn off Ollie's sorting for their accounts." : "Members can pick their own categories, or none, for the accounts they manage.", isOn: Binding(get: { !draft.locked }, set: { self.draft?.locked = !$0 }))
+                    AccountToggleRow(title: String(localized: "Members choose their own"), subtitle: draft.locked ? String(localized: "Everyone follows the workspace or their team. Members can still turn off Ollie's sorting for their accounts.") : String(localized: "Members can pick their own categories, or none, for the accounts they manage."), isOn: Binding(get: { !draft.locked }, set: { self.draft?.locked = !$0 }))
                     AccountDivider(tiles: false)
                     MailCategoriesSortingRow(sorting: settings.sorting)
                     AccountDivider(tiles: false)
                     footer(draft)
                 }
             } else {
-                AccountSection(title: "Workspace default") {
+                AccountSection(title: String(localized: "Workspace default")) {
                     VStack(spacing: 14) {
                         EmptyState(
                             symbol: "tray.2",
-                            title: "Split everyone's inbox",
-                            message: "Set categories once for the whole workspace, like Gmail's tabs: mail from people stays in Primary, and updates, newsletters and promotions get tabs of their own.",
-                            actionTitle: "Turn on categories",
+                            title: String(localized: "Split everyone's inbox"),
+                            message: String(localized: "Set categories once for the whole workspace, like Gmail's tabs: mail from people stays in Primary, and updates, newsletters and promotions get tabs of their own."),
+                            actionTitle: String(localized: "Turn on categories"),
                             action: { self.draft = Draft(enabled: true, categories: MailCategoryKit.defaults(settings.presets), locked: false) }
                         )
                         MailCategoryPills(categories: MailCategoryKit.defaults(settings.presets))
@@ -134,12 +134,12 @@ private struct MailCategoriesWorkspaceCard: View {
             HStack(spacing: 8) {
                 if settings.workspace != nil, !dirty {
                     Button("Remove default") {
-                        confirm = AccountConfirm(title: "Remove the workspace default?", message: "Accounts that follow the workspace go back to one inbox. Whoever manages one is offered a guided set-up instead.", confirmTitle: "Remove default") {
+                        confirm = AccountConfirm(title: String(localized: "Remove the workspace default?"), message: String(localized: "Accounts that follow the workspace go back to one inbox. Whoever manages one is offered a guided set-up instead."), confirmTitle: String(localized: "Remove default")) {
                             do {
                                 try await store.removeWorkspace()
                                 self.draft = nil
                                 base = nil
-                                env.toasts.show("Workspace default removed", kind: .success)
+                                env.toasts.show(String(localized: "Workspace default removed"), kind: .success)
                             } catch { env.toasts.error(error) }
                         }
                     }
@@ -149,7 +149,7 @@ private struct MailCategoriesWorkspaceCard: View {
                 if dirty {
                     Button("Discard") { self.draft = base }.buttonStyle(ChipButtonStyle())
                 }
-                Button { save(draft) } label: { ButtonLabel(title: "Save", busy: saving) }
+                Button { save(draft) } label: { ButtonLabel(title: String(localized: "Save"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .frame(width: 96)
                     .disabled(!dirty || problem != nil || saving)
@@ -167,10 +167,10 @@ private struct MailCategoriesWorkspaceCard: View {
                 self.draft = next
                 base = next
                 Haptics.success()
-                env.toasts.show("Categories saved. Mail is being sorted again.", kind: .success)
+                env.toasts.show(String(localized: "Categories saved. Mail is being sorted again."), kind: .success)
             } catch {
                 Haptics.error()
-                env.toasts.show("Could not save the categories. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Could not save the categories. \(error.userMessage)"), kind: .error)
             }
             saving = false
         }
@@ -181,7 +181,7 @@ private struct MailCategoriesSortingRow: View {
     let sorting: String
 
     var body: some View {
-        AccountRow(title: "How mail is sorted", subtitle: sorting == "ai" ? "Ollie sorts new mail as it arrives, by each category's description. Mail Ollie is unsure of stays in Primary." : "Sorted by sender rules and mail headers. Turn on AI to let Ollie sort.") {
+        AccountRow(title: String(localized: "How mail is sorted"), subtitle: sorting == "ai" ? String(localized: "Ollie sorts new mail as it arrives, by each category's description. Mail Ollie is unsure of stays in Primary.") : String(localized: "Sorted by sender rules and mail headers. Turn on AI to let Ollie sort.")) {
             TonePill(text: sorting == "ai" ? "Ollie" : "Rules and headers", tone: sorting == "ai" ? .violet : .gray)
         }
     }
@@ -198,7 +198,7 @@ private struct MailCategoriesTeamsCard: View {
 
     var body: some View {
         let free = env.directory.teams.filter { team in !settings.teams.contains { $0.teamID == team.id } }
-        AccountSection(title: "Teams", footer: settings.teams.count > 1 ? "Someone in several teams gets the first team's categories. Use Move up and Move down to change the order." : "A team can have its own categories, which its members' accounts follow instead of the workspace's.") {
+        AccountSection(title: String(localized: "Teams"), footer: settings.teams.count > 1 ? String(localized: "Someone in several teams gets the first team's categories. Use Move up and Move down to change the order.") : String(localized: "A team can have its own categories, which its members' accounts follow instead of the workspace's.")) {
             if settings.teams.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("No team has its own categories").font(ODFont.sans(15, weight: .medium)).foregroundStyle(Theme.fg)
@@ -270,7 +270,7 @@ private struct MailCategoriesTeamsCard: View {
         ids.swapAt(from, to)
         Haptics.selection()
         Task {
-            do { try await store.orderTeams(ids) } catch { env.toasts.show("Could not change the order", kind: .error) }
+            do { try await store.orderTeams(ids) } catch { env.toasts.show(String(localized: "Could not change the order"), kind: .error) }
         }
     }
 }
@@ -298,21 +298,21 @@ private struct MailTeamCategoriesEditor: View {
 
     var body: some View {
         let problem = enabled ? MailCategoryKit.problem(categories) : nil
-        ChannelSheet(title: name, subtitle: target.isNew ? "New team categories" : nil) {
-            AccountToggleRow(title: "Split \(name)'s inboxes", subtitle: enabled ? "New mail is sorted into these tabs as it arrives." : "This team's inboxes stay one list, whatever the workspace sets.", isOn: $enabled)
+        ChannelSheet(title: name, subtitle: target.isNew ? String(localized: "New team categories") : nil) {
+            AccountToggleRow(title: String(localized: "Split \(name)'s inboxes"), subtitle: enabled ? String(localized: "New mail is sorted into these tabs as it arrives.") : String(localized: "This team's inboxes stay one list, whatever the workspace sets."), isOn: $enabled)
             if enabled {
                 MailCategoryEditor(categories: $categories, presets: settings.presets, suggest: settings.suggest, api: store.api)
             }
             if let problem { FormError(text: problem) }
-            Button(action: save) { ButtonLabel(title: "Save", busy: saving) }
+            Button(action: save) { ButtonLabel(title: String(localized: "Save"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(saving || problem != nil || (!target.isNew && enabled == target.teamSet.enabled && categories == target.teamSet.categories))
             Button(target.isNew ? "Cancel" : "Follow the workspace") {
                 if target.isNew { dismiss() } else {
-                    confirm = AccountConfirm(title: "Should \(name) follow the workspace?", message: "Its members' accounts follow the workspace default again.", confirmTitle: "Follow the workspace", destructive: false) {
+                    confirm = AccountConfirm(title: String(localized: "Should \(name) follow the workspace?"), message: String(localized: "Its members' accounts follow the workspace default again."), confirmTitle: String(localized: "Follow the workspace"), destructive: false) {
                         do {
                             try await store.removeTeam(target.id)
-                            env.toasts.show("\(name) follows the workspace", kind: .success)
+                            env.toasts.show(String(localized: "\(name) follows the workspace"), kind: .success)
                             dismiss()
                         } catch { env.toasts.error(error) }
                     }
@@ -333,11 +333,11 @@ private struct MailTeamCategoriesEditor: View {
             do {
                 try await store.setTeam(target.id, enabled: enabled, categories: categories)
                 Haptics.success()
-                env.toasts.show("\(name)'s categories saved", kind: .success)
+                env.toasts.show(String(localized: "\(name)'s categories saved"), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()
-                env.toasts.show("Could not save the categories. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Could not save the categories. \(error.userMessage)"), kind: .error)
             }
             saving = false
         }
@@ -353,10 +353,10 @@ private struct MailCategoriesMemberView: View {
     var body: some View {
         let ws = settings.workspace
         if ws == nil, settings.teams.isEmpty {
-            EmptyState(symbol: "tray.2", title: "No categories yet", message: "Your workspace has not set inbox categories. You can split your own inbox from each account's settings.")
+            EmptyState(symbol: "tray.2", title: String(localized: "No categories yet"), message: String(localized: "Your workspace has not set inbox categories. You can split your own inbox from each account's settings."))
                 .padding(.top, 20)
         } else {
-            AccountSection(title: "What your workspace set", footer: ws?.locked == true ? "Your admins set categories for everyone. You can still turn off Ollie's sorting for your accounts." : "You can choose your own for each account you manage.") {
+            AccountSection(title: String(localized: "What your workspace set"), footer: ws?.locked == true ? String(localized: "Your admins set categories for everyone. You can still turn off Ollie's sorting for your accounts.") : String(localized: "You can choose your own for each account you manage.")) {
                 setRow("Workspace default", ws.flatMap { set -> [MailCategory]? in set.enabled ? set.categories : nil }, none: ws == nil ? "No default" : "Off")
                 ForEach(settings.teams, id: \.teamID) { set in
                     AccountDivider(tiles: false)
@@ -365,7 +365,7 @@ private struct MailCategoriesMemberView: View {
             }
         }
         if !store.accounts.isEmpty {
-            AccountSection(title: "Your mail accounts", footer: "Change an account's categories and sender rules in its settings.") {
+            AccountSection(title: String(localized: "Your mail accounts"), footer: String(localized: "Change an account's categories and sender rules in its settings.")) {
                 ForEach(Array(store.accounts.enumerated()), id: \.element.id) { index, account in
                     if index > 0 { AccountDivider(tiles: false) }
                     SettingsDetailLink(page: .mailAccounts, id: account.id) {
@@ -531,12 +531,12 @@ struct MailCategoryEditor: View {
         if suggest, env.directory.ai.enabled {
             if asking {
                 VStack(alignment: .leading, spacing: 8) {
-                    ODTextField(label: "What is this inbox for?", text: $about, prompt: "For example: sales for a design studio, with clients, leads and invoices")
-                    ChannelHint(accountID == nil ? "Optional. Ollie proposes a set you can change before saving." : "Optional. Ollie also looks at the senders and subjects of this inbox's latest mail.")
+                    ODTextField(label: String(localized: "What is this inbox for?"), text: $about, prompt: String(localized: "For example: sales for a design studio, with clients, leads and invoices"))
+                    ChannelHint(accountID == nil ? String(localized: "Optional. Ollie proposes a set you can change before saving.") : String(localized: "Optional. Ollie also looks at the senders and subjects of this inbox's latest mail."))
                     HStack {
                         Button("Cancel") { asking = false }.buttonStyle(ChipButtonStyle())
                         Spacer()
-                        Button(action: runSuggest) { ButtonLabel(title: "Suggest", busy: thinking) }
+                        Button(action: runSuggest) { ButtonLabel(title: String(localized: "Suggest"), busy: thinking) }
                             .buttonStyle(InkButtonStyle())
                             .frame(width: 110)
                             .disabled(thinking)
@@ -587,15 +587,15 @@ struct MailCategoryEditor: View {
                 let answer: JSONValue = try await api.post("v1/collab/categories/suggest", body: body)
                 let found = (try? answer["categories"]?.decode([MailCategory].self)) ?? []
                 if found.isEmpty {
-                    env.toasts.show("Ollie had nothing to suggest. Try a few words about the inbox.", kind: .info)
+                    env.toasts.show(String(localized: "Ollie had nothing to suggest. Try a few words about the inbox."), kind: .info)
                 } else {
                     undo = categories
                     categories = MailCategoryKit.unique(found)
                     asking = false
-                    env.toasts.show(found.count == 1 ? "Ollie suggested 1 category." : "Ollie suggested \(found.count) categories.", kind: .success)
+                    env.toasts.show(found.count == 1 ? String(localized: "Ollie suggested 1 category.") : String(localized: "Ollie suggested \(found.count) categories."), kind: .success)
                 }
             } catch {
-                env.toasts.show("Ollie could not suggest categories", kind: .error)
+                env.toasts.show(String(localized: "Ollie could not suggest categories"), kind: .error)
             }
             thinking = false
         }

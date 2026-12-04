@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_back">"Voltar para o login"</string>
+    <string name="auth_change_password">"Atualize esta senha nas configurações da sua conta."</string>
+    <string name="auth_check">"Checagem de segurança"</string>
+    <string name="auth_check_failed">"A verificação de segurança não pôde terminar."</string>
+    <string name="auth_continue">"Continuar"</string>
+    <string name="auth_email">"Endereço de e-mail"</string>
+    <string name="auth_forgot">"Esqueci minha senha"</string>
+    <string name="auth_link">"Link, provedor de entrada"</string>
+    <string name="auth_link_help">"Digite a senha atual para %1$s para ligar o provedor a esta conta."</string>
+    <string name="auth_loading">"Carregando opções de entrada…"</string>
+    <string name="auth_mfa">"Verificação em duas etapas"</string>
+    <string name="auth_mfa_code">"Código de verificação"</string>
+    <string name="auth_mfa_help">"Digite o código do seu aplicativo autenticador ou um código de recuperação."</string>
+    <string name="auth_name">"Nome"</string>
+    <string name="auth_new_password">"Nova senha (12 caracteres ou mais)"</string>
+    <string name="auth_oauth">"Continuar com %1$s"</string>
+    <string name="auth_oauth_expired">"Este registro expirou, comece novamente no aplicativo."</string>
+    <string name="auth_oauth_failed">"A entrada do navegador não pôde terminar."</string>
+    <string name="auth_password">"Senha"</string>
+    <string name="auth_register">"Criar uma conta"</string>
+    <string name="auth_required">"Preencha todos os campos necessários."</string>
+    <string name="auth_reset_sent">"Se houver uma conta para este endereço, você receberá um e-mail com um link de reset."</string>
+    <string name="auth_send_reset">"E-mail senha redefinir link"</string>
+    <string name="auth_title">"Entrar"</string>
+    <string name="auth_try_again">"Tentar novamente"</string>
+    <string name="auth_unavailable">"O aplicativo não pôde iniciar uma sessão."</string>
+    <string name="auth_verify_email">"Verifique sua caixa de entrada para confirmar seu endereço de e-mail."</string>
+</resources>

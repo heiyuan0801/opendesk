@@ -23,7 +23,7 @@ struct GeneralSettings: View {
     private var owner: Bool { env.session.role == .owner }
 
     var body: some View {
-        AccountPage(title: "General") {
+        AccountPage(title: String(localized: "General")) {
             if let info = store.info {
                 if !admin { SettingsReadOnlyNote() }
                 identity(info)
@@ -56,7 +56,7 @@ struct GeneralSettings: View {
         }
         #endif
         .sheet(isPresented: $pickingZone) {
-            WSTimeZonePicker(title: "Timezone", selection: store.draft.timezone) { store.draft.timezone = $0 }
+            WSTimeZonePicker(title: String(localized: "Timezone"), selection: store.draft.timezone) { store.draft.timezone = $0 }
         }
         .sheet(isPresented: $editingSnooze) {
             WSSnoozeEditor(presets: $store.draft.snoozePresets, disabled: !admin)
@@ -94,17 +94,17 @@ struct GeneralSettings: View {
     // MARK: Workspace
 
     private func identity(_ info: WSWorkspaceInfo) -> some View {
-        AccountSection(footer: "The logo shows in the workspace switcher, in emails and on the help center.") {
-            imageRow(title: "Logo", subtitle: "Square, at least 128 pixels.", url: info.avatarURL, slot: "logo", name: info.name)
+        AccountSection(footer: String(localized: "The logo shows in the workspace switcher, in emails and on the help center.")) {
+            imageRow(title: String(localized: "Logo"), subtitle: String(localized: "Square, at least 128 pixels."), url: info.avatarURL, slot: "logo", name: info.name)
             AccountDivider(tiles: false)
-            WSPanelField(label: "Workspace name", text: $store.draft.name, prompt: "Acme", disabled: !admin)
+            WSPanelField(label: String(localized: "Workspace name"), text: $store.draft.name, prompt: String(localized: "Acme"), disabled: !admin)
             AccountDivider(tiles: false)
-            AccountRow(title: "Workspace URL", subtitle: "Used by the help center and the chat widget.") {
+            AccountRow(title: String(localized: "Workspace URL"), subtitle: String(localized: "Used by the help center and the chat widget.")) {
                 Text(info.slug).font(ODFont.mono(13)).foregroundStyle(Theme.fg2)
             }
             AccountDivider(tiles: false)
             Button { pickingZone = true } label: {
-                AccountRow(title: "Timezone", subtitle: "Reports, SLA business days and timestamps in emails use it.") {
+                AccountRow(title: String(localized: "Timezone"), subtitle: String(localized: "Reports, SLA business days and timestamps in emails use it.")) {
                     AccountDisclosure(value: store.draft.timezone.replacingOccurrences(of: "_", with: " "))
                 }
             }
@@ -112,8 +112,8 @@ struct GeneralSettings: View {
             .disabled(!admin)
             AccountDivider(tiles: false)
             WSMenuRow(
-                title: "Customer language",
-                subtitle: "The help center, satisfaction survey and chat widget follow each visitor's browser language. This one is used when we don't support theirs.",
+                title: String(localized: "Customer language"),
+                subtitle: String(localized: "The help center, satisfaction survey and chat widget follow each visitor's browser language. This one is used when we don't support theirs."),
                 options: WSLocales.all.map(\.code),
                 selection: $store.draft.locale,
                 label: { WSLocales.name($0) },
@@ -121,8 +121,8 @@ struct GeneralSettings: View {
             )
             AccountDivider(tiles: false)
             AccountToggleRow(
-                title: "Use for everyone",
-                subtitle: "Show the help center, satisfaction survey and chat widget in \(WSLocales.name(store.draft.locale)) for every visitor, whatever their browser language. A brand with its own language uses that one.",
+                title: String(localized: "Use for everyone"),
+                subtitle: String(localized: "Show the help center, satisfaction survey and chat widget in \(WSLocales.name(store.draft.locale)) for every visitor, whatever their browser language. A brand with its own language uses that one."),
                 isOn: $store.draft.localeFixed,
                 disabled: !admin
             )
@@ -168,29 +168,29 @@ struct GeneralSettings: View {
         let ticketsLocked = store.draft.ticketsEnabled && !mailOn && !store.draft.pagesEnabled
         let mailLocked = !mailUsable || (mailOn && !store.draft.ticketsEnabled && !store.draft.pagesEnabled)
         let pagesLocked = store.draft.pagesEnabled && !store.draft.ticketsEnabled && !mailOn
-        return AccountSection(title: "Products", footer: "Choose what this workspace uses. At least one stays on.") {
+        return AccountSection(title: String(localized: "Products"), footer: String(localized: "Choose what this workspace uses. At least one stays on.")) {
             AccountToggleRow(
-                symbol: "tray", tone: .blue, title: "Tickets",
-                subtitle: "Shared inboxes, live chat, the help center and reports. Turn it off to hide them and pause new ticket work.",
+                symbol: "tray", tone: .blue, title: String(localized: "Tickets"),
+                subtitle: String(localized: "Shared inboxes, live chat, the help center and reports. Turn it off to hide them and pause new ticket work."),
                 isOn: $store.draft.ticketsEnabled, disabled: !admin || ticketsLocked
             )
             AccountDivider()
             AccountToggleRow(
-                symbol: "envelope", tone: .indigo, title: "Mail", subtitle: mailHint,
+                symbol: "envelope", tone: .indigo, title: String(localized: "Mail"), subtitle: mailHint,
                 isOn: Binding(get: { store.draft.mailEnabled && mailUsable }, set: { store.draft.mailEnabled = $0 }),
                 disabled: !admin || mailLocked
             )
             AccountDivider()
             AccountToggleRow(
-                symbol: "doc.richtext", tone: .violet, title: "Pages",
-                subtitle: "Your workspace\u{2019}s own pages, databases and canvases, beside the wiki.",
+                symbol: "doc.richtext", tone: .violet, title: String(localized: "Pages"),
+                subtitle: String(localized: "Your workspace\u{2019}s own pages, databases and canvases, beside the wiki."),
                 isOn: $store.draft.pagesEnabled, disabled: !admin || pagesLocked
             )
             if !store.draft.ticketsEnabled || !store.draft.mailEnabled || !store.draft.pagesEnabled {
                 AccountDivider()
                 AccountRow(
-                    symbol: "checkmark.shield", tone: .green, title: "Nothing is deleted",
-                    subtitle: "Tickets, mail, pages and connections are kept while a product is off. Incoming email, calls and chat messages wait and resume when Tickets is back on."
+                    symbol: "checkmark.shield", tone: .green, title: String(localized: "Nothing is deleted"),
+                    subtitle: String(localized: "Tickets, mail, pages and connections are kept while a product is off. Incoming email, calls and chat messages wait and resume when Tickets is back on.")
                 )
             }
         }
@@ -199,24 +199,24 @@ struct GeneralSettings: View {
     // MARK: Help center
 
     private func helpCenter(_ info: WSWorkspaceInfo) -> some View {
-        AccountSection(title: "Help center", footer: "A public site with your published knowledge base articles.") {
+        AccountSection(title: String(localized: "Help center"), footer: String(localized: "A public site with your published knowledge base articles.")) {
             AccountToggleRow(
-                title: "Publish the help center",
-                subtitle: store.draft.helpCenterEnabled ? "Anyone with the link can read published articles." : "Only your team can see articles.",
+                title: String(localized: "Publish the help center"),
+                subtitle: store.draft.helpCenterEnabled ? String(localized: "Anyone with the link can read published articles.") : String(localized: "Only your team can see articles."),
                 isOn: $store.draft.helpCenterEnabled, disabled: !admin
             )
             AccountDivider(tiles: false)
-            imageRow(title: "Help center logo", subtitle: "A wide logo for the help center header. Without one, the workspace logo and name are used.", url: info.helpCenterLogo, slot: "help_center_logo", name: store.draft.helpCenterTitle.isEmpty ? info.name : store.draft.helpCenterTitle)
+            imageRow(title: String(localized: "Help center logo"), subtitle: String(localized: "A wide logo for the help center header. Without one, the workspace logo and name are used."), url: info.helpCenterLogo, slot: "help_center_logo", name: store.draft.helpCenterTitle.isEmpty ? info.name : store.draft.helpCenterTitle)
             AccountDivider(tiles: false)
-            imageRow(title: "Favicon", subtitle: "The small icon in the browser tab.", url: info.helpCenterFavicon, slot: "help_center_favicon", name: info.name)
+            imageRow(title: String(localized: "Favicon"), subtitle: String(localized: "The small icon in the browser tab."), url: info.helpCenterFavicon, slot: "help_center_favicon", name: info.name)
             AccountDivider(tiles: false)
-            WSPanelField(label: "Title", text: $store.draft.helpCenterTitle, prompt: "\(info.name) Help", disabled: !admin, counter: 80)
+            WSPanelField(label: String(localized: "Title"), text: $store.draft.helpCenterTitle, prompt: String(localized: "\(info.name) Help"), disabled: !admin, counter: 80)
             if let url = store.helpURL {
                 AccountDivider(tiles: false)
                 Button {
                     web = URL(string: url).map(AccountWebPage.init)
                 } label: {
-                    AccountRow(title: "Public address") {
+                    AccountRow(title: String(localized: "Public address")) {
                         HStack(spacing: 6) {
                             Text(url.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: ""))
                                 .font(ODFont.mono(12.5))
@@ -230,7 +230,7 @@ struct GeneralSettings: View {
                 .contextMenu {
                     Button("Copy link", systemImage: "doc.on.doc") {
                         UIPasteboard.general.string = url
-                        env.toasts.show("Link copied", kind: .success)
+                        env.toasts.show(String(localized: "Link copied"), kind: .success)
                     }
                 }
             }
@@ -241,25 +241,25 @@ struct GeneralSettings: View {
 
     private func conversations(_ info: WSWorkspaceInfo) -> some View {
         let undo = [0, 5, 10, 20, 30]
-        return AccountSection(title: "Conversations") {
-            AccountToggleRow(title: "Satisfaction survey", subtitle: "Ask customers to rate the conversation after a ticket is solved.", isOn: $store.draft.csatEnabled, disabled: !admin)
+        return AccountSection(title: String(localized: "Conversations")) {
+            AccountToggleRow(title: String(localized: "Satisfaction survey"), subtitle: String(localized: "Ask customers to rate the conversation after a ticket is solved."), isOn: $store.draft.csatEnabled, disabled: !admin)
             AccountDivider(tiles: false)
-            segmentedRow("Undo send for email", hint: "Email replies wait this long before they go out, so they can be taken back or made a note.") {
+            segmentedRow("Undo send for email", hint: String(localized: "Email replies wait this long before they go out, so they can be taken back or made a note.")) {
                 AccountSegmented(options: undo, selection: $store.draft.undoSendSeconds) { $0 == 0 ? "Off" : "\($0)s" }
             }
             AccountDivider(tiles: false)
-            segmentedRow("Undo send for chat", hint: "Chat replies wait this long before the customer sees them. Off by default, so chat stays live.") {
+            segmentedRow("Undo send for chat", hint: String(localized: "Chat replies wait this long before the customer sees them. Off by default, so chat stays live.")) {
                 AccountSegmented(options: undo, selection: $store.draft.undoSendChatSeconds) { $0 == 0 ? "Off" : "\($0)s" }
             }
             AccountDivider(tiles: false)
             Button { editingSnooze = true } label: {
-                AccountRow(title: "Snooze options", subtitle: store.draft.snoozePresets.map(\.label).joined(separator: ", ")) {
+                AccountRow(title: String(localized: "Snooze options"), subtitle: store.draft.snoozePresets.map(\.label).joined(separator: ", ")) {
                     AccountDisclosure(value: "\(store.draft.snoozePresets.count)")
                 }
             }
             .buttonStyle(RowPressStyle())
             AccountDivider(tiles: false)
-            segmentedRow("Agents can delete messages", hint: "Own notes: agents delete their own internal notes. Any agent\u{2019}s: also every agent\u{2019}s notes and replies. A deleted message stays as a marker. Admins can delete any message, read deleted ones and restore them, and give an agent another rule in Members.") {
+            segmentedRow("Agents can delete messages", hint: String(localized: "Own notes: agents delete their own internal notes. Any agent\u{2019}s: also every agent\u{2019}s notes and replies. A deleted message stays as a marker. Admins can delete any message, read deleted ones and restore them, and give an agent another rule in Members.")) {
                 AccountSegmented(options: ["off", "own", "all"], selection: $store.draft.messageDelete) {
                     switch $0 {
                     case "off": "Off"
@@ -271,13 +271,13 @@ struct GeneralSettings: View {
             if env.directory.collab.enabled {
                 AccountDivider(tiles: false)
                 AccountToggleRow(
-                    title: "Reply from your own mail",
-                    subtitle: "Members can answer an email ticket from one of their connected mail accounts instead of the ticket's address, one reply at a time. The customer's answers still come back to the ticket. Each mailbox can set its own rules.",
+                    title: String(localized: "Reply from your own mail"),
+                    subtitle: String(localized: "Members can answer an email ticket from one of their connected mail accounts instead of the ticket's address, one reply at a time. The customer's answers still come back to the ticket. Each mailbox can set its own rules."),
                     isOn: $store.draft.collabTicketReplies, disabled: !admin
                 )
                 if store.draft.collabTicketReplies {
                     AccountDivider(tiles: false)
-                    segmentedRow("Where answers go", hint: "The Reply-To of such a reply, unless the member picks another. Their address: answers go to the address it was sent from and come back to the ticket from there. The ticket's address: answers go to the team's address like any email.") {
+                    segmentedRow("Where answers go", hint: String(localized: "The Reply-To of such a reply, unless the member picks another. Their address: answers go to the address it was sent from and come back to the ticket from there. The ticket's address: answers go to the team's address like any email.")) {
                         AccountSegmented(options: ["address", "mailbox"], selection: $store.draft.collabTicketReplyTo) {
                             $0 == "mailbox" ? "The ticket's address" : "Their address"
                         }
@@ -286,13 +286,13 @@ struct GeneralSettings: View {
             }
             AccountDivider(tiles: false)
             Button { env.router.accountPath.append(.setting(.assignment)) } label: {
-                AccountRow(title: "Assignment", subtitle: assignModeHint(info.autoAssign)) {
+                AccountRow(title: String(localized: "Assignment"), subtitle: assignModeHint(info.autoAssign)) {
                     AccountDisclosure(value: WSAssignModes.title(info.autoAssign))
                 }
             }
             .buttonStyle(RowPressStyle())
             AccountDivider(tiles: false)
-            AccountRow(title: "Brand colour", subtitle: store.draft.brandColorValid ? "Used by the chat widget and the buttons in outgoing email." : "Use a hex colour like #0A0A0A.") {
+            AccountRow(title: String(localized: "Brand colour"), subtitle: store.draft.brandColorValid ? String(localized: "Used by the chat widget and the buttons in outgoing email.") : String(localized: "Use a hex colour like #0A0A0A.")) {
                 HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(Color(hex: store.draft.brandColorValid && !store.draft.brandColor.isEmpty ? store.draft.brandColor : "#0a0a0a"))
@@ -339,20 +339,20 @@ struct GeneralSettings: View {
     // MARK: Pictures, reports, display
 
     private var pictures: some View {
-        AccountSection(title: "Contact and company pictures", footer: "Pictures make the inbox easier to scan. Uploaded pictures always win.") {
-            AccountToggleRow(title: "Gravatar pictures", subtitle: "Sends a hash of contact email addresses to Gravatar to look up their pictures.", isOn: $store.draft.gravatar, disabled: !admin)
+        AccountSection(title: String(localized: "Contact and company pictures"), footer: String(localized: "Pictures make the inbox easier to scan. Uploaded pictures always win.")) {
+            AccountToggleRow(title: String(localized: "Gravatar pictures"), subtitle: String(localized: "Sends a hash of contact email addresses to Gravatar to look up their pictures."), isOn: $store.draft.gravatar, disabled: !admin)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Company logos", subtitle: "Fetches each company's logo from its website.", isOn: $store.draft.domainLogos, disabled: !admin)
+            AccountToggleRow(title: String(localized: "Company logos"), subtitle: String(localized: "Fetches each company's logo from its website."), isOn: $store.draft.domainLogos, disabled: !admin)
         }
     }
 
     private var reports: some View {
-        AccountSection(title: "Reports") {
+        AccountSection(title: String(localized: "Reports")) {
             AccountToggleRow(
-                title: "Agents' online time",
+                title: String(localized: "Agents' online time"),
                 subtitle: store.draft.agentOnlineTime
-                    ? "Records the time each member has opendesk open with their status set to Online, for Reports \u{2192} Agents. Turn it off where recording it needs your team's consent or a works council's agreement."
-                    : "No online time is recorded or shown in Reports. Saving with it off deletes the online time recorded so far.",
+                    ? String(localized: "Records the time each member has opendesk open with their status set to Online, for Reports \u{2192} Agents. Turn it off where recording it needs your team's consent or a works council's agreement.")
+                    : String(localized: "No online time is recorded or shown in Reports. Saving with it off deletes the online time recorded so far."),
                 isOn: $store.draft.agentOnlineTime, disabled: !admin
             )
         }
@@ -362,25 +362,25 @@ struct GeneralSettings: View {
         let finish = StatusDisplay(WorkspaceSettings(statusLabels: store.draft.statusLabels)).sendAndFinish(note: false)
         let renamed = store.draft.statusLabels.values.filter { !($0.label ?? "").isEmpty || $0.color != nil || $0.hidden == true }.count
             + store.draft.priorityLabels.values.filter { !($0.label ?? "").isEmpty || $0.color != nil }.count
-        return AccountSection(title: "Statuses and priorities", footer: "Rename or recolour them for your team, and hide the statuses you don't use from the menus agents pick from. A ticket already in a hidden status keeps it; filters, automations and the API keep working as before.") {
+        return AccountSection(title: String(localized: "Statuses and priorities"), footer: String(localized: "Rename or recolour them for your team, and hide the statuses you don't use from the menus agents pick from. A ticket already in a hidden status keeps it; filters, automations and the API keep working as before.")) {
             Button { editingDisplay = true } label: {
-                AccountRow(title: "Names and colours", subtitle: renamed == 0 ? "The standard names" : wsPlural(renamed, "1 changed", "\(renamed) changed")) {
+                AccountRow(title: String(localized: "Names and colours"), subtitle: renamed == 0 ? String(localized: "The standard names") : wsPlural(renamed, "1 changed", "\(renamed) changed")) {
                     AccountDisclosure()
                 }
             }
             .buttonStyle(RowPressStyle())
             AccountDivider(tiles: false)
             AccountToggleRow(
-                title: "\(finish) button",
-                subtitle: "Show a button next to Send in the reply box that sends and solves the ticket in one click, not only in the menu beside it. It uses the workspace\u{2019}s finish label and always sets the status to solved.",
+                title: String(localized: "\(finish) button"),
+                subtitle: String(localized: "Show a button next to Send in the reply box that sends and solves the ticket in one click, not only in the menu beside it. It uses the workspace\u{2019}s finish label and always sets the status to solved."),
                 isOn: $store.draft.sendAndFinishButton, disabled: !admin
             )
             AccountDivider(tiles: false)
             AccountToggleRow(
-                title: "Severity",
+                title: String(localized: "Severity"),
                 subtitle: store.draft.severityEnabled
-                    ? "Tickets have a severity, Sev 1 to Sev 4, beside their priority. Turn it off if priority is enough for your team."
-                    : "Severity is left out of tickets, lists, filters, views, bulk changes, automations, triage and reports, and Ollie no longer sets or suggests it. Tickets keep the severity they have; the API still reads and writes it.",
+                    ? String(localized: "Tickets have a severity, Sev 1 to Sev 4, beside their priority. Turn it off if priority is enough for your team.")
+                    : String(localized: "Severity is left out of tickets, lists, filters, views, bulk changes, automations, triage and reports, and Ollie no longer sets or suggests it. Tickets keep the severity they have; the API still reads and writes it."),
                 isOn: $store.draft.severityEnabled, disabled: !admin
             )
         }
@@ -391,13 +391,13 @@ struct GeneralSettings: View {
     private func danger(_ info: WSWorkspaceInfo) -> some View {
         let candidates = env.directory.members.filter { $0.id != env.session.user?.id && $0.role != .viewer }
             .sorted { $0.user.name.localizedCaseInsensitiveCompare($1.user.name) == .orderedAscending }
-        return AccountSection(title: "Danger zone") {
+        return AccountSection(title: String(localized: "Danger zone")) {
             Menu {
                 ForEach(candidates) { member in
                     Button("\(member.user.name) (\(member.role.title))") { askTransfer(member) }
                 }
             } label: {
-                AccountRow(symbol: "person.badge.key", tone: .red, title: "Transfer ownership", subtitle: "Make another member the owner. You become an admin.") {
+                AccountRow(symbol: "person.badge.key", tone: .red, title: String(localized: "Transfer ownership"), subtitle: String(localized: "Make another member the owner. You become an admin.")) {
                     Text("Transfer").font(ODFont.sans(14.5, weight: .medium)).foregroundStyle(Tone.red.text)
                 }
             }
@@ -405,7 +405,7 @@ struct GeneralSettings: View {
             .disabled(candidates.isEmpty)
             AccountDivider()
             Button { deleting = true } label: {
-                AccountRow(symbol: "trash", tone: .red, title: "Delete workspace", subtitle: "Removes every ticket, contact, article and setting. This can't be undone.", titleColor: Tone.red.text)
+                AccountRow(symbol: "trash", tone: .red, title: String(localized: "Delete workspace"), subtitle: String(localized: "Removes every ticket, contact, article and setting. This can't be undone."), titleColor: Tone.red.text)
             }
             .buttonStyle(RowPressStyle())
         }
@@ -413,9 +413,9 @@ struct GeneralSettings: View {
 
     private func askTransfer(_ member: Member) {
         confirm = AccountConfirm(
-            title: "Make \(member.user.name) the owner?",
-            message: "They get full control, including deleting the workspace. You stay on as an admin.",
-            confirmTitle: "Transfer ownership"
+            title: String(localized: "Make \(member.user.name) the owner?"),
+            message: String(localized: "They get full control, including deleting the workspace. You stay on as an admin."),
+            confirmTitle: String(localized: "Transfer ownership")
         ) {
             await transfer(member)
         }
@@ -425,12 +425,12 @@ struct GeneralSettings: View {
         do {
             try await store.transfer(to: member.id)
             Haptics.success()
-            env.toasts.show("Ownership transferred", kind: .success)
+            env.toasts.show(String(localized: "Ownership transferred"), kind: .success)
             try? await env.session.loadMe()
         } catch let failure where failure.wsNeedsReauth {
             reauth = AccountStore.ReauthPrompt(needsMFA: failure.wsNeedsMFA) {
                 try await store.transfer(to: member.id)
-                env.toasts.show("Ownership transferred", kind: .success)
+                env.toasts.show(String(localized: "Ownership transferred"), kind: .success)
                 try? await env.session.loadMe()
             }
         } catch {
@@ -445,7 +445,7 @@ struct GeneralSettings: View {
             do {
                 try await store.save()
                 Haptics.success()
-                env.toasts.show("Workspace saved", kind: .success)
+                env.toasts.show(String(localized: "Workspace saved"), kind: .success)
                 try? await env.session.loadMe()
             } catch {
                 Haptics.error()
@@ -463,12 +463,12 @@ struct GeneralSettings: View {
             do {
                 guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
                       let jpeg = image.wsScaled(maxSide: slot == "help_center_logo" ? 1200 : 512).jpegData(compressionQuality: 0.88) else {
-                    env.toasts.show("That image couldn't be read. Try another one.", kind: .error)
+                    env.toasts.show(String(localized: "That image couldn't be read. Try another one."), kind: .error)
                     return
                 }
                 try await store.upload(jpeg, slot: slot)
                 Haptics.success()
-                env.toasts.show("Image updated", kind: .success)
+                env.toasts.show(String(localized: "Image updated"), kind: .success)
                 if slot == "logo" { try? await env.session.loadMe() }
             } catch {
                 env.toasts.error(error)
@@ -480,7 +480,7 @@ struct GeneralSettings: View {
         Task {
             do {
                 try await store.remove(slot: slot)
-                env.toasts.show("Image removed", kind: .success)
+                env.toasts.show(String(localized: "Image removed"), kind: .success)
                 if slot == "logo" { try? await env.session.loadMe() }
             } catch {
                 env.toasts.error(error)
@@ -876,7 +876,7 @@ private struct WSOverrideRow: View {
                         .frame(width: 30, height: 30)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(value.hidden == true ? "Show \(name) in the menus" : "Hide \(name) from the menus")
+                .accessibilityLabel(value.hidden == true ? String(localized: "Show \(name) in the menus") : String(localized: "Hide \(name) from the menus"))
             }
         }
         .disabled(disabled)
@@ -905,10 +905,10 @@ struct WSDeleteWorkspaceSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AccountSheetHeader(title: "Delete workspace?", subtitle: "All of \(name)'s data is removed for everyone. Members lose access immediately.") { dismiss() }
-                ODTextField(label: "Type \(name) to confirm", text: $typed, prompt: name, submitLabel: .done)
+                AccountSheetHeader(title: String(localized: "Delete workspace?"), subtitle: String(localized: "All of \(name)'s data is removed for everyone. Members lose access immediately.")) { dismiss() }
+                ODTextField(label: String(localized: "Type \(name) to confirm"), text: $typed, prompt: name, submitLabel: .done)
                 FormError(text: error)
-                Button(action: delete) { ButtonLabel(title: "Delete workspace", busy: busy) }
+                Button(action: delete) { ButtonLabel(title: String(localized: "Delete workspace"), busy: busy) }
                     .buttonStyle(AccountDangerButtonStyle())
                     .disabled(typed.trimmingCharacters(in: .whitespaces) != name || busy)
             }

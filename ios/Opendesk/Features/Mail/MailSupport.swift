@@ -104,11 +104,11 @@ enum MailNames {
         let others = people.filter { !own.contains($0.email.lowercased()) }
         let mine = people.contains { own.contains($0.email.lowercased()) }
         if sentBox, !others.isEmpty {
-            return "To: " + names(others, short: others.count > 1)
+            return String(localized: "To: \(names(others, short: others.count > 1))")
         }
         var parts = others.prefix(3).map { others.count > 1 ? $0.short : $0.display }
-        if mine, thread.messageCount > 1 || others.isEmpty, parts.count < 3 { parts.append("me") }
-        if parts.isEmpty { return "me" }
+        if mine, thread.messageCount > 1 || others.isEmpty, parts.count < 3 { parts.append(String(localized: "me")) }
+        if parts.isEmpty { return String(localized: "me") }
         return parts.joined(separator: ", ")
     }
 
@@ -124,9 +124,10 @@ enum MailNames {
     /// "to me, Marco Ricci" under a sender.
     static func recipients(_ message: MailMessage, own: Set<String>) -> String {
         let list = message.to + message.cc
-        guard !list.isEmpty else { return "to nobody" }
-        let shown = list.prefix(3).map { own.contains($0.email.lowercased()) ? "me" : $0.short }
-        return "to " + shown.joined(separator: ", ") + (list.count > 3 ? " +\(list.count - 3)" : "")
+        guard !list.isEmpty else { return String(localized: "to nobody") }
+        let shown = list.prefix(3).map { own.contains($0.email.lowercased()) ? String(localized: "me") : $0.short }
+        let names = shown.joined(separator: ", ") + (list.count > 3 ? " +\(list.count - 3)" : "")
+        return String(localized: "to \(names)")
     }
 }
 

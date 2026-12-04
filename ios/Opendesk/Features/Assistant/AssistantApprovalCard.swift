@@ -116,7 +116,7 @@ struct AssistantApprovalCard: View {
             HStack(spacing: 5) {
                 Image(systemName: external ? "arrowshape.turn.up.left.fill" : "note.text")
                     .font(.system(size: 10.5, weight: .semibold))
-                Text(external ? "Reply" : approval.tool == "add_note" ? "Internal note" : "Preview")
+                Text(external ? String(localized: "Reply") : approval.tool == "add_note" ? String(localized: "Internal note") : String(localized: "Preview"))
                     .font(ODFont.sans(11.5, weight: .medium))
             }
             .foregroundStyle(external ? Tone.green.text : Theme.fg3)
@@ -249,7 +249,7 @@ struct AssistantExpiry: View {
                 HStack(spacing: 5) {
                     Image(systemName: left > 0 ? "clock" : "clock.badge.xmark")
                         .font(.system(size: 11, weight: .medium))
-                    Text(left > 0 ? Self.format(left) : "Expired")
+                    Text(left > 0 ? Self.format(left) : String(localized: "Expired"))
                         .font(ODFont.mono(12, weight: .medium))
                         .monospacedDigit()
                         .contentTransition(.numericText(countsDown: true))
@@ -257,7 +257,7 @@ struct AssistantExpiry: View {
                 .foregroundStyle(left > 0 && left < 120 ? Tone.amber.text : Theme.fg4)
                 .onChange(of: left <= 0, initial: true) { _, now in expired = now }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(left > 0 ? "Waits \(Int(left / 60) + 1) more minutes" : "Expired")
+                .accessibilityLabel(left > 0 ? String(localized: "Waits \(Int(left / 60) + 1) more minutes") : String(localized: "Expired"))
             }
         } else {
             Text("Waiting for you")
@@ -293,7 +293,7 @@ struct AssistantDecisionRow: View {
             }
             .frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 1) {
-                Text(pending ? (decision.approved ? "Approving" : "Declining") : (decision.approved ? "You approved this change" : "You declined this change"))
+                Text(pending ? (decision.approved ? String(localized: "Approving") : String(localized: "Declining")) : (decision.approved ? String(localized: "You approved this change") : String(localized: "You declined this change")))
                     .font(ODFont.sans(12.5, weight: .medium))
                     .foregroundStyle(decision.approved && !pending ? Tone.green.text : Theme.fg2)
                 Text(decision.approval.preview.title)

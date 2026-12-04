@@ -155,13 +155,13 @@ struct TicketMessageCell: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(permissions.mine(message) ? "You" : message.authorName)
+                    Text(permissions.mine(message) ? String(localized: "You") : message.authorName)
                         .font(ODFont.sans(14, weight: .semibold))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
                     if message.bot != nil { AITag() }
                     if message.isNote {
-                        TonePill(text: "Internal note", tone: .amber, height: 18) {
+                        TonePill(text: String(localized: "Internal note"), tone: .amber, height: 18) {
                             Image(systemName: "lock.fill").font(.system(size: 8.5))
                         }
                     }
@@ -207,19 +207,19 @@ struct TicketMessageCell: View {
 
     private var secondaryLine: String? {
         if message.isNote { return nil }
-        if sending { return "Sending\u{2026}" }
+        if sending { return String(localized: "Sending\u{2026}") }
         if message.isInbound {
-            if permissions.channel == .chat { return "Live chat" }
+            if permissions.channel == .chat { return String(localized: "Live chat") }
             return message.fromEmail.isEmpty ? nil : message.fromEmail
         }
-        if message.bot != nil { return permissions.channel == .chat ? "Replied in the chat" : nil }
+        if message.bot != nil { return permissions.channel == .chat ? String(localized: "Replied in the chat") : nil }
         let to = message.to.filter { !$0.isEmpty }
         if !to.isEmpty {
             var line = "To " + to.joined(separator: ", ")
             if !message.cc.isEmpty { line += ", cc " + message.cc.joined(separator: ", ") }
             return line
         }
-        return permissions.channel == .chat ? "Replied in the chat" : nil
+        return permissions.channel == .chat ? String(localized: "Replied in the chat") : nil
     }
 
     private var deliveryGlyph: String? {
@@ -240,7 +240,7 @@ struct TicketMessageCell: View {
                 TicketMessageBody(html: translation.html ?? HTMLText.html(fromPlain: translation.text ?? ""), inbound: message.isInbound, baseURL: baseURL, remoteImages: $remoteImages)
                 HStack(spacing: 6) {
                     Image(systemName: "translate").font(.system(size: 10.5, weight: .medium))
-                    Text(translation.sourceName.map { "Translated from \($0)" } ?? "Translated")
+                    Text(translation.sourceName.map { String(localized: "Translated from \($0)") } ?? String(localized: "Translated"))
                     Text("·")
                     Button("Show original") { onAction(.showOriginalText) }
                         .fontWeight(.medium)
@@ -286,7 +286,7 @@ struct TicketMessageCell: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: original == nil ? "ellipsis" : "chevron.up").font(.system(size: 10, weight: .bold))
-                Text(original == nil ? "Show quoted text" : "Hide quoted text").font(ODFont.sans(11.5, weight: .medium))
+                Text(original == nil ? String(localized: "Show quoted text") : String(localized: "Hide quoted text")).font(ODFont.sans(11.5, weight: .medium))
             }
             .foregroundStyle(Theme.fg3)
             .padding(.horizontal, 8)
@@ -310,7 +310,7 @@ struct TicketMessageCell: View {
                 if message.isLocal {
                     Button("Discard") { onAction(.discard) }.buttonStyle(ChipButtonStyle())
                 }
-                Button { onAction(.retry) } label: { ButtonLabel(title: "Retry", busy: retrying) }
+                Button { onAction(.retry) } label: { ButtonLabel(title: String(localized: "Retry"), busy: retrying) }
                     .buttonStyle(ChipButtonStyle(tone: .red))
                     .disabled(retrying)
             }
@@ -335,7 +335,7 @@ struct TicketMessageCell: View {
         if sentCopy {
             Button { onAction(.viewSent) } label: { Label("View sent email", systemImage: "envelope") }
         } else if message.hasQuoted, original == nil {
-            Button { onAction(.loadOriginal) } label: { Label("Show quoted text", systemImage: "text.append") }
+            Button { onAction(.loadOriginal) } label: { Label(String(localized: "Show quoted text"), systemImage: "text.append") }
         }
         if permissions.canEdit(message) {
             Divider()
@@ -350,7 +350,7 @@ struct TicketMessageCell: View {
         }
         if permissions.canDelete(message) {
             Divider()
-            Button(role: .destructive) { onAction(.delete) } label: { Label(message.isNote ? "Delete note" : "Delete message", systemImage: "trash") }
+            Button(role: .destructive) { onAction(.delete) } label: { Label(message.isNote ? String(localized: "Delete note") : String(localized: "Delete message"), systemImage: "trash") }
         }
     }
 }

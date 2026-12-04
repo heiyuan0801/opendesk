@@ -2,8 +2,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
+        <exclude domain="sharedpref" path="heykefu_accounts.xml" />
+        <exclude domain="sharedpref" path="android_push.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="." />
+        <exclude domain="sharedpref" path="heykefu_accounts.xml" />
+        <exclude domain="sharedpref" path="android_push.xml" />
     </device-transfer>
 </data-extraction-rules>

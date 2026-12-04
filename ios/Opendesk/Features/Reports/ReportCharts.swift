@@ -203,7 +203,7 @@ struct ReportVolumeChart: View {
             figure("Created", tone: ReportsPalette.created, value: selectedDay?.created ?? days.reduce(0) { $0 + $1.created })
             figure("Solved", tone: ReportsPalette.solved, value: selectedDay?.solved ?? days.reduce(0) { $0 + $1.solved })
             Spacer(minLength: 0)
-            Text(selectedDay.map { $0.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) } ?? "Per day")
+            Text(selectedDay.map { $0.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) } ?? String(localized: "Per day"))
                 .font(ODFont.sans(12.5))
                 .foregroundStyle(Theme.fg3)
                 .contentTransition(.opacity)

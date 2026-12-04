@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_back">"Volver al inicio de sesión"</string>
+    <string name="auth_change_password">"Actualice esta contraseña en la configuración de su cuenta."</string>
+    <string name="auth_check">"Control de seguridad"</string>
+    <string name="auth_check_failed">"El cheque de seguridad no pudo terminar."</string>
+    <string name="auth_continue">"Continuar"</string>
+    <string name="auth_email">"Dirección de correo electrónico"</string>
+    <string name="auth_forgot">"Olvidé mi contraseña"</string>
+    <string name="auth_link">"Link sign-in provider"</string>
+    <string name="auth_link_help">"Introduzca la contraseña actual para %1$s para vincular al proveedor a esta cuenta."</string>
+    <string name="auth_loading">"Cargando opciones de registro…"</string>
+    <string name="auth_mfa">"Verificación en dos pasos"</string>
+    <string name="auth_mfa_code">"Código de verificación"</string>
+    <string name="auth_mfa_help">"Introduzca el código de su aplicación autenticador o un código de recuperación."</string>
+    <string name="auth_name">"Nombre"</string>
+    <string name="auth_new_password">"Nueva contraseña (12 caracteres o más)"</string>
+    <string name="auth_oauth">"Continuar con %1$s"</string>
+    <string name="auth_oauth_expired">"Este registro ha caducado. Empieza de nuevo en la aplicación."</string>
+    <string name="auth_oauth_failed">"El registro del navegador no pudo terminar. Prueba de nuevo."</string>
+    <string name="auth_password">"Contraseña"</string>
+    <string name="auth_register">"Crear una cuenta"</string>
+    <string name="auth_required">"Rellene todos los campos requeridos."</string>
+    <string name="auth_reset_sent">"Si hay una cuenta para esta dirección, obtendrá un correo electrónico con un enlace de reset."</string>
+    <string name="auth_send_reset">"Enlace de restablecimiento de contraseña"</string>
+    <string name="auth_title">"Iniciar sesión"</string>
+    <string name="auth_try_again">"Reintentar"</string>
+    <string name="auth_unavailable">"La aplicación no podía iniciar una sesión. Inténtalo de nuevo."</string>
+    <string name="auth_verify_email">"Compruebe su bandeja de entrada para confirmar su dirección de correo electrónico."</string>
+</resources>

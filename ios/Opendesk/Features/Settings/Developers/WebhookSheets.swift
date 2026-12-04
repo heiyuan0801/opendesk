@@ -52,13 +52,13 @@ struct WebhookFormSheet: View {
     @ViewBuilder
     private var form: some View {
         AccountSheetHeader(
-            title: hook == nil ? "New webhook" : "Edit webhook",
-            subtitle: "opendesk sends a signed POST with the event envelope to this URL.",
+            title: hook == nil ? String(localized: "New webhook") : String(localized: "Edit webhook"),
+            subtitle: String(localized: "opendesk sends a signed POST with the event envelope to this URL."),
             closeLabel: "Cancel"
         ) { dismiss() }
 
         VStack(alignment: .leading, spacing: 6) {
-            DevFieldLabel(title: "Endpoint URL")
+            DevFieldLabel(title: String(localized: "Endpoint URL"))
             TextField(text: $url) { Text("https://example.com/hooks/opendesk").foregroundStyle(Theme.fg4) }
                 .font(ODFont.mono(14.5))
                 .keyboardType(.URL)
@@ -73,20 +73,20 @@ struct WebhookFormSheet: View {
             FormError(text: urlError)
         }
 
-        ODTextField(label: "Description (optional)", text: Binding(get: { description }, set: { description = String($0.prefix(200)) }), prompt: "Sync tickets to the data warehouse", submitLabel: .done)
+        ODTextField(label: String(localized: "Description (optional)"), text: Binding(get: { description }, set: { description = String($0.prefix(200)) }), prompt: String(localized: "Sync tickets to the data warehouse"), submitLabel: .done)
 
         headersField
 
         eventsField
 
         Panel {
-            AccountToggleRow(title: "Active", subtitle: "Paused webhooks keep their settings but receive nothing.", isOn: $enabled)
+            AccountToggleRow(title: String(localized: "Active"), subtitle: String(localized: "Paused webhooks keep their settings but receive nothing."), isOn: $enabled)
         }
 
         DevPrivateTeamsField(value: $privateTeams, grants: hook?.privateTeams ?? [])
 
         FormError(text: error)
-        Button(action: submit) { ButtonLabel(title: hook == nil ? "Create webhook" : "Save webhook", busy: busy) }
+        Button(action: submit) { ButtonLabel(title: hook == nil ? String(localized: "Create webhook") : String(localized: "Save webhook"), busy: busy) }
             .buttonStyle(InkButtonStyle())
             .disabled(busy)
     }
@@ -101,11 +101,11 @@ struct WebhookFormSheet: View {
             }
             if hook != nil {
                 Panel {
-                    AccountToggleRow(title: "Replace custom headers", isOn: $replaceHeaders)
+                    AccountToggleRow(title: String(localized: "Replace custom headers"), isOn: $replaceHeaders)
                 }
             }
             if replaceHeaders {
-                AccountTextEditor(label: "Custom headers (optional)", text: $headers, prompt: "Authorization: Bearer …\nX-Account-ID: acme", minHeight: 90, mono: true)
+                AccountTextEditor(label: String(localized: "Custom headers (optional)"), text: $headers, prompt: String(localized: "Authorization: Bearer …\nX-Account-ID: acme"), minHeight: 90, mono: true)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onChange(of: headers) { _, _ in headersError = nil }
@@ -129,7 +129,7 @@ struct WebhookFormSheet: View {
                     .monospacedDigit()
                     .foregroundStyle(Theme.fg4)
                 Spacer()
-                WebhookTriCheck(title: "All events", state: all ? .all : events.isEmpty ? .none : .some) {
+                WebhookTriCheck(title: String(localized: "All events"), state: all ? .all : events.isEmpty ? .none : .some) {
                     events = all ? [] : WebhookEvents.all
                 }
             }
@@ -299,7 +299,7 @@ struct WebhookSecretView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            AccountSheetHeader(title: "Signing secret", subtitle: "Copy it now. You won't see it again.", closeLabel: "Done", close: done)
+            AccountSheetHeader(title: String(localized: "Signing secret"), subtitle: String(localized: "Copy it now. You won't see it again."), closeLabel: "Done", close: done)
             DevSecretPanel(secret: secret, warning: "You won't see it again. Store it with the receiver that checks signatures.")
             VStack(alignment: .leading, spacing: 10) {
                 Text("Every delivery carries a signature header. Verify it before trusting the body:")

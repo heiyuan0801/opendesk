@@ -57,7 +57,7 @@ struct SearchView: View {
         VStack(spacing: 10) {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
-                    GlassCircleButton(symbol: "chevron.left", label: "Back") { dismiss() }
+                    GlassCircleButton(symbol: "chevron.left", label: String(localized: "Back")) { dismiss() }
                     HStack(spacing: 8) {
                         if store.mode == .ollie {
                             OllieMark(size: 18, state: store.searching ? .thinking : .idle)
@@ -65,7 +65,7 @@ struct SearchView: View {
                             Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.fg2)
                         }
                         TextField(text: $text) {
-                            Text(store.mode == .ollie ? "Describe what you're looking for" : "Search tickets, contacts, articles and the wiki").foregroundStyle(Theme.fg4)
+                            Text(store.mode == .ollie ? String(localized: "Describe what you're looking for") : String(localized: "Search tickets, contacts, articles and the wiki")).foregroundStyle(Theme.fg4)
                         }
                         .font(ODFont.sans(16))
                         .foregroundStyle(Theme.fg)
@@ -112,15 +112,15 @@ struct SearchView: View {
         if trimmed.count < 2 {
             idle
         } else if let error = store.error, store.hits == nil {
-            ErrorState(title: "Couldn't search", message: error) { store.retry() }
+            ErrorState(title: String(localized: "Couldn't search"), message: error) { store.retry() }
         } else if let hits = store.hits {
             if hits.isEmpty {
                 if store.mode == .ollie {
-                    EmptyState(title: "Nothing related yet", message: "Nothing related yet. Try describing the problem in other words.") {
+                    EmptyState(title: String(localized: "Nothing related yet"), message: String(localized: "Nothing related yet. Try describing the problem in other words.")) {
                         OllieMark(size: 30, state: .muted)
                     }
                 } else {
-                    EmptyState(symbol: "magnifyingglass", title: "No results for \u{201C}\(trimmed)\u{201D}", message: "Check the spelling or try fewer words.")
+                    EmptyState(symbol: "magnifyingglass", title: String(localized: "No results for \u{201C}\(trimmed)\u{201D}"), message: String(localized: "Check the spelling or try fewer words."))
                 }
             } else {
                 results(hits)
@@ -213,7 +213,7 @@ struct SearchView: View {
             }
             .motion(Motion.snappy, value: store.recent)
         } else {
-            EmptyState(symbol: "magnifyingglass", title: "Search everywhere", message: "Search tickets, contacts, articles and the wiki.")
+            EmptyState(symbol: "magnifyingglass", title: String(localized: "Search everywhere"), message: String(localized: "Search tickets, contacts, articles and the wiki."))
                 .padding(.top, 40)
         }
     }
@@ -234,7 +234,7 @@ struct SearchView: View {
                 }
             }
             if !hits.tickets.isEmpty {
-                group(ollie ? "Related tickets" : "Tickets", count: hits.tickets.count) {
+                group(ollie ? String(localized: "Related tickets") : String(localized: "Tickets"), count: hits.tickets.count) {
                     ForEach(Array(hits.tickets.enumerated()), id: \.element.id) { index, ticket in
                         if index > 0 { Hairline(inset: 40) }
                         Button {
@@ -248,7 +248,7 @@ struct SearchView: View {
                 }
             }
             if !hits.contacts.isEmpty {
-                group("Contacts", count: hits.contacts.count) {
+                group(String(localized: "Contacts"), count: hits.contacts.count) {
                     ForEach(Array(hits.contacts.enumerated()), id: \.element.id) { index, contact in
                         if index > 0 { Hairline(inset: 54) }
                         Button {
@@ -262,7 +262,7 @@ struct SearchView: View {
                 }
             }
             if !hits.articles.isEmpty {
-                group(ollie ? "Related articles" : "Articles", count: hits.articles.count) {
+                group(ollie ? String(localized: "Related articles") : String(localized: "Articles"), count: hits.articles.count) {
                     ForEach(Array(hits.articles.enumerated()), id: \.element.id) { index, article in
                         if index > 0 { Hairline(inset: 40) }
                         Button {
@@ -276,7 +276,7 @@ struct SearchView: View {
                 }
             }
             if !hits.wikiPages.isEmpty {
-                group("Wiki", count: hits.wikiPages.count) {
+                group(String(localized: "Wiki"), count: hits.wikiPages.count) {
                     ForEach(Array(hits.wikiPages.enumerated()), id: \.element.id) { index, page in
                         if index > 0 { Hairline(inset: 40) }
                         Button {
@@ -314,10 +314,10 @@ struct SearchModeToggle: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            item(.words, "Everything") {
+            item(.words, String(localized: "Everything")) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold))
             }
-            item(.ollie, "Ask Ollie") {
+            item(.ollie, String(localized: "Ask Ollie")) {
                 OllieMark(size: 15, state: mode == .ollie ? .idle : .muted, eyes: false)
             }
         }
@@ -443,12 +443,12 @@ struct SearchArticleRow: View {
             Image(systemName: "doc.text").font(.system(size: 15)).foregroundStyle(Theme.fg3).padding(.top, 1).frame(width: 15)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(article.title.isEmpty ? "Untitled" : article.title)
+                    Text(article.title.isEmpty ? String(localized: "Untitled") : article.title)
                         .font(ODFont.sans(15, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
                     if article.isDraft {
-                        TonePill(text: "Draft", tone: .gray, height: 18)
+                        TonePill(text: String(localized: "Draft"), tone: .gray, height: 18)
                     }
                 }
                 if !article.excerpt.isEmpty {

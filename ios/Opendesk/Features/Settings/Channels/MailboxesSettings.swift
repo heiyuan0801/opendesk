@@ -11,14 +11,14 @@ struct MailboxesSettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "Mailboxes") {
+        AccountPage(title: String(localized: "Mailboxes")) {
             Text("Email addresses whose mail becomes tickets. Replies go out from the same address.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
                 .padding(.horizontal, 4)
             if !admin, !store.forbidden { SettingsReadOnlyNote() }
             if store.forbidden {
-                EmptyState(symbol: "lock", title: "Only admins manage mailboxes", message: "Ask an admin of this workspace to add or change a mailbox.")
+                EmptyState(symbol: "lock", title: String(localized: "Only admins manage mailboxes"), message: String(localized: "Ask an admin of this workspace to add or change a mailbox."))
                     .padding(.top, 40)
             } else {
                 ChannelLoading(loaded: store.loaded, error: store.mailboxes.isEmpty ? store.error : nil, retry: reload) {
@@ -56,15 +56,15 @@ struct MailboxesSettings: View {
         VStack(spacing: 16) {
             EmptyState(
                 symbol: "tray.2",
-                title: "No mailboxes yet",
-                message: "Forward your support address from any provider, then choose how replies are sent.",
-                actionTitle: admin ? "Add a mailbox" : nil,
+                title: String(localized: "No mailboxes yet"),
+                message: String(localized: "Forward your support address from any provider, then choose how replies are sent."),
+                actionTitle: admin ? String(localized: "Add a mailbox") : nil,
                 action: admin ? { env.router.openSetting(.mailboxes, id: "new") } : nil
             )
             AccountSection {
-                AccountRow(symbol: "arrowshape.turn.up.right", tone: .teal, title: "Forwarding works with any provider")
+                AccountRow(symbol: "arrowshape.turn.up.right", tone: .teal, title: String(localized: "Forwarding works with any provider"))
                 AccountDivider()
-                AccountRow(symbol: "person.3", tone: .blue, title: "Each mailbox can route to a team")
+                AccountRow(symbol: "person.3", tone: .blue, title: String(localized: "Each mailbox can route to a team"))
             }
         }
         .padding(.top, 20)
@@ -76,12 +76,12 @@ struct MailboxesSettings: View {
         let active = store.mailboxes.filter { $0.status == "active" && !$0.needsAttention }.count
         return Grid(horizontalSpacing: 8, verticalSpacing: 8) {
             GridRow {
-                ChannelStatTile(value: "\(store.mailboxes.count)", label: "Mailboxes")
-                ChannelStatTile(value: "\(active)", label: "Active", hint: attention == 0 && disabled == 0 ? "All receiving mail" : nil, tone: .green)
+                ChannelStatTile(value: "\(store.mailboxes.count)", label: String(localized: "Mailboxes"))
+                ChannelStatTile(value: "\(active)", label: String(localized: "Active"), hint: attention == 0 && disabled == 0 ? String(localized: "All receiving mail") : nil, tone: .green)
             }
             GridRow {
-                ChannelStatTile(value: "\(attention)", label: "Needs attention", hint: attention > 0 ? "Open to see the error" : nil, tone: attention > 0 ? .red : .gray)
-                ChannelStatTile(value: "\(disabled)", label: "Disabled", hint: "Not syncing")
+                ChannelStatTile(value: "\(attention)", label: String(localized: "Needs attention"), hint: attention > 0 ? String(localized: "Open to see the error") : nil, tone: attention > 0 ? .red : .gray)
+                ChannelStatTile(value: "\(disabled)", label: String(localized: "Disabled"), hint: String(localized: "Not syncing"))
             }
         }
     }
@@ -120,11 +120,11 @@ struct MailboxesSettings: View {
     private func askRemove(_ mailbox: SettingsMailbox) {
         Task {
             let usage = await store.usage(mailbox.id)
-            confirm = AccountConfirm(title: "Remove mailbox?", message: MailboxSettingsStore.removeMessage(mailbox, usage: usage), confirmTitle: "Remove") {
+            confirm = AccountConfirm(title: String(localized: "Remove mailbox?"), message: MailboxSettingsStore.removeMessage(mailbox, usage: usage), confirmTitle: String(localized: "Remove")) {
                 do {
                     try await store.remove(mailbox.id)
                     Haptics.success()
-                    env.toasts.show("Mailbox removed", kind: .success)
+                    env.toasts.show(String(localized: "Mailbox removed"), kind: .success)
                 } catch {
                     env.toasts.error(error)
                 }
@@ -215,11 +215,11 @@ struct MailboxTestSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            AccountSheetHeader(title: "Connection test", subtitle: mailbox.email) { dismiss() }
+            AccountSheetHeader(title: String(localized: "Connection test"), subtitle: mailbox.email) { dismiss() }
             if let result {
                 ChannelTestResults(result: result)
             } else if failed {
-                FormError(text: "The test couldn't run. Try again in a moment.")
+                FormError(text: String(localized: "The test couldn't run. Try again in a moment."))
             } else {
                 HStack(spacing: 10) {
                     ProgressView()

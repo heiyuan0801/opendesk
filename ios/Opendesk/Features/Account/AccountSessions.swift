@@ -11,13 +11,13 @@ struct AccountSessionsSection: View {
 
     var body: some View {
         AccountSection(
-            title: "Where you're signed in",
-            footer: "Signing a device out ends its session at once, along with its notifications."
+            title: String(localized: "Where you're signed in"),
+            footer: String(localized: "Signing a device out ends its session at once, along with its notifications.")
         ) {
             if !store.sessionsLoaded {
                 SkeletonRows(count: 2)
             } else if let error = store.sessionsError, store.sessions.isEmpty {
-                AccountRow(symbol: "wifi.exclamationmark", title: "Couldn't load sessions", subtitle: error)
+                AccountRow(symbol: "wifi.exclamationmark", title: String(localized: "Couldn't load sessions"), subtitle: error)
             } else {
                 ForEach(Array(store.sessions.enumerated()), id: \.element.id) { index, info in
                     if index > 0 { AccountDivider() }
@@ -28,9 +28,11 @@ struct AccountSessionsSection: View {
                     AccountDivider(tiles: false)
                     Button {
                         confirm = AccountConfirm(
-                            title: "Sign out other devices?",
-                            message: "\(Format.plural(others.count, "other session")) end now. This \(AppInfo.device) stays signed in.",
-                            confirmTitle: "Sign out others"
+                            title: String(localized: "Sign out other devices?"),
+                            message: others.count == 1
+                                ? String(localized: "The other session ends now. This \(AppInfo.device) stays signed in.")
+                                : String(localized: "\(others.count) other sessions end now. This \(AppInfo.device) stays signed in."),
+                            confirmTitle: String(localized: "Sign out others")
                         ) { await revokeOthers() }
                     } label: {
                         Text("Sign out other devices")
@@ -59,9 +61,9 @@ struct AccountSessionsSection: View {
             } else {
                 Button("Sign out") {
                     confirm = AccountConfirm(
-                        title: "Sign out \(info.deviceName)?",
-                        message: "That device needs to sign in again to use opendesk.",
-                        confirmTitle: "Sign out"
+                        title: String(localized: "Sign out \(info.deviceName)?"),
+                        message: String(localized: "That device needs to sign in again to use opendesk."),
+                        confirmTitle: String(localized: "Sign out")
                     ) { await revoke(info) }
                 }
                 .buttonStyle(ChipButtonStyle())
@@ -95,7 +97,7 @@ struct AccountSessionsSection: View {
         do {
             try await store.revokeOthers()
             Haptics.success()
-            env.toasts.show("Other devices are signed out", kind: .success)
+            env.toasts.show(String(localized: "Other devices are signed out"), kind: .success)
         } catch {
             env.toasts.error(error)
         }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_title">Sign in</string>
+    <string name="auth_loading">Loading sign-in options…</string>
+    <string name="auth_try_again">Retry</string>
+    <string name="auth_email">Email address</string>
+    <string name="auth_name">Name</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_new_password">New password (12 characters or more)</string>
+    <string name="auth_forgot">Forgot password</string>
+    <string name="auth_send_reset">Email password reset link</string>
+    <string name="auth_reset_sent">If there is an account for this address, you will get an email with a reset link.</string>
+    <string name="auth_register">Create an account</string>
+    <string name="auth_oauth">Continue with %1$s</string>
+    <string name="auth_oauth_failed">Browser sign-in could not finish. Try again.</string>
+    <string name="auth_oauth_expired">This sign-in has expired. Start again in the app.</string>
+    <string name="auth_mfa">Two-step verification</string>
+    <string name="auth_mfa_help">Enter the code from your authenticator app or a recovery code.</string>
+    <string name="auth_mfa_code">Verification code</string>
+    <string name="auth_link">Link sign-in provider</string>
+    <string name="auth_link_help">Enter the current password for %1$s to link the provider to this account.</string>
+    <string name="auth_continue">Continue</string>
+    <string name="auth_change_password">Update this password in your account settings.</string>
+    <string name="auth_verify_email">Check your inbox to confirm your email address.</string>
+    <string name="auth_unavailable">The app could not start a session. Try again.</string>
+    <string name="auth_required">Fill in all the required fields.</string>
+    <string name="auth_back">Back to sign in</string>
+    <string name="auth_check">Security check</string>
+    <string name="auth_check_failed">The security check could not finish. Try again.</string>
+</resources>

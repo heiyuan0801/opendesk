@@ -268,11 +268,11 @@ final class NewTicketStore {
 
     /// The first problem with the form, in the web's words.
     var problem: String? {
-        if recipient == nil { return "Add a recipient." }
-        if subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Add a subject." }
-        if body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Write a message." }
-        if cannotSend { return "This address can't send email yet. Pick another, or ask an admin to connect a way to send." }
-        if uploading { return "Wait for the files to finish uploading." }
+        if recipient == nil { return String(localized: "Add a recipient.") }
+        if subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return String(localized: "Add a subject.") }
+        if body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return String(localized: "Write a message.") }
+        if cannotSend { return String(localized: "This address can't send email yet. Pick another, or ask an admin to connect a way to send.") }
+        if uploading { return String(localized: "Wait for the files to finish uploading.") }
         return nil
     }
 

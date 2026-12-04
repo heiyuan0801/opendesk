@@ -99,7 +99,7 @@ struct MailThreadRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(TapScaleStyle(scale: 0.8))
-            .accessibilityLabel(thread.starred ? "Unstar" : "Star")
+            .accessibilityLabel(thread.starred ? String(localized: "Unstar") : String(localized: "Star"))
         } else if thread.starred {
             Image(systemName: "star.fill").font(.system(size: 13)).foregroundStyle(Tone.amber.solid)
         }
@@ -124,7 +124,7 @@ struct MailThreadRow: View {
                 Text("+\(labels.count - 2)").font(ODFont.sans(11.5, weight: .medium)).foregroundStyle(Theme.fg3)
             }
             if thread.shared {
-                MarkPill(symbol: "person.2.fill", text: "Shared", tone: .teal)
+                MarkPill(symbol: "person.2.fill", text: String(localized: "Shared"), tone: .teal)
             }
             if thread.commentCount > 0 {
                 MarkPill(symbol: "text.bubble.fill", text: "\(thread.commentCount)", tone: .amber)

@@ -20,10 +20,10 @@ struct TicketMergeSheet: View {
     }
 
     var body: some View {
-        PickerSheet(title: "Merge into", query: $query, prompt: "Ticket number or subject") {
+        PickerSheet(title: String(localized: "Merge into"), query: $query, prompt: String(localized: "Ticket number or subject")) {
             VStack(alignment: .leading, spacing: 14) {
                 if let ticket = store.ticket {
-                    Text(verbatim: "#\(ticket.number)'s messages, notes and attachments move to the ticket you pick, and #\(ticket.number) closes.")
+                    Text("#\(ticket.number)'s messages, notes and attachments move to the ticket you pick, and #\(ticket.number) closes.")
                         .font(ODFont.sans(13))
                         .foregroundStyle(Theme.fg3)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -31,18 +31,18 @@ struct TicketMergeSheet: View {
                 }
                 if trimmed.isEmpty {
                     if suggestions.isEmpty {
-                        EmptyState(symbol: "arrow.triangle.merge", title: "Find the ticket to keep", message: "Search by number or subject. Tickets from the same customer show up here.")
+                        EmptyState(symbol: "arrow.triangle.merge", title: String(localized: "Find the ticket to keep"), message: String(localized: "Search by number or subject. Tickets from the same customer show up here."))
                             .padding(.top, 20)
                     } else {
-                        section("Same customer", suggestions)
+                        section(String(localized: "Same customer"), suggestions)
                     }
                 } else if searching, results.isEmpty {
                     HStack { Spacer(); ProgressView(); Spacer() }.padding(.top, 30)
                 } else if results.isEmpty {
-                    EmptyState(symbol: "magnifyingglass", title: "No tickets match", message: "Try the ticket number, like 1042, or a word from its subject.")
+                    EmptyState(symbol: "magnifyingglass", title: String(localized: "No tickets match"), message: String(localized: "Try the ticket number, like 1042, or a word from its subject."))
                         .padding(.top, 20)
                 } else {
-                    section("Results", results)
+                    section(String(localized: "Results"), results)
                 }
             }
         }
@@ -68,8 +68,8 @@ struct TicketMergeSheet: View {
     }
 
     private var confirmTitle: String {
-        guard let target, let ticket = store.ticket else { return "Merge?" }
-        return "Merge #\(ticket.number) into #\(target.number)?"
+        guard let target, let ticket = store.ticket else { return String(localized: "Merge?") }
+        return String(localized: "Merge #\(ticket.number) into #\(target.number)?")
     }
 
     private func section(_ title: String, _ tickets: [Ticket]) -> some View {

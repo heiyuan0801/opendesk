@@ -23,7 +23,7 @@ struct AccountSavedRepliesView: View {
         content
             .background(Theme.chrome.ignoresSafeArea())
             .accountTitle("Saved replies")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search titles, shortcuts and text")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search titles, shortcuts and text"))
             .toolbar {
                 if canWrite {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -56,9 +56,9 @@ struct AccountSavedRepliesView: View {
         } else if store.replies.isEmpty {
             EmptyState(
                 symbol: "text.bubble",
-                title: "No saved replies yet",
-                message: "Answers you send often, ready to insert with a /shortcut while you reply.",
-                actionTitle: canWrite ? "Add a saved reply" : nil,
+                title: String(localized: "No saved replies yet"),
+                message: String(localized: "Answers you send often, ready to insert with a /shortcut while you reply."),
+                actionTitle: canWrite ? String(localized: "Add a saved reply") : nil,
                 action: canWrite ? { editing = AccountReplyEdit(reply: nil) } : nil
             )
             .frame(maxHeight: .infinity)
@@ -96,7 +96,7 @@ struct AccountSavedRepliesView: View {
     }
 
     private func ask(_ reply: AccountSavedReply) {
-        confirm = AccountConfirm(title: "Delete \u{201C}\(reply.title)\u{201D}?", message: "It's removed for everyone in the workspace.", confirmTitle: "Delete") {
+        confirm = AccountConfirm(title: String(localized: "Delete \u{201C}\(reply.title)\u{201D}?"), message: String(localized: "It's removed for everyone in the workspace."), confirmTitle: String(localized: "Delete")) {
             do {
                 try await store.deleteReply(reply)
                 Haptics.success()
@@ -170,19 +170,19 @@ struct AccountReplyEditor: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AccountSheetHeader(title: reply == nil ? "New saved reply" : "Edit saved reply") { dismiss() }
-                ODTextField(label: "Title", text: $draft.title, prompt: "Refund on the way")
+                AccountSheetHeader(title: reply == nil ? String(localized: "New saved reply") : String(localized: "Edit saved reply")) { dismiss() }
+                ODTextField(label: String(localized: "Title"), text: $draft.title, prompt: String(localized: "Refund on the way"))
                 VStack(alignment: .leading, spacing: 6) {
-                    ODTextField(label: "Shortcut", text: $draft.shortcut, prompt: "/refund", keyboard: .asciiCapable)
+                    ODTextField(label: String(localized: "Shortcut"), text: $draft.shortcut, prompt: String(localized: "/refund"), keyboard: .asciiCapable)
                     if let problem = draft.shortcutProblem { FormError(text: problem) }
                 }
-                AccountTextEditor(label: "Reply", text: $draft.body, prompt: "Hi {{contact.first_name}}, ...", minHeight: 170)
+                AccountTextEditor(label: String(localized: "Reply"), text: $draft.body, prompt: String(localized: "Hi {{contact.first_name}}, ..."), minHeight: 170)
                 Text("Variables like {{contact.first_name}} are filled in when you insert the reply.")
                     .font(ODFont.footnote)
                     .foregroundStyle(Theme.fg3)
                 teamPicker
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: reply == nil ? "Add saved reply" : "Save changes", busy: saving) }
+                Button(action: save) { ButtonLabel(title: reply == nil ? String(localized: "Add saved reply") : String(localized: "Save changes"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(!draft.isValid || saving)
             }
@@ -229,7 +229,7 @@ struct AccountReplyEditor: View {
             do {
                 try await store.saveReply(draft, existing: reply)
                 Haptics.success()
-                env.toasts.show(reply == nil ? "Saved reply added" : "Saved reply updated", kind: .success)
+                env.toasts.show(reply == nil ? String(localized: "Saved reply added") : String(localized: "Saved reply updated"), kind: .success)
                 dismiss()
             } catch let failure as APIError where failure.status == 409 {
                 Haptics.error()

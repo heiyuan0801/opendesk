@@ -47,7 +47,7 @@ private struct TicketPanelView: View {
                 .accessibilityLabel("Refresh \(panel.name)")
             }
             if let error = store.panelErrors[panel.id], data == nil {
-                PanelQuietNote(symbol: "exclamationmark.triangle", text: "Couldn't load it. \(error)")
+                PanelQuietNote(symbol: "exclamationmark.triangle", text: String(localized: "Couldn't load it. \(error)"))
             } else if let data {
                 content(data)
             } else {
@@ -59,12 +59,12 @@ private struct TicketPanelView: View {
     @ViewBuilder private func content(_ data: TicketPanelData) -> some View {
         switch data.state {
         case "no_contact":
-            PanelQuietNote(symbol: "person.crop.circle.badge.questionmark", text: data.message.isEmpty ? "This ticket has no customer email to look up." : data.message)
+            PanelQuietNote(symbol: "person.crop.circle.badge.questionmark", text: data.message.isEmpty ? String(localized: "This ticket has no customer email to look up.") : data.message)
         case "error":
-            PanelQuietNote(symbol: "exclamationmark.triangle", text: data.message.isEmpty ? "\(panel.name) didn't answer. Try again in a moment." : data.message)
+            PanelQuietNote(symbol: "exclamationmark.triangle", text: data.message.isEmpty ? String(localized: "\(panel.name) didn't answer. Try again in a moment.") : data.message)
         default:
             if data.isEmpty {
-                PanelQuietNote(symbol: "tray", text: data.message.isEmpty ? "Nothing here for this customer." : data.message)
+                PanelQuietNote(symbol: "tray", text: data.message.isEmpty ? String(localized: "Nothing here for this customer.") : data.message)
             } else if panel.isShopify {
                 ShopifyPanelContent(data: data)
             } else {
@@ -163,7 +163,7 @@ private struct ShopifyOrderRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(order.number).font(ODFont.mono(13.5)).foregroundStyle(Theme.fg)
-                            if order.cancelled { TonePill(text: "Cancelled", tone: .red) { EmptyView() } }
+                            if order.cancelled { TonePill(text: String(localized: "Cancelled"), tone: .red) { EmptyView() } }
                         }
                         Text([order.createdAt.map { Format.shortDate($0) }, PanelFormat.money(order.total, order.currency)].compactMap { $0 }.joined(separator: " · "))
                             .font(ODFont.sans(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
@@ -192,15 +192,15 @@ private struct ShopifyOrderRow: View {
                         }
                     }
                     if let refunded = order.refunded, (Decimal(string: refunded) ?? 0) > 0 {
-                        PanelFact(label: "Refunded", value: PanelFormat.money(refunded, order.currency))
+                        PanelFact(label: String(localized: "Refunded"), value: PanelFormat.money(refunded, order.currency))
                     }
-                    if !order.discountCodes.isEmpty { PanelFact(label: "Discount", value: order.discountCodes.joined(separator: ", ")) }
+                    if !order.discountCodes.isEmpty { PanelFact(label: String(localized: "Discount"), value: order.discountCodes.joined(separator: ", ")) }
                     if let shipping = order.shipping, let place = [shipping.city, shipping.country].compactMap({ $0 }).joined(separator: ", ").nilIfEmpty {
-                        PanelFact(label: "Ships to", value: [place, shipping.method].compactMap { $0 }.joined(separator: " · "))
+                        PanelFact(label: String(localized: "Ships to"), value: [place, shipping.method].compactMap { $0 }.joined(separator: " · "))
                     }
                     ForEach(Array(order.tracking.enumerated()), id: \.offset) { _, tracking in
                         PanelLinkWrap(url: tracking.url ?? "") {
-                            PanelFact(label: tracking.company ?? "Tracking", value: tracking.number ?? "Track", link: tracking.url != nil)
+                            PanelFact(label: tracking.company ?? String(localized: "Tracking"), value: tracking.number ?? "Track", link: tracking.url != nil)
                         }
                     }
                     if let url = URL(string: order.url), url.scheme == "https" {

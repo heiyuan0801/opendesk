@@ -122,7 +122,7 @@ struct WikiPageScreen: View {
             } else if missing {
                 gone
             } else if let loadError {
-                ErrorState(title: "Couldn't open this page", message: loadError) { Task { await load() } }
+                ErrorState(title: String(localized: "Couldn't open this page"), message: loadError) { Task { await load() } }
                     .frame(maxHeight: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -156,7 +156,7 @@ struct WikiPageScreen: View {
             Task {
                 do {
                     try await store.setFavorite(id, on)
-                    env.toasts.show(on ? "Added to favorites" : "Removed from favorites", kind: .success)
+                    env.toasts.show(on ? String(localized: "Added to favorites") : String(localized: "Removed from favorites"), kind: .success)
                 } catch {
                     env.toasts.error(error)
                 }
@@ -183,7 +183,7 @@ struct WikiPageScreen: View {
                 do {
                     saver.takeLook(try await store.setLook(id, WikiLookPatch(locked: lock)))
                     if lock, editing { stopEditing() }
-                    env.toasts.show(lock ? "Page locked" : "Page unlocked", kind: .success)
+                    env.toasts.show(lock ? String(localized: "Page locked") : String(localized: "Page unlocked"), kind: .success)
                 } catch {
                     env.toasts.error(error)
                 }
@@ -205,7 +205,7 @@ struct WikiPageScreen: View {
                 }
                 .padding(16)
             }
-            EmptyState(symbol: "doc.questionmark", title: "This page is gone", message: "It was deleted, or the link belongs to another workspace.", actionTitle: "Back to the wiki") { dismiss() }
+            EmptyState(symbol: "doc.questionmark", title: String(localized: "This page is gone"), message: String(localized: "It was deleted, or the link belongs to another workspace."), actionTitle: String(localized: "Back to the wiki")) { dismiss() }
                 .frame(maxHeight: .infinity)
         }
     }
@@ -237,8 +237,8 @@ struct WikiPageScreen: View {
                         .padding(.top, 18)
                 }
                 if editing {
-                    KBBodyEditor(form: $text, preview: $preview, focused: $bodyFocused, noun: "page", prompt: "Write something, or paste it in. Start a line with ## for a heading, - for a list.") {
-                        env.toasts.show("This HTML can't be shown as text without losing something.", kind: .info)
+                    KBBodyEditor(form: $text, preview: $preview, focused: $bodyFocused, noun: "page", prompt: String(localized: "Write something, or paste it in. Start a line with ## for a heading, - for a list.")) {
+                        env.toasts.show(String(localized: "This HTML can't be shown as text without losing something."), kind: .info)
                     }
                     .padding(.top, 20)
                 } else {
@@ -250,7 +250,7 @@ struct WikiPageScreen: View {
                         .padding(.top, 28)
                 } else {
                     ForEach(WikiBody.databaseIDs(in: saver.draft.body).filter { $0 != id }, id: \.self) { database in
-                        WikiDatabaseRows(databaseID: database, title: store.node(database)?.displayTitle ?? "Database")
+                        WikiDatabaseRows(databaseID: database, title: store.node(database)?.displayTitle ?? String(localized: "Database"))
                             .padding(.top, 28)
                     }
                     subpages
@@ -292,7 +292,7 @@ struct WikiPageScreen: View {
                 .padding(.bottom, 14)
                 .transition(.opacity.combined(with: .move(edge: .top)))
         } else if saver.status == .error {
-            Notice(text: "Couldn't save, retrying.", tone: .amber, symbol: "icloud.slash")
+            Notice(text: String(localized: "Couldn't save, retrying."), tone: .amber, symbol: "icloud.slash")
                 .padding(.bottom, 14)
         }
     }
@@ -304,7 +304,7 @@ struct WikiPageScreen: View {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 13))
                     .foregroundStyle(Tone.amber.solid)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(who.map { "\($0.displayName) edited this page." } ?? "Someone else edited this page.")
+                    Text(who.map { String(localized: "\($0.displayName) edited this page.") } ?? String(localized: "Someone else edited this page."))
                         .font(ODFont.sans(14, weight: .semibold))
                         .foregroundStyle(Theme.fg)
                     Text("What you typed is still here. Load their version, or keep yours and save it over theirs.")
@@ -344,7 +344,7 @@ struct WikiPageScreen: View {
                     let body = KBMarkdown.markdown(from: draft.body) ?? HTMLText.plain(from: draft.body)
                     UIPasteboard.general.string = [draft.title, body].filter { !$0.isEmpty }.joined(separator: "\n\n")
                     Haptics.success()
-                    env.toasts.show("Your text is copied", kind: .success)
+                    env.toasts.show(String(localized: "Your text is copied"), kind: .success)
                 }
                 .buttonStyle(InkButtonStyle(fullWidth: false, height: 34))
                 Button("Discard", action: onDiscard)
@@ -430,7 +430,7 @@ struct WikiPageScreen: View {
                     }
                 }
                 .buttonStyle(TapScaleStyle())
-                .accessibilityLabel(saver.draft.icon.isEmpty ? "Add icon" : "Change icon")
+                .accessibilityLabel(saver.draft.icon.isEmpty ? String(localized: "Add icon") : String(localized: "Change icon"))
             } else if !saver.draft.icon.isEmpty {
                 Text(saver.draft.icon).font(.system(size: 44)).accessibilityHidden(true)
             }
@@ -524,7 +524,7 @@ struct WikiPageScreen: View {
             : (saver?.page.children ?? [])
         if !kids.isEmpty || canEdit {
             VStack(alignment: .leading, spacing: 6) {
-                SectionLabel("Subpages")
+                SectionLabel(String(localized: "Subpages"))
                 Panel {
                     ForEach(Array(kids.enumerated()), id: \.element.id) { index, kid in
                         if index > 0 { Hairline(inset: 44) }
@@ -630,7 +630,7 @@ struct WikiPageScreen: View {
                 if count > 0 { Text("\(count)").monospacedDigit() }
             }
         }
-        .accessibilityLabel(count == 0 ? "Comments" : "Comments, \(count) open")
+        .accessibilityLabel(count == 0 ? String(localized: "Comments") : String(localized: "Comments, \(count) open"))
     }
 
     /// Saving, Saved, or what went wrong, where the title would be.
@@ -768,7 +768,7 @@ struct WikiPageScreen: View {
     private func switchToText() {
         if !text.useText() {
             Haptics.warning()
-            env.toasts.show("This HTML can't be shown as text without losing something.", kind: .info)
+            env.toasts.show(String(localized: "This HTML can't be shown as text without losing something."), kind: .info)
         }
     }
 
@@ -838,7 +838,7 @@ struct WikiPageScreen: View {
             do {
                 let now = try await store.follow(id, !current)
                 comments?.following = now
-                env.toasts.show(now ? "You'll hear about new comments on this page" : "You'll hear about this page only when someone mentions you", kind: .success)
+                env.toasts.show(now ? String(localized: "You'll hear about new comments on this page") : String(localized: "You'll hear about this page only when someone mentions you"), kind: .success)
             } catch {
                 comments?.following = current
                 env.toasts.error(error)

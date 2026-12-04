@@ -16,9 +16,9 @@ struct MembersSettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "Members") {
+        AccountPage(title: String(localized: "Members")) {
             if store.loaded {
-                if !admin { SettingsReadOnlyNote(text: "Only admins can invite people and change roles.") }
+                if !admin { SettingsReadOnlyNote(text: String(localized: "Only admins can invite people and change roles.")) }
                 summary
                 if admin { inviteBlock }
                 search
@@ -54,19 +54,19 @@ struct MembersSettings: View {
     private var summary: some View {
         let counts = Dictionary(grouping: store.members, by: \.role).mapValues(\.count)
         var items: [WSSummaryStrip.Item] = [
-            .init(label: "Members", value: "\(store.members.count)"),
-            .init(label: "Admins", value: "\((counts[.owner] ?? 0) + (counts[.admin] ?? 0))", tone: .blue),
-            .init(label: "Agents", value: "\(counts[.agent] ?? 0)", tone: .green),
-            .init(label: "Viewers", value: "\(counts[.viewer] ?? 0)", tone: .gray),
+            .init(label: String(localized: "Members"), value: "\(store.members.count)"),
+            .init(label: String(localized: "Admins"), value: "\((counts[.owner] ?? 0) + (counts[.admin] ?? 0))", tone: .blue),
+            .init(label: String(localized: "Agents"), value: "\(counts[.agent] ?? 0)", tone: .green),
+            .init(label: String(localized: "Viewers"), value: "\(counts[.viewer] ?? 0)", tone: .gray),
         ]
-        if admin { items.append(.init(label: "Pending", value: "\(store.invitations.filter { !$0.expired }.count)", tone: .amber)) }
+        if admin { items.append(.init(label: String(localized: "members.pendingInvitations", defaultValue: "Pending"), value: "\(store.invitations.filter { !$0.expired }.count)", tone: .amber)) }
         return Panel { WSSummaryStrip(items: items) }
     }
 
     @ViewBuilder
     private var inviteBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { inviting = true } label: { ButtonLabel(title: "Invite people", symbol: "person.badge.plus") }
+            Button { inviting = true } label: { ButtonLabel(title: String(localized: "Invite people"), symbol: "person.badge.plus") }
                 .buttonStyle(InkButtonStyle())
                 .disabled(store.limit?.atLimit == true)
             if let limit = store.limit, limit.limited {
@@ -111,10 +111,10 @@ struct MembersSettings: View {
     }
 
     private var membersSection: some View {
-        AccountSection(title: "Members") {
+        AccountSection(title: String(localized: "Members")) {
             let list = shown
             if list.isEmpty {
-                EmptyState(symbol: "person.2", title: "No one matches", message: "Try a name or an email address.")
+                EmptyState(symbol: "person.2", title: String(localized: "No one matches"), message: String(localized: "Try a name or an email address."))
             }
             ForEach(Array(list.enumerated()), id: \.element.id) { index, member in
                 if index > 0 { Hairline(inset: 58) }
@@ -145,7 +145,7 @@ struct MembersSettings: View {
     }
 
     private var invitationsSection: some View {
-        AccountSection(title: "Pending invitations", footer: "Invitations last seven days. Copy a link to send it yourself.") {
+        AccountSection(title: String(localized: "Pending invitations"), footer: String(localized: "Invitations last seven days. Copy a link to send it yourself.")) {
             ForEach(Array(store.invitations.enumerated()), id: \.element.id) { index, invite in
                 if index > 0 { AccountDivider() }
                 AccountRow(
@@ -184,9 +184,9 @@ struct MembersSettings: View {
     }
 
     private var leaveSection: some View {
-        AccountSection(footer: "You lose access to this workspace. Your tickets stay, unassigned.") {
+        AccountSection(footer: String(localized: "You lose access to this workspace. Your tickets stay, unassigned.")) {
             Button { askLeave() } label: {
-                AccountRow(symbol: "rectangle.portrait.and.arrow.right", tone: .red, title: "Leave this workspace", titleColor: Tone.red.text)
+                AccountRow(symbol: "rectangle.portrait.and.arrow.right", tone: .red, title: String(localized: "Leave this workspace"), titleColor: Tone.red.text)
             }
             .buttonStyle(RowPressStyle())
         }
@@ -199,7 +199,7 @@ struct MembersSettings: View {
         do {
             try await store.setRole(member.id, role)
             Haptics.success()
-            env.toasts.show("\(member.displayName) is now \(role == .admin ? "an" : "a") \(role.title.lowercased())", kind: .success)
+            env.toasts.show(String(localized: "\(member.displayName) is now \(role == .admin ? "an" : "a") \(role.title.lowercased())"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -207,13 +207,13 @@ struct MembersSettings: View {
 
     private func askRemove(_ member: WSMember) {
         confirm = AccountConfirm(
-            title: "Remove member?",
-            message: "\(member.displayName) loses access right away. Their tickets stay, unassigned.",
-            confirmTitle: "Remove"
+            title: String(localized: "Remove member?"),
+            message: String(localized: "\(member.displayName) loses access right away. Their tickets stay, unassigned."),
+            confirmTitle: String(localized: "Remove")
         ) {
             do {
                 try await store.remove(member.id)
-                env.toasts.show("\(member.displayName) removed", kind: .success)
+                env.toasts.show(String(localized: "\(member.displayName) removed"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -222,13 +222,13 @@ struct MembersSettings: View {
 
     private func askRevoke(_ invite: WSInvitation) {
         confirm = AccountConfirm(
-            title: "Revoke invitation?",
-            message: "The link sent to \(invite.email) stops working.",
-            confirmTitle: "Revoke"
+            title: String(localized: "Revoke invitation?"),
+            message: String(localized: "The link sent to \(invite.email) stops working."),
+            confirmTitle: String(localized: "Revoke")
         ) {
             do {
                 try await store.revoke(invite.id)
-                env.toasts.show("Invitation revoked", kind: .success)
+                env.toasts.show(String(localized: "Invitation revoked"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -240,7 +240,7 @@ struct MembersSettings: View {
             let url = try await store.link(invite.id)
             UIPasteboard.general.string = url
             Haptics.success()
-            env.toasts.show("Invite link copied", kind: .success)
+            env.toasts.show(String(localized: "Invite link copied"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -249,7 +249,7 @@ struct MembersSettings: View {
     private func resend(_ invite: WSInvitation) async {
         do {
             try await store.resend(invite.id)
-            env.toasts.show("Invitation sent again", kind: .success)
+            env.toasts.show(String(localized: "Invitation sent again"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -258,9 +258,9 @@ struct MembersSettings: View {
     private func askLeave() {
         let name = env.session.workspace?.workspace.name ?? "this workspace"
         confirm = AccountConfirm(
-            title: "Leave this workspace?",
-            message: "You lose access to \(name) right away. Someone has to invite you again to come back.",
-            confirmTitle: "Leave"
+            title: String(localized: "Leave this workspace?"),
+            message: String(localized: "You lose access to \(name) right away. Someone has to invite you again to come back."),
+            confirmTitle: String(localized: "Leave")
         ) {
             do {
                 try await store.remove(meID)
@@ -430,7 +430,7 @@ struct WSMemberDetail: View {
     private var meID: String { env.session.user?.id ?? "" }
 
     var body: some View {
-        AccountPage(title: store.member(id)?.displayName ?? "Member") {
+        AccountPage(title: store.member(id)?.displayName ?? String(localized: "Member")) {
             if let member = store.member(id) {
                 header(member)
                 roleSection(member)
@@ -439,7 +439,7 @@ struct WSMemberDetail: View {
                 profileSection(member)
                 if WSMemberRules.canManage(me: me, meID: meID, target: member) { removeSection(member) }
             } else if store.loaded {
-                EmptyState(symbol: "person.crop.circle.badge.questionmark", title: "Not a member anymore", message: "This person has left the workspace or was removed.")
+                EmptyState(symbol: "person.crop.circle.badge.questionmark", title: String(localized: "Not a member anymore"), message: String(localized: "This person has left the workspace or was removed."))
             } else if let error = store.error {
                 ErrorState(message: error) { Task { await load() } }
             } else {
@@ -500,7 +500,7 @@ struct WSMemberDetail: View {
     @ViewBuilder
     private func roleSection(_ member: WSMember) -> some View {
         let manageable = WSMemberRules.canManage(me: me, meID: meID, target: member)
-        AccountSection(title: "Role", footer: manageable ? nil : roleFooter(member)) {
+        AccountSection(title: String(localized: "Role"), footer: manageable ? nil : roleFooter(member)) {
             if manageable {
                 let roles = WSMemberRules.grantable(by: me)
                 ForEach(Array(roles.enumerated()), id: \.element) { index, role in
@@ -531,7 +531,7 @@ struct WSMemberDetail: View {
 
     private func deleteSection(_ member: WSMember) -> some View {
         let rule = member.messageDelete ?? "default"
-        return AccountSection(title: "Deleting messages", footer: "The workspace rule applies unless this agent has their own. Admins can always delete, read and restore messages.") {
+        return AccountSection(title: String(localized: "Deleting messages"), footer: String(localized: "The workspace rule applies unless this agent has their own. Admins can always delete, read and restore messages.")) {
             if env.session.isAdmin {
                 VStack(alignment: .leading, spacing: 8) {
                     AccountSegmented(
@@ -555,7 +555,7 @@ struct WSMemberDetail: View {
                 }
                 .padding(14)
             } else {
-                AccountRow(title: rule == "default" ? "Follows the workspace rule" : WSMemberRules.deleteRule(rule))
+                AccountRow(title: rule == "default" ? String(localized: "Follows the workspace rule") : WSMemberRules.deleteRule(rule))
             }
         }
     }
@@ -563,9 +563,9 @@ struct WSMemberDetail: View {
     private func teamsSection(_ member: WSMember) -> some View {
         let teams = env.directory.teams.filter { $0.memberIDs?.contains(member.id) == true }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        return AccountSection(title: "Teams") {
+        return AccountSection(title: String(localized: "Teams")) {
             if teams.isEmpty {
-                AccountRow(symbol: "person.3", title: "Not on a team", subtitle: "Add them to a team in Teams.")
+                AccountRow(symbol: "person.3", title: String(localized: "Not on a team"), subtitle: String(localized: "Add them to a team in Teams."))
             }
             ForEach(Array(teams.enumerated()), id: \.element.id) { index, team in
                 if index > 0 { AccountDivider() }
@@ -578,14 +578,14 @@ struct WSMemberDetail: View {
 
     private func profileSection(_ member: WSMember) -> some View {
         let disabled = !canEditProfile
-        return AccountSection(title: "Workspace profile", footer: "Customers see the title and pronouns with replies. The signature is added to email replies when the mailbox uses one.") {
-            WSPanelField(label: "Job title", text: $profile.title, prompt: "Support lead", disabled: disabled)
+        return AccountSection(title: String(localized: "Workspace profile"), footer: String(localized: "Customers see the title and pronouns with replies. The signature is added to email replies when the mailbox uses one.")) {
+            WSPanelField(label: String(localized: "Job title"), text: $profile.title, prompt: String(localized: "Support lead"), disabled: disabled)
             AccountDivider(tiles: false)
-            WSPanelField(label: "Pronouns", text: $profile.pronouns, prompt: "she/her", disabled: disabled)
+            WSPanelField(label: String(localized: "Pronouns"), text: $profile.pronouns, prompt: String(localized: "she/her"), disabled: disabled)
             AccountDivider(tiles: false)
-            WSPanelField(label: "Phone", text: $profile.phone, prompt: "+1 555 0100", disabled: disabled)
+            WSPanelField(label: String(localized: "Phone"), text: $profile.phone, prompt: "+1 555 0100", disabled: disabled)
             AccountDivider(tiles: false)
-            WSPanelField(label: "Signature", text: $signature, prompt: "Best,\n\(member.displayName)", axis: .vertical, disabled: disabled)
+            WSPanelField(label: String(localized: "Signature"), text: $signature, prompt: String(localized: "Best,\n\(member.displayName)"), axis: .vertical, disabled: disabled)
         }
     }
 
@@ -593,20 +593,20 @@ struct WSMemberDetail: View {
         AccountSection {
             Button {
                 confirm = AccountConfirm(
-                    title: "Remove member?",
-                    message: "\(member.displayName) loses access right away. Their tickets stay, unassigned.",
-                    confirmTitle: "Remove"
+                    title: String(localized: "Remove member?"),
+                    message: String(localized: "\(member.displayName) loses access right away. Their tickets stay, unassigned."),
+                    confirmTitle: String(localized: "Remove")
                 ) {
                     do {
                         try await store.remove(member.id)
-                        env.toasts.show("\(member.displayName) removed", kind: .success)
+                        env.toasts.show(String(localized: "\(member.displayName) removed"), kind: .success)
                         dismiss()
                     } catch {
                         env.toasts.error(error)
                     }
                 }
             } label: {
-                AccountRow(symbol: "person.badge.minus", tone: .red, title: "Remove from workspace", titleColor: Tone.red.text)
+                AccountRow(symbol: "person.badge.minus", tone: .red, title: String(localized: "Remove from workspace"), titleColor: Tone.red.text)
             }
             .buttonStyle(RowPressStyle())
         }
@@ -630,7 +630,7 @@ struct WSMemberDetail: View {
                 signature = HTMLText.plain(from: saved.signatureHTML)
                 savedSignature = signature
                 Haptics.success()
-                env.toasts.show("Profile saved", kind: .success)
+                env.toasts.show(String(localized: "Profile saved"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -674,8 +674,8 @@ struct WSInviteSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Invite people", subtitle: "They get an email with a link to join. Invitations last seven days.") { dismiss() }
-                AccountTextEditor(label: "Email addresses", text: $text, prompt: "One or more addresses, separated by commas", minHeight: 90)
+                AccountSheetHeader(title: String(localized: "Invite people"), subtitle: String(localized: "They get an email with a link to join. Invitations last seven days.")) { dismiss() }
+                AccountTextEditor(label: String(localized: "Email addresses"), text: $text, prompt: String(localized: "One or more addresses, separated by commas"), minHeight: 90)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -685,7 +685,7 @@ struct WSInviteSheet: View {
                         .foregroundStyle(Tone.red.text)
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Role")
+                    SectionLabel(String(localized: "Role"))
                     Panel {
                         VStack(spacing: 0) {
                             ForEach(Array(grantable.enumerated()), id: \.element) { index, option in
@@ -700,7 +700,7 @@ struct WSInviteSheet: View {
                 }
                 FormError(text: error)
                 Button(action: submit) {
-                    ButtonLabel(title: emails.count > 1 ? "Send \(emails.count) invitations" : "Send invitation", busy: busy)
+                    ButtonLabel(title: emails.count > 1 ? String(localized: "Send \(emails.count) invitations") : String(localized: "Send invitation"), busy: busy)
                 }
                 .buttonStyle(InkButtonStyle())
                 .disabled(emails.isEmpty || !invalid.isEmpty || overLimit || busy)
@@ -723,13 +723,13 @@ struct WSInviteSheet: View {
                 let sent = list.count - failed.count
                 if failed.isEmpty {
                     Haptics.success()
-                    env.toasts.show(sent == 1 ? "Invitation sent" : "\(sent) invitations sent", kind: .success)
+                    env.toasts.show(sent == 1 ? String(localized: "Invitation sent") : String(localized: "\(sent) invitations sent"), kind: .success)
                     dismiss()
                 } else {
                     Haptics.error()
                     text = failed.map(\.email).joined(separator: ", ")
                     error = failed.map { "\($0.email): \($0.error)" }.joined(separator: "\n")
-                    if sent > 0 { env.toasts.show(sent == 1 ? "Invitation sent" : "\(sent) invitations sent", kind: .success) }
+                    if sent > 0 { env.toasts.show(sent == 1 ? String(localized: "Invitation sent") : String(localized: "\(sent) invitations sent"), kind: .success) }
                 }
             } catch {
                 self.error = error.userMessage

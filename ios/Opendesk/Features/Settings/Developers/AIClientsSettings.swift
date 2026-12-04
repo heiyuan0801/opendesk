@@ -20,14 +20,14 @@ struct AIClientsSettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "AI clients", spacing: 22) {
+        AccountPage(title: String(localized: "AI clients"), spacing: 22) {
             Text("Use opendesk from Claude, ChatGPT, Cursor, VS Code and other MCP clients. They work your tickets, contacts and help articles with the access you give them.")
                 .font(ODFont.footnote)
                 .foregroundStyle(Theme.fg3)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
 
-            AccountSection(title: "MCP server URL", footer: "Clients that sign in with OAuth need only this address.") {
+            AccountSection(title: String(localized: "MCP server URL"), footer: String(localized: "Clients that sign in with OAuth need only this address.")) {
                 Group {
                     if let server {
                         DevCopyField(value: server.url)
@@ -74,7 +74,7 @@ struct AIClientsSettings: View {
     private func setup(url: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                SectionLabel("Connect a client")
+                SectionLabel(String(localized: "Connect a client"))
                 Text("Pick your client and follow the steps.").font(ODFont.footnote).foregroundStyle(Theme.fg3)
             }
             .padding(.horizontal, 4)
@@ -159,23 +159,23 @@ struct AIClientsSettings: View {
 
     private var connectionsSection: some View {
         AccountSection(
-            title: "Connected clients",
+            title: String(localized: "Connected clients"),
             footer: admin
-                ? "Clients connected with sign-in, for every member. They act as the person who connected them."
-                : "Clients connected with sign-in. They act as the person who connected them."
+                ? String(localized: "Clients connected with sign-in, for every member. They act as the person who connected them.")
+                : String(localized: "Clients connected with sign-in. They act as the person who connected them.")
         ) {
             if !connectionsLoaded {
                 SkeletonRows(count: 2)
             } else if let connectionsError, connections.isEmpty {
-                EmptyState(symbol: "exclamationmark.triangle", title: "Couldn't load connected clients.", message: connectionsError, actionTitle: "Try again") {
+                EmptyState(symbol: "exclamationmark.triangle", title: String(localized: "Couldn't load connected clients."), message: connectionsError, actionTitle: String(localized: "Try again")) {
                     Task { await loadConnections() }
                 }
             } else if connections.isEmpty {
                 VStack(spacing: 6) {
                     EmptyState(
                         symbol: "cable.connector",
-                        title: "No clients connected yet",
-                        message: "Add opendesk as a connector in Claude or ChatGPT with the URL above. It shows up here once you approve it."
+                        title: String(localized: "No clients connected yet"),
+                        message: String(localized: "Add opendesk as a connector in Claude or ChatGPT with the URL above. It shows up here once you approve it.")
                     )
                     VStack(alignment: .leading, spacing: 8) {
                         tip("person.badge.key", "Sign in, no key to copy")
@@ -230,9 +230,9 @@ struct AIClientsSettings: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 confirm = AccountConfirm(
-                    title: "Disconnect \(c.client.name)?",
-                    message: "It stops working right away and needs to sign in again to reconnect.",
-                    confirmTitle: "Disconnect"
+                    title: String(localized: "Disconnect \(c.client.name)?"),
+                    message: String(localized: "It stops working right away and needs to sign in again to reconnect."),
+                    confirmTitle: String(localized: "Disconnect")
                 ) { await revoke(c) }
             } label: {
                 Label("Disconnect", systemImage: "powerplug")
@@ -248,7 +248,7 @@ struct AIClientsSettings: View {
     // MARK: Tools
 
     private func tools(_ tools: [AIClientTool]) -> some View {
-        AccountSection(title: "Tools it offers", footer: "A client sees a tool only when its access includes the tool's scopes.") {
+        AccountSection(title: String(localized: "Tools it offers"), footer: String(localized: "A client sees a tool only when its access includes the tool's scopes.")) {
             ForEach(Array(tools.enumerated()), id: \.element.id) { index, tool in
                 if index > 0 { Hairline(inset: 14) }
                 VStack(alignment: .leading, spacing: 6) {
@@ -300,7 +300,7 @@ struct AIClientsSettings: View {
             Haptics.success()
         } catch {
             connections = before
-            env.toasts.show("Couldn't disconnect the client.", kind: .error)
+            env.toasts.show(String(localized: "Couldn't disconnect the client."), kind: .error)
         }
     }
 
@@ -336,10 +336,10 @@ struct AIClientKeySheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                AccountSheetHeader(title: "Create an API key for an AI client", subtitle: "The client gets only the tools these scopes allow.", closeLabel: "Cancel") { dismiss() }
-                ODTextField(label: "Name", text: Binding(get: { name }, set: { name = String($0.prefix(80)) }), prompt: "Cursor on my laptop", submitLabel: .done)
+                AccountSheetHeader(title: String(localized: "Create an API key for an AI client"), subtitle: String(localized: "The client gets only the tools these scopes allow."), closeLabel: "Cancel") { dismiss() }
+                ODTextField(label: String(localized: "Name"), text: Binding(get: { name }, set: { name = String($0.prefix(80)) }), prompt: String(localized: "Cursor on my laptop"), submitLabel: .done)
                 VStack(alignment: .leading, spacing: 8) {
-                    DevFieldLabel(title: "Access")
+                    DevFieldLabel(title: String(localized: "Access"))
                     AccountSegmented(options: Access.allCases, selection: $access) { $0 == .read ? "Read only" : "Read and write" }
                     Text(access == .read ? "Search and read tickets, contacts and articles." : "Also reply, add notes, update tickets and draft articles.")
                         .font(ODFont.footnote)
@@ -347,11 +347,11 @@ struct AIClientKeySheet: View {
                     FlowLayout(spacing: 4) { ForEach(scopes, id: \.self) { DevScopeChip(scope: $0) } }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    DevFieldLabel(title: "Expires")
+                    DevFieldLabel(title: String(localized: "Expires"))
                     AccountSegmented(options: [APIKeyExpiryPreset.days30, .days90, .days365], selection: $expiry) { $0.short }
                 }
                 FormError(text: error)
-                Button(action: submit) { ButtonLabel(title: "Create key", busy: busy) }
+                Button(action: submit) { ButtonLabel(title: String(localized: "Create key"), busy: busy) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(busy)
             }

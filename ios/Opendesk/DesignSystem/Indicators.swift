@@ -142,7 +142,7 @@ struct SLAPill: View {
 
     var body: some View {
         let left = state.due.timeIntervalSince(now) / 60
-        let label = left < 0 ? "\(Format.minutes(-left)) over" : Format.minutes(left)
+        let label = left < 0 ? String(localized: "\(Format.minutes(-left)) over") : Format.minutes(left)
         let tone: Tone? = state.kind == .breached ? .red : state.kind == .dueSoon ? .amber : nil
         HStack(spacing: 4) {
             Circle().fill(tone?.solid ?? Tone.green.solid).frame(width: 6, height: 6)
@@ -152,7 +152,7 @@ struct SLAPill: View {
         .padding(.horizontal, 6)
         .frame(height: 18)
         .background(tone?.soft ?? .clear, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-        .accessibilityLabel(state.isFirstResponse ? "First response \(label)" : "Resolution \(label)")
+        .accessibilityLabel(state.isFirstResponse ? String(localized: "First response \(label)") : String(localized: "Resolution \(label)"))
     }
 }
 

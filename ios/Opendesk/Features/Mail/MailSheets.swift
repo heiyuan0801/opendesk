@@ -27,7 +27,7 @@ struct MailShareSheet: View {
                             Haptics.selection()
                             audience.everyone.toggle()
                         } label: {
-                            MailPickRow(title: "Everyone in the workspace", subtitle: "Every member can open this conversation.", selected: audience.everyone) {
+                            MailPickRow(title: String(localized: "Everyone in the workspace"), subtitle: String(localized: "Every member can open this conversation."), selected: audience.everyone) {
                                 Image(systemName: "building.2").font(.system(size: 14)).foregroundStyle(Theme.fg2)
                                     .frame(width: 30, height: 30).background(Theme.sunken, in: Circle())
                             }
@@ -36,7 +36,7 @@ struct MailShareSheet: View {
                     }
                     if !audience.everyone {
                         if !teams.isEmpty {
-                            SectionLabel("Teams")
+                            SectionLabel(String(localized: "Teams"))
                             Panel {
                                 ForEach(Array(teams.enumerated()), id: \.element.id) { index, team in
                                     if index > 0 { Hairline(inset: 56) }
@@ -51,7 +51,7 @@ struct MailShareSheet: View {
                                 }
                             }
                         }
-                        SectionLabel("People")
+                        SectionLabel(String(localized: "People"))
                         Panel {
                             ForEach(Array(people.enumerated()), id: \.element.id) { index, member in
                                 if index > 0 { Hairline(inset: 56) }
@@ -64,7 +64,7 @@ struct MailShareSheet: View {
                             }
                         }
                     }
-                    Notice(text: "People who see the account see this conversation too.", symbol: "person.2")
+                    Notice(text: String(localized: "People who see the account see this conversation too."), symbol: "person.2")
                     if !(store.detail?.shares.isEmpty ?? true) {
                         Button(role: .destructive) { save(.nobody) } label: {
                             Text("Stop sharing").font(ODFont.sans(15, weight: .medium)).foregroundStyle(Tone.red.text)
@@ -77,7 +77,7 @@ struct MailShareSheet: View {
             }
             .background(Theme.chrome.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) {
-                Button { save(audience) } label: { ButtonLabel(title: "Save", busy: saving) }
+                Button { save(audience) } label: { ButtonLabel(title: String(localized: "Save"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(saving || audience == store.detail?.shares)
                     .padding(.horizontal, 20)
@@ -119,7 +119,7 @@ struct MailShareSheet: View {
             do {
                 try await store.share(value)
                 Haptics.success()
-                env.toasts.show(value.isEmpty ? "No longer shared on its own" : "Shared", kind: .success)
+                env.toasts.show(value.isEmpty ? String(localized: "No longer shared on its own") : String(localized: "Shared"), kind: .success)
                 dismiss()
             } catch {
                 env.toasts.error(error)
@@ -187,7 +187,7 @@ struct MailAssignSheet: View {
                         ForEach(Array(people.enumerated()), id: \.element.id) { index, member in
                             if index > 0 { Hairline(inset: 56) }
                             Button { toggle(member.id) } label: {
-                                MailPickRow(title: member.id == me ? "\(member.user.name) (you)" : member.user.name, subtitle: member.role.title, selected: picked.contains(member.id)) {
+                                MailPickRow(title: member.id == me ? String(localized: "\(member.user.name) (you)") : member.user.name, subtitle: member.role.title, selected: picked.contains(member.id)) {
                                     Avatar(name: member.user.name, url: member.user.avatarURL, seed: member.id, size: 30)
                                 }
                             }
@@ -199,7 +199,7 @@ struct MailAssignSheet: View {
             }
             .background(Theme.chrome.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) {
-                Button { save() } label: { ButtonLabel(title: picked.isEmpty ? "Unassign" : "Save", busy: saving) }
+                Button { save() } label: { ButtonLabel(title: picked.isEmpty ? String(localized: "Unassign") : String(localized: "Save"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(saving || picked == (store.thread?.assignees.map(\.id) ?? []))
                     .padding(.horizontal, 20)
@@ -273,7 +273,7 @@ struct MailFolderSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if mode == .move {
                         if onCategory != nil, !categories.isEmpty {
-                            SectionLabel("Categories")
+                            SectionLabel(String(localized: "Categories"))
                             Panel { categoryList }
                             if let sender {
                                 Toggle(isOn: $always) {
@@ -285,18 +285,18 @@ struct MailFolderSheet: View {
                                 .tint(Theme.inverse)
                                 .padding(.horizontal, 4)
                             }
-                            SectionLabel("Mail")
+                            SectionLabel(String(localized: "Mail"))
                         }
                         Panel { list(systemFolders) }
                         let custom = mail.customFolders(of: accountID).filter { !$0.isLabel || isGoogle }
                         if !custom.isEmpty {
-                            SectionLabel(isGoogle ? "Labels" : "Folders")
+                            SectionLabel(isGoogle ? String(localized: "Labels") : String(localized: "Folders"))
                             Panel { list(custom) }
                         }
                     } else {
                         let labels = mail.customFolders(of: accountID).filter(\.isLabel)
                         if labels.isEmpty {
-                            EmptyState(symbol: "tag", title: "No labels yet", message: "Labels made in the mail account show up here.")
+                            EmptyState(symbol: "tag", title: String(localized: "No labels yet"), message: String(localized: "Labels made in the mail account show up here."))
                         } else {
                             Panel { list(labels) }
                             Text("A conversation can carry several labels. Changes reach the mail account too.")
@@ -308,7 +308,7 @@ struct MailFolderSheet: View {
                 .padding(20)
             }
             .background(Theme.chrome.ignoresSafeArea())
-            .navigationTitle(mode == .move ? "Move to" : "Labels")
+            .navigationTitle(mode == .move ? String(localized: "Move to") : String(localized: "Labels"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { SheetButton(.confirm, "Done") { dismiss() } }
@@ -472,7 +472,7 @@ struct MailDetailsSheet: View {
                             withAnimation(Motion.snappy) { showHeaders.toggle() }
                         } label: {
                             HStack {
-                                Text(showHeaders ? "Hide original headers" : "Show original headers").font(ODFont.sans(14, weight: .medium))
+                                Text(showHeaders ? String(localized: "Hide original headers") : String(localized: "Show original headers")).font(ODFont.sans(14, weight: .medium))
                                 Spacer()
                                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(showHeaders ? 180 : 0))
                             }
@@ -521,9 +521,9 @@ struct MailDetailsSheet: View {
         guard let details else { return nil }
         switch details.warning {
         case "spoofed", "failed":
-            return Notice(text: "Be careful with this message. It failed its sender's checks, so it may not really be from \(domain). Don't open its links or files unless you are sure.", tone: .red, symbol: "exclamationmark.triangle.fill")
+            return Notice(text: String(localized: "Be careful with this message. It failed its sender's checks, so it may not really be from \(domain). Don't open its links or files unless you are sure."), tone: .red, symbol: "exclamationmark.triangle.fill")
         case "unverified":
-            return Notice(text: "This sender couldn't be verified. Nothing confirms this message came from \(domain). Take care with its links and files.", tone: .amber, symbol: "questionmark.diamond")
+            return Notice(text: String(localized: "This sender couldn't be verified. Nothing confirms this message came from \(domain). Take care with its links and files."), tone: .amber, symbol: "questionmark.diamond")
         default:
             return nil
         }
@@ -596,7 +596,7 @@ struct MailPersonSheet: View {
                             Text(name).font(ODFont.sans(20, weight: .semibold)).tracking(-0.3).foregroundStyle(Theme.fg)
                             Text(address.email).font(ODFont.sans(14)).foregroundStyle(Theme.fg3).textSelection(.enabled)
                         }
-                        Button { act(.write(address.email)) } label: { ButtonLabel(title: "Write", symbol: "square.and.pencil") }
+                        Button { act(.write(address.email)) } label: { ButtonLabel(title: String(localized: "Write"), symbol: "square.and.pencil") }
                             .buttonStyle(InkButtonStyle(fullWidth: false, height: 38))
                             .padding(.top, 4)
                     }
@@ -607,7 +607,7 @@ struct MailPersonSheet: View {
                             stat("Since", person.firstAt.map { Format.shortDate($0) } ?? "–")
                             stat("Last", person.lastAt.map { Format.relShort($0) } ?? "–")
                         }
-                        SectionLabel("Other conversations")
+                        SectionLabel(String(localized: "Other conversations"))
                         if person.threads.isEmpty {
                             Text("No other conversations with \(name) in the mail you can see.")
                                 .font(ODFont.sans(14))
@@ -628,7 +628,7 @@ struct MailPersonSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                         }
                         if !person.files.isEmpty {
-                            SectionLabel("Files from \(name)")
+                            SectionLabel(String(localized: "Files from \(name)"))
                             VStack(spacing: 8) {
                                 ForEach(person.files) { file in
                                     Button { act(.file(file)) } label: {

@@ -16,7 +16,7 @@ struct InboxSelectHeader: View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
                 if column == nil { close }
-                Text(allMatching ? "All matching" : count == 0 ? "Select tickets" : "\(count) selected")
+                Text(allMatching ? String(localized: "All matching") : count == 0 ? String(localized: "Select tickets") : String(localized: "\(count) selected"))
                     .font(ODFont.sans(19, weight: .semibold))
                     .tracking(-0.4)
                     .foregroundStyle(Theme.fg)
@@ -28,7 +28,7 @@ struct InboxSelectHeader: View {
                     Haptics.selection()
                     onAll()
                 } label: {
-                    Text(allSelected ? "Deselect all" : "Select all")
+                    Text(allSelected ? String(localized: "Deselect all") : String(localized: "Select all"))
                         .font(ODFont.sans(14.5, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .padding(.horizontal, 16)
@@ -46,7 +46,7 @@ struct InboxSelectHeader: View {
     }
 
     private var close: some View {
-        GlassCircleButton(symbol: "xmark", label: "Done selecting", action: onClose)
+        GlassCircleButton(symbol: "xmark", label: String(localized: "Done selecting"), action: onClose)
     }
 }
 
@@ -82,7 +82,7 @@ struct InboxBulkBar: View {
     var body: some View {
         let stack = axis == .vertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 0))
         stack {
-            action("Assign", symbol: "person.crop.circle") { sheet = .assign }
+            action(String(localized: "Assign"), symbol: "person.crop.circle") { sheet = .assign }
             Menu {
                 let display = env.statusDisplay
                 ForEach(display.offered()) { status in
@@ -93,7 +93,7 @@ struct InboxBulkBar: View {
                     }
                 }
             } label: {
-                caption("Status", symbol: "circle.dashed")
+                caption(String(localized: "Status"), symbol: "circle.dashed")
             }
             .menuOrder(.fixed)
             Menu {
@@ -103,10 +103,10 @@ struct InboxBulkBar: View {
                     }
                 }
             } label: {
-                caption("Priority", symbol: "cellularbars")
+                caption(String(localized: "Priority"), symbol: "cellularbars")
             }
             .menuOrder(.fixed)
-            action("Label", symbol: "tag") { sheet = .labels }
+            action(String(localized: "Label"), symbol: "tag") { sheet = .labels }
             Menu {
                 if !allMatching {
                     Button { sheet = .team } label: { Label("Move to team\u{2026}", systemImage: "person.3") }
@@ -129,7 +129,7 @@ struct InboxBulkBar: View {
                 }
                 Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", systemImage: "trash") }
             } label: {
-                caption("More", symbol: "ellipsis")
+                caption(String(localized: "More"), symbol: "ellipsis")
             }
             .menuOrder(.fixed)
         }
@@ -147,27 +147,27 @@ struct InboxBulkBar: View {
                 case .assign:
                     AssigneePicker(current: commonAssignee) { id in
                         let name = id.flatMap { env.directory.member($0)?.user.name }
-                        let done = id == nil ? "Unassigned \(things)" : id == env.session.user?.id ? "Assigned \(things) to you" : "Assigned \(things) to \(name ?? "a teammate")"
+                        let done = id == nil ? String(localized: "Unassigned \(things)") : id == env.session.user?.id ? String(localized: "Assigned \(things) to you") : String(localized: "Assigned \(things) to \(name ?? "a teammate")")
                         run(TicketPatch(assigneeID: id.map { .set($0) } ?? .clear), done: done)
                     }
                 case .team:
                     TeamPicker(current: commonTeam) { id in
                         let name = env.directory.team(id)?.name
-                        run(TicketPatch(teamID: id.map { .set($0) } ?? .clear), done: id == nil ? "Removed \(things) from their team" : "Moved \(things) to \(name ?? "the team")")
+                        run(TicketPatch(teamID: id.map { .set($0) } ?? .clear), done: id == nil ? String(localized: "Removed \(things) from their team") : String(localized: "Moved \(things) to \(name ?? "the team")"))
                     }
                 case .labels:
                     LabelPicker(current: []) { add, _ in
                         guard !add.isEmpty else { return }
                         let refs = add.map { name in env.directory.tag(named: name)?.ref ?? TagRef(id: "tmp-" + name, name: name, color: nil, groupID: nil) }
-                        run(TicketPatch(addTags: add), tags: refs, done: add.count == 1 ? "Labelled \(things) \(add[0])" : "Added \(add.count) labels to \(things)")
+                        run(TicketPatch(addTags: add), tags: refs, done: add.count == 1 ? String(localized: "Labelled \(things) \(add[0])") : String(localized: "Added \(add.count) labels to \(things)"))
                     }
                 }
             }
             .presentationDetents([.medium, .large])
             .presentationCornerRadius(Theme.Radius.sheet)
         }
-        .confirmationDialog(allMatching ? "Delete all matching tickets?" : "Delete \(things)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(allMatching ? "Delete all matching tickets" : "Delete \(things)", role: .destructive) { delete() }
+        .confirmationDialog(allMatching ? String(localized: "Delete all matching tickets?") : String(localized: "Delete \(things)?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(allMatching ? String(localized: "Delete all matching tickets") : String(localized: "Delete \(things)"), role: .destructive) { delete() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(allMatching ? "Every ticket matching this list will be deleted for everyone in the workspace." : "\(n == 1 ? "This ticket" : "\(n) tickets") will be deleted for everyone in the workspace.")
@@ -246,7 +246,7 @@ struct InboxBulkBar: View {
                 Haptics.success()
                 onDone()
                 if let undo {
-                    env.toasts.show(Toast(message: done, kind: .success, actionTitle: "Undo") {
+                    env.toasts.show(Toast(message: done, kind: .success, actionTitle: String(localized: "Undo")) {
                         Task {
                             do {
                                 try await env.inbox.bulk(ids, undo, members: env.directory.members, meRef: env.session.userRef)
@@ -268,7 +268,7 @@ struct InboxBulkBar: View {
     }
 
     private func spam(_ on: Bool) {
-        run(TicketPatch(spam: on), done: on ? "Marked \(things) as spam" : "Moved \(things) out of spam", undo: TicketPatch(spam: !on))
+        run(TicketPatch(spam: on), done: on ? String(localized: "Marked \(things) as spam") : String(localized: "Moved \(things) out of spam"), undo: TicketPatch(spam: !on))
     }
 
     private func delete() {
@@ -281,12 +281,12 @@ struct InboxBulkBar: View {
                     let deleted = try await env.inbox.bulkDeleteMatching()
                     Haptics.success()
                     onDone()
-                    env.toasts.show("Deleted \(Format.plural(deleted, "ticket"))", kind: .success)
+                    env.toasts.show(String(localized: "Deleted \(Format.plural(deleted, "ticket"))"), kind: .success)
                 } else {
                     try await env.inbox.bulkDelete(ids)
                     Haptics.success()
                     onDone()
-                    env.toasts.show("Deleted \(things)", kind: .success)
+                    env.toasts.show(String(localized: "Deleted \(things)"), kind: .success)
                 }
                 env.directory.scheduleCounts()
             } catch {

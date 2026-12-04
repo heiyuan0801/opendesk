@@ -25,6 +25,10 @@ struct PresenceViewer: Hashable, Sendable, Identifiable {
     var avatar: String?
     var state: State
     var id: String { userID }
+
+    var activityLabel: String {
+        state == .replying ? String(localized: "\(name) is replying") : String(localized: "\(name) is viewing")
+    }
 }
 
 struct TypingAgent: Hashable, Sendable {

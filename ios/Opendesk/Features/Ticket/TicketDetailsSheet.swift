@@ -73,30 +73,30 @@ struct TicketDetailsSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel("Properties")
             Panel {
-                row("Status", sheet: .status) {
+                row(String(localized: "Status"), sheet: .status) {
                     StatusIcon(status: ticket.status, size: 13)
                     Text(env.statusDisplay.title(ticket.status))
                 }
                 Hairline(inset: 14)
-                row("Priority", sheet: .priority) {
+                row(String(localized: "Priority"), sheet: .priority) {
                     PriorityIcon(priority: ticket.priority, size: 13)
                     Text(ticket.priority.title)
                 }
                 Hairline(inset: 14)
-                row("Severity", sheet: .severity) {
+                row(String(localized: "Severity"), sheet: .severity) {
                     if let severity = ticket.severity { SeverityChip(severity: severity) } else { Text("None").foregroundStyle(Theme.fg4) }
                 }
                 Hairline(inset: 14)
-                row("Assignee", sheet: .assignee) {
+                row(String(localized: "Assignee"), sheet: .assignee) {
                     if let assignee = ticket.assignee {
                         Avatar(name: assignee.name, url: assignee.avatarURL, seed: assignee.id, size: 20)
-                        Text(assignee.id == c.me?.id ? "You" : assignee.name)
+                        Text(assignee.id == c.me?.id ? String(localized: "You") : assignee.name)
                     } else {
                         Text("Unassigned").foregroundStyle(Theme.fg4)
                     }
                 }
                 Hairline(inset: 14)
-                row("Team", sheet: .team) {
+                row(String(localized: "Team"), sheet: .team) {
                     if let team = ticket.teamID.flatMap({ env.directory.team($0) }) {
                         Text(team.name)
                     } else {
@@ -149,7 +149,7 @@ struct TicketDetailsSheet: View {
                 Button {
                     UIPasteboard.general.string = alias
                     Haptics.success()
-                    env.toasts.show("Reference copied", kind: .success)
+                    env.toasts.show(String(localized: "Reference copied"), kind: .success)
                 } label: {
                     Image(systemName: "doc.on.doc").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.fg3)
                         .frame(width: 28, height: 28).contentShape(Rectangle())
@@ -267,7 +267,7 @@ struct TicketDetailsSheet: View {
                 if field.type == .select, let id = value?.string, let option = field.options.first(where: { $0.id == id || $0.label == id }) {
                     LabelChip(name: option.label, color: option.color)
                 } else {
-                    Text(shown ?? "Empty")
+                    Text(shown ?? String(localized: "Empty"))
                         .font(ODFont.sans(14.5, weight: shown == nil ? .regular : .medium))
                         .foregroundStyle(shown == nil ? Theme.fg4 : Theme.fg)
                         .lineLimit(1)
@@ -288,13 +288,13 @@ struct TicketDetailsSheet: View {
         if let ref = ticket.contact {
             let full = store.contact
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Customer")
+                SectionLabel(String(localized: "Customer"))
                 Panel {
                     Button(action: c.openContact) {
                         HStack(spacing: 12) {
                             Avatar(name: ref.name, url: ref.avatarURL, seed: ref.id, size: 40)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(ref.name.isEmpty ? (ref.email ?? "Customer") : ref.name)
+                                Text(ref.name.isEmpty ? (ref.email ?? String(localized: "Customer")) : ref.name)
                                     .font(ODFont.sans(15.5, weight: .semibold)).foregroundStyle(Theme.fg).lineLimit(1)
                                 if let email = ref.email {
                                     Text(email).font(ODFont.sans(13)).foregroundStyle(Theme.fg3).lineLimit(1)
@@ -371,7 +371,7 @@ struct TicketDetailsSheet: View {
         let others = store.otherTickets
         if !others.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(contact.map { $0.ticketCount > 1 ? "Other tickets (\($0.ticketCount - 1))" : "Other tickets" } ?? "Other tickets")
+                SectionLabel(contact.map { $0.ticketCount > 1 ? String(localized: "Other tickets (\($0.ticketCount - 1))") : String(localized: "Other tickets") } ?? String(localized: "Other tickets"))
                     .padding(.top, 6)
                 Panel {
                     ForEach(Array(others.prefix(5).enumerated()), id: \.element.id) { index, other in
@@ -393,11 +393,11 @@ struct TicketDetailsSheet: View {
                 SectionLabel("Timers")
                 Panel {
                     if let due = sla?.firstResponseDueAt {
-                        timer("First response", due: due, met: ticket.firstRespondedAt, breached: sla?.breached == true && ticket.firstRespondedAt == nil)
+                        timer(String(localized: "First response"), due: due, met: ticket.firstRespondedAt, breached: sla?.breached == true && ticket.firstRespondedAt == nil)
                     }
                     if let due = sla?.resolutionDueAt {
                         if sla?.firstResponseDueAt != nil { Hairline(inset: 14) }
-                        timer("Resolution", due: due, met: ticket.solvedAt, breached: sla?.breached == true && ticket.firstRespondedAt != nil && ticket.solvedAt == nil)
+                        timer(String(localized: "Resolution"), due: due, met: ticket.solvedAt, breached: sla?.breached == true && ticket.firstRespondedAt != nil && ticket.solvedAt == nil)
                     }
                     if let snoozed {
                         if sla?.firstResponseDueAt != nil || sla?.resolutionDueAt != nil { Hairline(inset: 14) }
@@ -440,7 +440,7 @@ struct TicketDetailsSheet: View {
         let detail: String
         if let met {
             tone = met <= due ? .green : .red
-            detail = met <= due ? "Met \(Format.relLong(met))" : "Met late, \(Format.relLong(met))"
+            detail = met <= due ? String(localized: "Met \(Format.relLong(met))") : String(localized: "Met late, \(Format.relLong(met))")
         } else {
             let left = due.timeIntervalSince(AppClock.now) / 60
             if breached || left < 0 {
@@ -540,25 +540,25 @@ struct TicketDetailsSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel("Conversation")
             Panel {
-                info("Channel", ticket.channel.title)
+                info(String(localized: "Channel"), ticket.channel.title)
                 if ticket.channel == .email, let mailbox = store.replyAddress {
                     Hairline(inset: 14)
-                    info("Mailbox", mailbox.email)
+                    info(String(localized: "Mailbox"), mailbox.email)
                 }
                 Hairline(inset: 14)
-                info("Received", Format.fullDate(ticket.createdAt))
+                info(String(localized: "Received"), Format.fullDate(ticket.createdAt))
                 Hairline(inset: 14)
-                info("Last message", Format.fullDate(ticket.lastMessageAt))
+                info(String(localized: "Last message"), Format.fullDate(ticket.lastMessageAt))
                 if let first = ticket.firstRespondedAt {
                     Hairline(inset: 14)
-                    info("First response", Format.fullDate(first))
+                    info(String(localized: "First response"), Format.fullDate(first))
                 }
                 if let solved = ticket.solvedAt {
                     Hairline(inset: 14)
-                    info("Solved", Format.fullDate(solved))
+                    info(String(localized: "Solved"), Format.fullDate(solved))
                 }
                 Hairline(inset: 14)
-                info("Messages", "\(ticket.messageCount)")
+                info(String(localized: "Messages"), "\(ticket.messageCount)")
             }
             Button(action: c.copyLink) {
                 Label("Copy link", systemImage: "link")

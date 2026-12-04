@@ -86,22 +86,22 @@ struct InboxSummaryStrip: View {
                             .accessibilityHint("These numbers count only the tickets loaded so far. Scroll down to load more.")
                     }
                     if summary.awaiting > 0 {
-                        item(n: summary.awaiting, label: "awaiting reply", active: false, action: nil) {
+                        item(n: summary.awaiting, label: String(localized: "awaiting reply"), active: false, action: nil) {
                             Circle().fill(Tone.blue.solid).frame(width: 6, height: 6)
                         }
                     }
                     if summary.urgent > 0 || urgentOnly {
-                        item(n: summary.urgent, label: "urgent", active: urgentOnly, hint: urgentOnly ? "Show all priorities" : "Show urgent only", action: onUrgent) {
+                        item(n: summary.urgent, label: String(localized: "urgent"), active: urgentOnly, hint: urgentOnly ? String(localized: "Show all priorities") : String(localized: "Show urgent only"), action: onUrgent) {
                             PriorityIcon(priority: .urgent, size: 12)
                         }
                     }
                     if summary.overdue > 0 {
-                        item(n: summary.overdue, label: "overdue", active: byDue, hint: byDue ? "Sort by last activity" : "Sort by SLA due", action: onDue) {
+                        item(n: summary.overdue, label: String(localized: "overdue"), active: byDue, hint: byDue ? String(localized: "Sort by last activity") : String(localized: "Sort by SLA due"), action: onDue) {
                             PingDot(color: Tone.red.solid, size: 6)
                         }
                     }
                     if summary.dueSoon > 0 {
-                        item(n: summary.dueSoon, label: "due soon", active: byDue, hint: byDue ? "Sort by last activity" : "Sort by SLA due", action: onDue) {
+                        item(n: summary.dueSoon, label: String(localized: "due soon"), active: byDue, hint: byDue ? String(localized: "Sort by last activity") : String(localized: "Sort by SLA due"), action: onDue) {
                             Circle().fill(Tone.amber.solid).frame(width: 6, height: 6)
                         }
                     }
@@ -276,17 +276,17 @@ struct InboxActiveFilters: View {
         }
         for value in (Severity.allCases.map(\.rawValue) + [InboxFilters.noSeverity]) where filters.severities.contains(value) {
             let severity = Severity(rawValue: value)
-            out.append(Chip(id: "s." + value, title: severity?.title ?? "No severity", mark: AnyView(severity.map { AnyView(SeverityChip(severity: $0)) } ?? AnyView(EmptyView())), remove: update { $0.severities.remove(value) }))
+            out.append(Chip(id: "s." + value, title: severity?.title ?? String(localized: "No severity"), mark: AnyView(severity.map { AnyView(SeverityChip(severity: $0)) } ?? AnyView(EmptyView())), remove: update { $0.severities.remove(value) }))
         }
         if let channel = filters.channel {
             out.append(Chip(id: "c", title: channel.title, mark: AnyView(Image(systemName: channel.symbol).font(.system(size: 10)).foregroundStyle(Theme.fg3)), remove: update { $0.channel = nil }))
         }
         for channel in Channel.allCases where filters.channelsNot.contains(channel) {
-            out.append(Chip(id: "c!." + channel.rawValue, title: "Not \(channel.title.lowercased())", mark: AnyView(Self.notMark), remove: update { $0.channelsNot.remove(channel) }))
+            out.append(Chip(id: "c!." + channel.rawValue, title: String(localized: "Not \(channel.title.lowercased())"), mark: AnyView(Self.notMark), remove: update { $0.channelsNot.remove(channel) }))
         }
         if inbox.scope.teamID == nil {
             func teamTitle(_ value: String) -> String {
-                value == InboxScope.myTeams ? "My teams" : value == InboxFilters.noTeam ? "No team" : env.directory.team(value)?.name ?? "Team"
+                value == InboxScope.myTeams ? String(localized: "My teams") : value == InboxFilters.noTeam ? String(localized: "No team") : env.directory.team(value)?.name ?? String(localized: "Team")
             }
             for value in filters.teams.sorted() {
                 let title = teamTitle(value)
@@ -294,7 +294,7 @@ struct InboxActiveFilters: View {
             }
             for value in filters.teamsNot.sorted() {
                 let title = teamTitle(value)
-                let said = value == InboxScope.myTeams ? "Not my teams" : value == InboxFilters.noTeam ? "Has a team" : "Not \(title)"
+                let said = value == InboxScope.myTeams ? String(localized: "Not my teams") : value == InboxFilters.noTeam ? String(localized: "Has a team") : String(localized: "Not \(title)")
                 out.append(Chip(id: "t!." + value, title: said, mark: AnyView(Self.notMark), remove: update { $0.teamsNot.remove(value) }))
             }
         }
@@ -302,19 +302,19 @@ struct InboxActiveFilters: View {
             out.append(Chip(id: "l." + tag.lowercased(), title: tag, mark: AnyView(Circle().fill(Tone(label: env.directory.tag(named: tag)?.color).solid).frame(width: 7, height: 7)), remove: update { $0.tags.remove(tag) }))
         }
         for tag in filters.tagsNot.sorted() {
-            out.append(Chip(id: "l!." + tag.lowercased(), title: "Without \(tag)", mark: AnyView(Self.notMark), remove: update { $0.tagsNot.remove(tag) }))
+            out.append(Chip(id: "l!." + tag.lowercased(), title: String(localized: "Without \(tag)"), mark: AnyView(Self.notMark), remove: update { $0.tagsNot.remove(tag) }))
         }
         if filters.untagged {
-            out.append(Chip(id: "l0", title: "No label", mark: AnyView(Image(systemName: "tag.slash").font(.system(size: 10)).foregroundStyle(Theme.fg3)), remove: update { $0.untagged = false }))
+            out.append(Chip(id: "l0", title: String(localized: "No label"), mark: AnyView(Image(systemName: "tag.slash").font(.system(size: 10)).foregroundStyle(Theme.fg3)), remove: update { $0.untagged = false }))
         }
         // A ticket inbox is already one address.
         if inbox.scope.mailboxID == nil, let id = filters.mailboxID {
-            let title = inbox.mailboxes.first { $0.id == id }?.email ?? "Address"
+            let title = inbox.mailboxes.first { $0.id == id }?.email ?? String(localized: "Address")
             out.append(Chip(id: "m", title: title, mark: AnyView(Image(systemName: "at").font(.system(size: 10)).foregroundStyle(Theme.fg3)), remove: update { $0.mailboxID = nil }))
         }
         for id in filters.mailboxesNot.sorted() where inbox.scope.mailboxID == nil {
             let title = inbox.mailboxes.first { $0.id == id }?.email ?? "an address"
-            out.append(Chip(id: "m!." + id, title: "Not \(title)", mark: AnyView(Self.notMark), remove: update { $0.mailboxesNot.remove(id) }))
+            out.append(Chip(id: "m!." + id, title: String(localized: "Not \(title)"), mark: AnyView(Self.notMark), remove: update { $0.mailboxesNot.remove(id) }))
         }
         if let address = filters.receivedAt {
             out.append(Chip(id: "r", title: address, mark: AnyView(Image(systemName: "at").font(.system(size: 10)).foregroundStyle(Theme.fg3)), remove: update { $0.receivedAt = nil }))
@@ -338,8 +338,8 @@ enum InboxFieldText {
         guard let field else { return raw }
         switch field.type {
         case .select, .multiSelect: return field.options.first { $0.id == raw }?.label ?? raw
-        case .user: return raw == "me" ? "Me" : members.first { $0.id == raw }?.user.name ?? raw
-        case .checkbox: return raw == "true" ? "Yes" : "No"
+        case .user: return raw == "me" ? String(localized: "Me") : members.first { $0.id == raw }?.user.name ?? raw
+        case .checkbox: return raw == "true" ? String(localized: "Yes") : String(localized: "No")
         default: return raw
         }
     }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_media_photos_videos">"照片和视频"</string>
+    <string name="ticket_media_files">"文件"</string>
+    <string name="ticket_media_photo">"图片"</string>
+    <string name="ticket_media_video">"视频"</string>
+    <string name="ticket_media_upload_failed">"上传失败"</string>
+    <string name="ticket_media_limit">"最多可添加 %1$d 个附件。"</string>
+    <string name="ticket_media_preview_unavailable">"无法预览此附件。"</string>
+    <string name="ticket_media_remove">"移除 %1$s"</string>
+    <string name="ticket_media_count">"附件（%1$d）"</string>
+    <string name="ticket_media_translate_reply">"翻译回复"</string>
+    <string name="ticket_media_customer_language">"客户的语言"</string>
+    <string name="ticket_media_choose_reply_language">"请选择回复语言。"</string>
+    <string name="ticket_media_translation_unavailable">"当前工作区的翻译服务不可用。"</string>
+</resources>

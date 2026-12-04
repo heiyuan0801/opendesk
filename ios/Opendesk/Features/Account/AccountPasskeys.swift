@@ -14,8 +14,8 @@ final class AccountPasskeyRegistrar: NSObject, ASAuthorizationControllerDelegate
         var errorDescription: String? {
             switch self {
             case .cancelled: nil
-            case .badOptions: "The server sent passkey options the app can't use."
-            case .failed: "The passkey wasn't saved. Try again."
+            case .badOptions: String(localized: "The server sent passkey options the app can't use.")
+            case .failed: String(localized: "The passkey wasn't saved. Try again.")
             }
         }
     }
@@ -123,8 +123,8 @@ struct AccountPasskeysSection: View {
 
     var body: some View {
         AccountSection(
-            title: "Passkeys",
-            footer: "Sign in with Face ID or your device's lock instead of a password. Passkeys in iCloud Keychain work on your other Apple devices too."
+            title: String(localized: "Passkeys"),
+            footer: String(localized: "Sign in with Face ID or your device's lock instead of a password. Passkeys in iCloud Keychain work on your other Apple devices too.")
         ) {
             if !store.passkeysLoaded {
                 SkeletonRows(count: 1)
@@ -135,7 +135,7 @@ struct AccountPasskeysSection: View {
                 }
                 if !store.passkeys.isEmpty { AccountDivider() }
                 Button(action: add) {
-                    AccountRow(symbol: "plus", tone: .green, title: store.passkeys.isEmpty ? "Add a passkey" : "Add another passkey", subtitle: store.passkeys.isEmpty ? "Saved on this \(AppInfo.device) and in iCloud Keychain" : nil) {
+                    AccountRow(symbol: "plus", tone: .green, title: store.passkeys.isEmpty ? String(localized: "Add a passkey") : String(localized: "Add another passkey"), subtitle: store.passkeys.isEmpty ? String(localized: "Saved on this \(AppInfo.device) and in iCloud Keychain") : nil) {
                         if adding { ProgressView().controlSize(.small) }
                     }
                 }
@@ -163,9 +163,9 @@ struct AccountPasskeysSection: View {
                 Button("Rename", systemImage: "pencil") { renaming = passkey }
                 Button("Remove", systemImage: "trash", role: .destructive) {
                     confirm = AccountConfirm(
-                        title: "Remove \u{201C}\(passkey.name)\u{201D}?",
-                        message: "You can't sign in with this passkey any more. Your password and other passkeys still work.",
-                        confirmTitle: "Remove passkey"
+                        title: String(localized: "Remove \u{201C}\(passkey.name)\u{201D}?"),
+                        message: String(localized: "You can't sign in with this passkey any more. Your password and other passkeys still work."),
+                        confirmTitle: String(localized: "Remove passkey")
                     ) { await remove(passkey) }
                 }
             } label: {
@@ -196,9 +196,9 @@ struct AccountPasskeysSection: View {
             } catch let failure as AccountPasskeyRegistrar.Failure where failure == .cancelled {
                 return
             } catch let error as APIError where error.code == "passkey_exists" {
-                env.toasts.show("This \(AppInfo.device) already has a passkey for your account.", kind: .info)
+                env.toasts.show(String(localized: "This \(AppInfo.device) already has a passkey for your account."), kind: .info)
             } catch let error as APIError where error.code == "passkey_limit" {
-                env.toasts.show("An account can have 25 passkeys. Remove one to add another.", kind: .error)
+                env.toasts.show(String(localized: "An account can have 25 passkeys. Remove one to add another."), kind: .error)
             } catch {
                 env.toasts.error(error)
             }
@@ -211,14 +211,14 @@ struct AccountPasskeysSection: View {
         let credential = try await registrar.register(options: begin.options, fallbackRP: rp)
         try await store.finishPasskey(token: begin.passkeyToken, credential: credential, name: UIDevice.current.name)
         Haptics.success()
-        env.toasts.show("Passkey added", kind: .success)
+        env.toasts.show(String(localized: "Passkey added"), kind: .success)
     }
 
     private func remove(_ passkey: Passkey) async {
         do {
             try await store.guarded {
                 try await store.deletePasskey(passkey)
-                env.toasts.show("Passkey removed", kind: .success)
+                env.toasts.show(String(localized: "Passkey removed"), kind: .success)
             }
         } catch {
             env.toasts.error(error)
@@ -247,9 +247,9 @@ private struct AccountRenamePasskeySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            AccountSheetHeader(title: "Rename passkey") { dismiss() }
-            ODTextField(label: "Name", text: $name, prompt: "Work laptop", submitLabel: .done) { save() }
-            Button(action: save) { ButtonLabel(title: "Save", busy: saving) }
+            AccountSheetHeader(title: String(localized: "Rename passkey")) { dismiss() }
+            ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Work laptop"), submitLabel: .done) { save() }
+            Button(action: save) { ButtonLabel(title: String(localized: "Save"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(!valid || saving)
         }

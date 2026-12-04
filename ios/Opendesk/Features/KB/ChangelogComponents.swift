@@ -103,7 +103,7 @@ struct ChangelogRow: View {
     }
 
     private var month: String {
-        guard let date = entry.publishedAt else { return "DRAFT" }
+        guard let date = entry.publishedAt else { return String(localized: "DRAFT") }
         return date.formatted(.dateTime.month(.abbreviated)).uppercased()
     }
 
@@ -124,7 +124,7 @@ struct ChangelogCategoryStrip: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                chip(nil, title: "All categories", tone: nil)
+                chip(nil, title: String(localized: "All categories"), tone: nil)
                 ForEach(categories) { category in
                     chip(category.name, title: category.name, tone: ChangelogCategories.tone(category.name), count: category.count)
                 }
@@ -204,7 +204,7 @@ struct ChangelogCategorySheet: View {
                         .font(ODFont.footnote)
                         .foregroundStyle(Theme.fg3)
                     if !suggestions.isEmpty {
-                        SectionLabel("Used before")
+                        SectionLabel(String(localized: "Used before"))
                         Panel {
                             ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, category in
                                 if index > 0 { Hairline(inset: 36) }

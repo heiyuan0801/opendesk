@@ -181,13 +181,13 @@ struct SpaceRowBuilder {
 
     func sectionTitle(_ id: String, workspace: String) -> String {
         switch id {
-        case "inbox": collab(workspace) == true ? "Tickets" : "Inbox"
-        case "mail": "Mail"
-        case "teams": "Teams"
-        case "views": "Views"
-        case "favorites": "Favorites"
-        case "pages": "Pages"
-        default: "Workspace"
+        case "inbox": collab(workspace) == true ? String(localized: "Tickets") : String(localized: "Inbox")
+        case "mail": String(localized: "Mail")
+        case "teams": String(localized: "Teams")
+        case "views": String(localized: "Views")
+        case "favorites": String(localized: "Favorites")
+        case "pages": String(localized: "Pages")
+        default: String(localized: "Workspace")
         }
     }
 
@@ -264,7 +264,7 @@ struct SpaceRowBuilder {
             return model(folder.title, .symbol(folder.symbol), folder.count(in: counts), .folder(folder), area == .tickets && env.inbox.scope == .folder(folder))
         case .team:
             if id == InboxScope.myTeams {
-                return model("My teams", .symbol("person.3"), counts?.myTeams?.unassigned, .team(id), area == .tickets && env.inbox.scope.teamID == id)
+                return model(String(localized: "My teams"), .symbol("person.3"), counts?.myTeams?.unassigned, .team(id), area == .tickets && env.inbox.scope.teamID == id)
             }
             guard let team = teams(workspace).first(where: { $0.id == id }) else { return nil }
             return model(team.name, .team(id: team.id, name: team.name), counts?.teams[id]?.unassigned, .team(id), area == .tickets && env.inbox.scope.teamID == id)
@@ -274,7 +274,7 @@ struct SpaceRowBuilder {
         case .box:
             guard ["inbox", "shared", "assigned"].contains(id), let box = MailBox(rawValue: id) else { return nil }
             let scope = MailStore.shared.scope
-            return model(box == .inbox ? "All inboxes" : box.title, .symbol(box.symbol), mail?.boxes[id], .mailBox(box),
+            return model(box == .inbox ? String(localized: "All inboxes") : box.title, .symbol(box.symbol), mail?.boxes[id], .mailBox(box),
                          area == .mail && scope.box == box && scope.accountID == nil && scope.folderID == nil)
         case .account:
             guard let account = accounts(workspace).first(where: { $0.id == id }) else { return nil }
@@ -327,14 +327,14 @@ struct SpaceRowBuilder {
             return (item.name ?? model.title, item.icon.map { .emoji($0) } ?? model.mark)
         }
         let fallback: (String, String) = switch item.kind {
-        case .team: ("A team", "person.3")
-        case .view: ("A view", "square.stack")
-        case .account: ("A mail account", "envelope")
-        case .folder: ("A mail folder", "folder")
-        case .wikiPage: ("A page", "doc.text")
-        case .wikiSpace: ("A teamspace", "person.3")
-        case .mailbox: ("A ticket inbox", "tray.2")
-        default: ("Something no longer here", "questionmark.circle")
+        case .team: (String(localized: "A team"), "person.3")
+        case .view: (String(localized: "A view"), "square.stack")
+        case .account: (String(localized: "A mail account"), "envelope")
+        case .folder: (String(localized: "A mail folder"), "folder")
+        case .wikiPage: (String(localized: "A page"), "doc.text")
+        case .wikiSpace: (String(localized: "A teamspace"), "person.3")
+        case .mailbox: (String(localized: "A ticket inbox"), "tray.2")
+        default: (String(localized: "Something no longer here"), "questionmark.circle")
         }
         return (item.name ?? fallback.0, .symbol(fallback.1))
     }
@@ -421,9 +421,9 @@ struct SpaceSidebar: View {
                     Panel {
                         EmptyState(
                             symbol: "square.stack.3d.up",
-                            title: "Nothing to show here yet",
-                            message: "Add folders, teams, views, mail and pages from any of your workspaces.",
-                            actionTitle: "Edit Space",
+                            title: String(localized: "Nothing to show here yet"),
+                            message: String(localized: "Add folders, teams, views, mail and pages from any of your workspaces."),
+                            actionTitle: String(localized: "Edit Space"),
                             action: onEdit
                         )
                     }

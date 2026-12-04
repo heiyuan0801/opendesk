@@ -8,7 +8,7 @@ struct AccountAppearanceView: View {
     @AppStorage(NextTicketAfterSend.key) private var nextAfterSend = true
 
     var body: some View {
-        AccountPage(title: "Appearance") {
+        AccountPage(title: String(localized: "Appearance")) {
             HStack(spacing: 12) {
                 ForEach(Appearance.allCases) { option in
                     AccountAppearanceTile(option: option, chosen: env.appearance == option) {
@@ -26,15 +26,15 @@ struct AccountAppearanceView: View {
                 .contentTransition(.opacity)
                 .motion(Motion.fade, value: env.appearance)
             AccountClockSection()
-            AccountSection(title: "Tickets", footer: "The customer's messages on the left, your team's replies and notes on the right, like a chat. Applies to this \(AppInfo.device).") {
-                AccountToggleRow(symbol: "bubble.left.and.bubble.right", tone: .blue, title: "Conversation layout", isOn: $conversation)
+            AccountSection(title: String(localized: "Tickets"), footer: String(localized: "The customer's messages on the left, your team's replies and notes on the right, like a chat. Applies to this \(AppInfo.device).")) {
+                AccountToggleRow(symbol: "bubble.left.and.bubble.right", tone: .blue, title: String(localized: "Conversation layout"), isOn: $conversation)
             }
-            AccountSection(footer: "Also after sending with a status that takes the ticket out of the list. The next ticket of the list you came from opens, with its filters and sort; after the last one, you are back on the list. Undoing the send brings you back to the ticket.") {
-                AccountToggleRow(symbol: "arrow.down.to.line", tone: .green, title: "Open the next ticket after \u{201C}\(env.statusDisplay.sendAndFinish(note: false))\u{201D}", isOn: $nextAfterSend)
+            AccountSection(footer: String(localized: "Also after sending with a status that takes the ticket out of the list. The next ticket of the list you came from opens, with its filters and sort; after the last one, you are back on the list. Undoing the send brings you back to the ticket.")) {
+                AccountToggleRow(symbol: "arrow.down.to.line", tone: .green, title: String(localized: "Open the next ticket after \u{201C}\(env.statusDisplay.sendAndFinish(note: false))\u{201D}"), isOn: $nextAfterSend)
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Assignee in the ticket list")
+                SectionLabel(String(localized: "Assignee in the ticket list"))
                     .padding(.horizontal, 4)
                 AccountSegmented(options: AssigneeDisplay.allCases, selection: $assigneeDisplay, label: \.title)
                 Text("Teammates on a ticket right now always show in green, with what they are doing.")
@@ -51,9 +51,9 @@ struct AccountAppearanceView: View {
 
     private var footer: String {
         switch env.appearance {
-        case .system: "opendesk follows your \(AppInfo.device), light by day and dark at night if you set it to change."
-        case .light: "opendesk stays light, whatever your \(AppInfo.device) uses."
-        case .dark: "opendesk stays dark, whatever your \(AppInfo.device) uses."
+        case .system: String(localized: "opendesk follows your \(AppInfo.device), light by day and dark at night if you set it to change.")
+        case .light: String(localized: "opendesk stays light, whatever your \(AppInfo.device) uses.")
+        case .dark: String(localized: "opendesk stays dark, whatever your \(AppInfo.device) uses.")
         }
     }
 }
@@ -80,7 +80,7 @@ private struct AccountAppearanceTile: View {
                         Circle().fill(Theme.fg).padding(4).scaleEffect(chosen ? 1 : 0)
                     }
                     .frame(width: 16, height: 16)
-                    Text(option == .system ? "Automatic" : option.title)
+                    Text(option == .system ? String(localized: "Automatic") : option.title)
                         .font(ODFont.sans(13.5, weight: chosen ? .semibold : .medium))
                         .foregroundStyle(chosen ? Theme.fg : Theme.fg2)
                 }

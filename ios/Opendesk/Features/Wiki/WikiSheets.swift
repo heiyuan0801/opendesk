@@ -55,7 +55,7 @@ struct WikiMoveSheet: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.surface)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search pages")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search pages"))
             .safeAreaInset(edge: .top, spacing: 0) {
                 Text("It goes last under the page you pick, with its subpages.")
                     .font(ODFont.sans(13))
@@ -104,7 +104,7 @@ struct WikiMoveSheet: View {
                 _ = try await store.move(node.id, under: parentID)
                 Haptics.success()
                 let place = parentID.flatMap { store.node($0)?.displayTitle }.map { "under \u{201C}\($0)\u{201D}" } ?? "to the top level"
-                env.toasts.show("Moved \(place)", kind: .success)
+                env.toasts.show(String(localized: "Moved \(place)"), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()
@@ -134,10 +134,10 @@ struct WikiHistorySheet: View {
                 if !loaded && error == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let error, revisions.isEmpty {
-                    ErrorState(title: "Couldn't load the history", message: error) { Task { await load() } }
+                    ErrorState(title: String(localized: "Couldn't load the history"), message: error) { Task { await load() } }
                         .frame(maxHeight: .infinity)
                 } else if revisions.isEmpty {
-                    EmptyState(symbol: "clock.arrow.circlepath", title: "No history yet", message: "Versions show up here as the page is edited.")
+                    EmptyState(symbol: "clock.arrow.circlepath", title: String(localized: "No history yet"), message: String(localized: "Versions show up here as the page is edited."))
                         .frame(maxHeight: .infinity)
                 } else {
                     List {
@@ -180,7 +180,7 @@ struct WikiHistorySheet: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(revision.author?.displayName ?? "An API key")
+                    Text(revision.author?.displayName ?? String(localized: "An API key"))
                         .font(ODFont.sans(14.5, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
@@ -253,7 +253,7 @@ struct WikiRevisionView: View {
             .padding(20)
         }
         .background(Theme.surface.ignoresSafeArea())
-        .navigationTitle(current ? "Current version" : "Version")
+        .navigationTitle(current ? String(localized: "Current version") : String(localized: "Version"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if canRestore, !current {
@@ -286,7 +286,7 @@ struct WikiRevisionView: View {
         do {
             let restored = try await WikiStore.shared.restore(page.id, revision.id)
             Haptics.success()
-            env.toasts.show("Version restored", kind: .success)
+            env.toasts.show(String(localized: "Version restored"), kind: .success)
             onRestored(restored)
         } catch {
             Haptics.error()
@@ -335,7 +335,7 @@ struct WikiIconSheet: View {
                 .padding(16)
             }
             .background(Theme.surface.ignoresSafeArea())
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search emoji")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search emoji"))
             .navigationTitle("Emoji")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

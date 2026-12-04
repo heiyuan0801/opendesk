@@ -208,7 +208,7 @@ struct WorkspaceSidebar: View {
         let rows = layout.listedInboxes
         if env.products.tickets, !rows.isEmpty || env.session.isAdmin {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Ticket inboxes").padding(.leading, 4)
+                SectionLabel(String(localized: "Ticket inboxes")).padding(.leading, 4)
                 Panel {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         if index > 0 { Hairline(inset: 46) }
@@ -277,7 +277,7 @@ struct WorkspaceSidebar: View {
         } label: {
             HStack(spacing: 12) {
                 PingDot(color: Tone.red.solid, size: 8).frame(width: 20)
-                Text(count == 1 ? "1 waiting in chat" : "\(count) waiting in chat")
+                Text(count == 1 ? String(localized: "1 waiting in chat") : String(localized: "\(count) waiting in chat"))
                     .font(ODFont.sans(15, weight: .medium))
                     .foregroundStyle(Tone.red.text)
                 Spacer()
@@ -352,7 +352,7 @@ struct WorkspaceSidebar: View {
         }
         .buttonStyle(RowPressStyle())
         .accessibilityLabel(name)
-        .accessibilityValue(isFolded ? "Folded, \(Format.plural(views.count, "view"))" : "Open")
+        .accessibilityValue(isFolded ? String(localized: "Folded, \(Format.plural(views.count, "view"))") : String(localized: "Open"))
     }
 }
 
@@ -442,7 +442,7 @@ struct SidebarSectionMenu: View {
         } else if SidebarLayout.mailboxID(id) != nil || SidebarLayout.teamID(id) != nil {
             Button {
                 SidebarStore.shared.change { $0.order.removeAll { $0 == id } }
-            } label: { Label(SidebarLayout.mailboxID(id) != nil ? "Back into Tickets" : "Back into Teams", systemImage: "arrow.uturn.left") }
+            } label: { Label(SidebarLayout.mailboxID(id) != nil ? String(localized: "Back into Tickets") : String(localized: "Back into Teams"), systemImage: "arrow.uturn.left") }
         } else {
             Button { SidebarStore.shared.change { $0.setHidden("section:" + id, true) } } label: { Label("Hide section", systemImage: "eye.slash") }
         }
@@ -474,7 +474,7 @@ struct SidebarRowMenu: View {
             let pinned = prefs.isPinned(pin.kind, pin.id)
             Button {
                 SidebarStore.shared.change { $0.setPinned(pin.kind, pin.id, !pinned) }
-            } label: { Label(pinned ? "Remove from Favorites" : "Add to Favorites", systemImage: pinned ? "star.slash" : "star") }
+            } label: { Label(pinned ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"), systemImage: pinned ? "star.slash" : "star") }
         }
         if let item = row.item, item.kind == .mailbox, !SidebarStore.shared.inboxSections.contains(item.itemID) {
             Button {
@@ -489,13 +489,13 @@ struct SidebarRowMenu: View {
                     }
                 }
                 Button { menu.newSection(with: item) } label: { Label("New section", systemImage: "plus") }
-            } label: { Label(own ? "Move to a section" : "Add to a section", systemImage: "rectangle.stack.badge.plus") }
+            } label: { Label(own ? String(localized: "Move to a section") : String(localized: "Add to a section"), systemImage: "rectangle.stack.badge.plus") }
         }
         Divider()
         if own || section == "favorites" {
             Button(role: .destructive) {
                 SidebarStore.shared.change { $0.remove(row.key, from: section) }
-            } label: { Label(section == "favorites" ? "Remove from Favorites" : "Remove from this section", systemImage: "minus.circle") }
+            } label: { Label(section == "favorites" ? String(localized: "Remove from Favorites") : String(localized: "Remove from this section"), systemImage: "minus.circle") }
         } else {
             Button { SidebarStore.shared.change { $0.setHidden(row.key, true) } } label: { Label("Hide", systemImage: "eye.slash") }
         }
@@ -576,7 +576,7 @@ extension SidebarPrefs {
     /// An own section as a one-section Space, so the row picker marks what it already holds.
     func asSpace(workspace: String, section id: String) -> Space {
         let own = section(String(id.dropFirst(7)))
-        return Space(id: "sidebar", name: "Sidebar", sections: [SpaceSection(id: id, items: (own?.items ?? []).map { $0.spaceItem(in: workspace) })])
+        return Space(id: "sidebar", name: String(localized: "Sidebar"), sections: [SpaceSection(id: id, items: (own?.items ?? []).map { $0.spaceItem(in: workspace) })])
     }
 }
 
@@ -591,7 +591,7 @@ struct SidebarIconSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            AccountSheetHeader(title: "Icon for \(title)", subtitle: "Pick one, or type any emoji.") { dismiss() }
+            AccountSheetHeader(title: String(localized: "Icon for \(title)"), subtitle: String(localized: "Pick one, or type any emoji.")) { dismiss() }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 8), spacing: 6) {
                 ForEach(SidebarRules.suggestions, id: \.self) { emoji in
                     Button {
@@ -610,7 +610,7 @@ struct SidebarIconSheet: View {
                 }
             }
             HStack(spacing: 10) {
-                ODTextField(label: "Any emoji", text: $typed, prompt: "Type or paste one", submitLabel: .done) {
+                ODTextField(label: String(localized: "Any emoji"), text: $typed, prompt: String(localized: "Type or paste one"), submitLabel: .done) {
                     if let emoji = SidebarRules.emoji(typed) { pick(emoji) }
                 }
                 .onChange(of: typed) { _, value in

@@ -105,9 +105,9 @@ struct SavedReplyPicker: View {
     }
 
     var body: some View {
-        PickerSheet(title: "Saved replies", query: $query) {
+        PickerSheet(title: String(localized: "Saved replies"), query: $query) {
             if filtered.isEmpty {
-                EmptyState(symbol: "text.bubble", title: replies.isEmpty ? "No saved replies yet" : "Nothing matches", message: replies.isEmpty ? "Admins add saved replies in Settings on the web." : "Try another word or shortcut.")
+                EmptyState(symbol: "text.bubble", title: replies.isEmpty ? String(localized: "No saved replies yet") : String(localized: "Nothing matches"), message: replies.isEmpty ? String(localized: "Admins add saved replies in Settings on the web.") : String(localized: "Try another word or shortcut."))
                     .padding(.top, 30)
             } else {
                 Panel {

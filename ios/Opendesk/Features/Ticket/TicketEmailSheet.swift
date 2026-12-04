@@ -11,12 +11,12 @@ struct EmailHeaderRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            if !from.isEmpty { row("From", from) }
-            row("To", to)
-            if !cc.isEmpty { row("Cc", cc.joined(separator: ", ")) }
-            if !bcc.isEmpty { row("Bcc", bcc.joined(separator: ", ")) }
-            if !subject.isEmpty { row("Subject", subject) }
-            if !files.isEmpty { row("Files", files.joined(separator: ", ")) }
+            if !from.isEmpty { row(String(localized: "From"), from) }
+            row(String(localized: "To"), to)
+            if !cc.isEmpty { row(String(localized: "Cc"), cc.joined(separator: ", ")) }
+            if !bcc.isEmpty { row(String(localized: "Bcc"), bcc.joined(separator: ", ")) }
+            if !subject.isEmpty { row(String(localized: "Subject"), subject) }
+            if !files.isEmpty { row(String(localized: "Files"), files.joined(separator: ", ")) }
         }
     }
 

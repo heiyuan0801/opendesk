@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_back">"로그인으로 돌아가기"</string>
+    <string name="auth_change_password">"이 암호를 계정 설정에서 업데이트합니다."</string>
+    <string name="auth_check">"보안 체크"</string>
+    <string name="auth_check_failed">"보안 검사는 끝나지 않았습니다.다시 시도하십시오."</string>
+    <string name="auth_continue">"계속"</string>
+    <string name="auth_email">"이메일 주소"</string>
+    <string name="auth_forgot">"비밀번호를 잊으셨나요?"</string>
+    <string name="auth_link">"링크 Sign-in 공급자"</string>
+    <string name="auth_link_help">"이 계정에 공급자를 연결하기 위해 현재의 %1$s 암호를 입력합니다."</string>
+    <string name="auth_loading">"옵션을 입력 하기 위한 옵션…"</string>
+    <string name="auth_mfa">"2단계 인증"</string>
+    <string name="auth_mfa_code">"인증 코드"</string>
+    <string name="auth_mfa_help">"귀하의 인증기 앱 또는 복구 코드에서 코드를 입력합니다."</string>
+    <string name="auth_name">"이름"</string>
+    <string name="auth_new_password">"새로운 암호 (12 문자 또는 그 이상)"</string>
+    <string name="auth_oauth">"%1$s(으)로 계속"</string>
+    <string name="auth_oauth_expired">"이 로그인이 만료되었습니다. 앱에서 다시 시작합니다."</string>
+    <string name="auth_oauth_failed">"브라우저 로그인은 끝나지 못했습니다.다시 시도하십시오."</string>
+    <string name="auth_password">"비밀번호"</string>
+    <string name="auth_register">"계정 만들기"</string>
+    <string name="auth_required">"필요한 모든 필드를 채우십시오."</string>
+    <string name="auth_reset_sent">"이 주소에 대한 계정이 있다면 다시 설정 링크가있는 이메일을 받게됩니다."</string>
+    <string name="auth_send_reset">"이메일 암호 리세트 링크"</string>
+    <string name="auth_title">"로그인"</string>
+    <string name="auth_try_again">"다시 시도"</string>
+    <string name="auth_unavailable">"앱은 세션을 시작할 수 없었습니다.다시 시도하십시오."</string>
+    <string name="auth_verify_email">"이메일 주소를 확인하기 위해 입력 상자를 확인합니다."</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="swipe_solve">解決</string>
+    <string name="swipe_reopen">再オープン</string>
+    <string name="swipe_snooze">スヌーズ</string>
+    <string name="swipe_unsnooze">スヌーズ解除</string>
+    <string name="swipe_assign_me">自分に担当</string>
+    <string name="swipe_assign">担当</string>
+    <string name="swipe_assign_ellipsis">担当者を変更…</string>
+    <string name="swipe_ticket_actions">チケット操作</string>
+    <string name="swipe_undo">元に戻す</string>
+
+    <string name="swipe_solved_toast">#%1$s を解決しました</string>
+    <string name="swipe_reopened_toast">#%1$s を再オープンしました</string>
+    <string name="swipe_snoozed_toast">#%1$s をスヌーズしました</string>
+    <string name="swipe_unsnoozed_toast">#%1$s のスヌーズを解除しました</string>
+    <string name="swipe_assigned_me_toast">#%1$s をあなたに割り当てました</string>
+    <string name="swipe_assigned_to_toast">#%1$s を %2$s に割り当てました</string>
+    <string name="swipe_unassigned_toast">#%1$s の担当を解除しました</string>
+    <string name="swipe_marked_spam_toast">#%1$s をスパムにしました</string>
+    <string name="swipe_unmarked_spam_toast">#%1$s をスパムから戻しました</string>
+    <string name="swipe_not_spam">スパムではない</string>
+
+    <string name="swipe_snooze_until">スヌーズ期限</string>
+    <string name="swipe_in_1_hour">1時間後</string>
+    <string name="swipe_in_4_hours">4時間後</string>
+    <string name="swipe_tomorrow">明日</string>
+    <string name="swipe_next_week">来週</string>
+    <string name="swipe_pick_date_time">日時を指定</string>
+    <string name="swipe_snooze_until_then">この日時までスヌーズ</string>
+    <string name="swipe_snooze_footnote">チケットは保留になり、指定日時になるかお客様から返信があると自動で戻ります。</string>
+    <string name="swipe_snooze_future_error">未来の日時を選択してください。</string>
+
+    <string name="swipe_assign_to_title">担当者を選択</string>
+    <string name="swipe_search_people">メンバーを検索</string>
+    <string name="swipe_you_suffix">%1$s（自分）</string>
+    <string name="swipe_no_people_found">一致するメンバーが見つかりません</string>
+
+    <string name="swipe_required_title">入力して解決</string>
+    <string name="swipe_required_hint_one">解決する前に「%1$s」を入力してください。</string>
+    <string name="swipe_required_hint_many">解決する前に %1$d 件の必須項目を入力してください。</string>
+    <string name="swipe_fill_and_solve">保存して解決</string>
+    <string name="swipe_needed_before_solving">解決前に必須</string>
+    <string name="swipe_pick_date">日付を選択</string>
+    <string name="swipe_clear_date">日付をクリア</string>
+    <string name="swipe_nobody">なし</string>
+    <string name="swipe_yes">はい</string>
+    <string name="swipe_no">いいえ</string>
+    <string name="swipe_open_ticket_to_edit">チケットを開く</string>
+</resources>

@@ -46,7 +46,7 @@ struct MailComposeView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     if store.senders.count > 1 || store.sender == nil { fromRow; Hairline(inset: 16) }
-                    MailRecipientField(label: "To", emails: $store.to, suggestions: suggestions, focused: $focus, field: .to) {
+                    MailRecipientField(label: String(localized: "To"), emails: $store.to, suggestions: suggestions, focused: $focus, field: .to) {
                         if !showCopies {
                             Button("Cc Bcc") { withAnimation(Motion.snappy) { showCopies = true } }
                                 .font(ODFont.sans(13, weight: .medium))
@@ -56,9 +56,9 @@ struct MailComposeView: View {
                     }
                     Hairline(inset: 16)
                     if showCopies {
-                        MailRecipientField(label: "Cc", emails: $store.cc, suggestions: suggestions, focused: $focus, field: .cc) { EmptyView() }
+                        MailRecipientField(label: String(localized: "Cc"), emails: $store.cc, suggestions: suggestions, focused: $focus, field: .cc) { EmptyView() }
                         Hairline(inset: 16)
-                        MailRecipientField(label: "Bcc", emails: $store.bcc, suggestions: suggestions, focused: $focus, field: .bcc) { EmptyView() }
+                        MailRecipientField(label: String(localized: "Bcc"), emails: $store.bcc, suggestions: suggestions, focused: $focus, field: .bcc) { EmptyView() }
                         Hairline(inset: 16)
                     }
                     HStack(spacing: 8) {
@@ -79,7 +79,7 @@ struct MailComposeView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.surface.ignoresSafeArea())
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-            .navigationTitle(store.mode == .new && store.draftID != nil ? "Draft" : store.mode.title)
+            .navigationTitle(store.mode == .new && store.draftID != nil ? String(localized: "Draft") : store.mode.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -155,7 +155,7 @@ struct MailComposeView: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: 14) {
             TextField(text: $store.body, axis: .vertical) {
-                Text(store.mode == .new ? "Write your message" : "Write your reply").foregroundStyle(Theme.fg4)
+                Text(store.mode == .new ? String(localized: "Write your message") : String(localized: "Write your reply")).foregroundStyle(Theme.fg4)
             }
             .font(ODFont.sans(16))
             .foregroundStyle(Theme.fg)
@@ -211,7 +211,7 @@ struct MailComposeView: View {
             do {
                 try await store.send()
                 Haptics.success()
-                env.toasts.show(store.mode == .forward ? "Forwarded" : "Sent", kind: .success)
+                env.toasts.show(store.mode == .forward ? String(localized: "Forwarded") : String(localized: "Sent"), kind: .success)
                 onDone(true)
                 dismiss()
             } catch {
@@ -239,7 +239,7 @@ struct MailComposeView: View {
 
     private func discard() {
         Task {
-            do { try await store.discard() } catch { env.toasts.show("The draft was not discarded", kind: .error) }
+            do { try await store.discard() } catch { env.toasts.show(String(localized: "The draft was not discarded"), kind: .error) }
             onDone(false)
             dismiss()
         }
@@ -307,7 +307,7 @@ struct MailReplyComposer: View {
                 }
                 Spacer()
                 Button { send() } label: {
-                    ButtonLabel(title: "Send", busy: store.sending, symbol: "arrow.up")
+                    ButtonLabel(title: String(localized: "Send"), busy: store.sending, symbol: "arrow.up")
                 }
                 .buttonStyle(InkButtonStyle(fullWidth: false, height: 36))
                 .disabled(store.sending || store.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.uploading)
@@ -341,8 +341,9 @@ struct MailReplyComposer: View {
             return known?.short ?? email
         }
         let more = store.cc.count + store.bcc.count
-        let line = names.isEmpty ? "No recipients" : names.joined(separator: ", ")
-        return (store.mode == .replyAll ? "Reply all to " : "Reply to ") + line + (more > 0 ? " +\(more)" : "")
+        let line = names.isEmpty ? String(localized: "No recipients") : names.joined(separator: ", ")
+        let recipients = more > 0 ? "\(line) +\(more)" : line
+        return store.mode == .replyAll ? String(localized: "Reply all to \(recipients)") : String(localized: "Reply to \(recipients)")
     }
 
     private func send() {
@@ -351,7 +352,7 @@ struct MailReplyComposer: View {
             do {
                 try await store.send()
                 Haptics.success()
-                env.toasts.show("Sent", kind: .success)
+                env.toasts.show(String(localized: "Sent"), kind: .success)
                 onSent()
             } catch {
                 Haptics.error()

@@ -13,10 +13,10 @@ struct WorkspacePickerView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ODWordmark(size: 22, color: .white)
                     HeroTitle(
-                        title: session.memberships.isEmpty ? "Create a workspace" : "Choose a workspace",
+                        title: session.memberships.isEmpty ? String(localized: "Create a workspace") : String(localized: "Choose a workspace"),
                         subtitle: session.memberships.isEmpty
-                            ? "A workspace holds your team's inboxes, tickets and help center."
-                            : "Signed in as \(session.user?.email ?? "").",
+                            ? String(localized: "A workspace holds your team's inboxes, tickets and help center.")
+                            : String(localized: "Signed in as \(session.user?.email ?? "")."),
                         size: 30
                     )
                 }
@@ -134,14 +134,14 @@ struct CreateWorkspaceForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ODTextField(label: "Workspace name", text: $name, prompt: "Acme support", contentType: .organizationName, submitLabel: .done) {
+            ODTextField(label: String(localized: "Workspace name"), text: $name, prompt: String(localized: "Acme support"), contentType: .organizationName, submitLabel: .done) {
                 Task { await create() }
             }
             FormError(text: error)
             Button {
                 Task { await create() }
             } label: {
-                ButtonLabel(title: "Create workspace", busy: busy)
+                ButtonLabel(title: String(localized: "Create workspace"), busy: busy)
             }
             .buttonStyle(InkButtonStyle())
             .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || busy)

@@ -91,7 +91,7 @@ struct PlaygroundSettings: View {
                 .background(Tone.violet.soft, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
             }
             if !store.aiOn, store.config != nil {
-                AgentOffNotice(title: "AI is off for this workspace.", message: "Turn on AI to try the agent here.", action: "Open AI settings")
+                AgentOffNotice(title: String(localized: "AI is off for this workspace."), message: String(localized: "Turn on AI to try the agent here."), action: "Open AI settings")
             }
             if chat.spent > 0 {
                 HStack {
@@ -138,8 +138,8 @@ private struct PlaygroundOverrides: View {
         let store = env.agent
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                AccountSheetHeader(title: "Try different settings", subtitle: "Changes here only affect this playground.") { dismiss() }
-                AccountSection(title: "Answer as") {
+                AccountSheetHeader(title: String(localized: "Try different settings"), subtitle: String(localized: "Changes here only affect this playground.")) { dismiss() }
+                AccountSection(title: String(localized: "Answer as")) {
                     ForEach(Array(store.bots.value.enumerated()), id: \.element.id) { index, bot in
                         if index > 0 { AccountDivider() }
                         Button {
@@ -164,8 +164,8 @@ private struct PlaygroundOverrides: View {
                         .buttonStyle(RowPressStyle())
                     }
                 }
-                AccountSection(title: "Model") {
-                    AgentModelRow(title: "Agent model", model: Binding(get: { model ?? store.behaviour.widgetModel }, set: { model = $0 }))
+                AccountSection(title: String(localized: "Model")) {
+                    AgentModelRow(title: String(localized: "Agent model"), model: Binding(get: { model ?? store.behaviour.widgetModel }, set: { model = $0 }))
                     if model != nil {
                         AccountDivider()
                         Button("Use saved") { model = nil }
@@ -175,11 +175,11 @@ private struct PlaygroundOverrides: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    AgentGroupTitle(title: "Visitor")
-                    AgentField(label: "Name", text: $name, prompt: "Ada Lovelace")
-                    AgentField(label: "Email", text: $email, prompt: "ada@example.com", problem: email.isEmpty || email.contains("@") ? nil : "Enter a valid email", keyboard: .emailAddress)
+                    AgentGroupTitle(title: String(localized: "Visitor"))
+                    AgentField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Ada Lovelace"))
+                    AgentField(label: String(localized: "Email"), text: $email, prompt: "ada@example.com", problem: email.isEmpty || email.contains("@") ? nil : "Enter a valid email", keyboard: .emailAddress)
                     Panel {
-                        AccountToggleRow(symbol: "person.badge.shield.checkmark", tone: .teal, title: "Verified identity", subtitle: "As if your site signed the visitor in. Unlocks verified-only tools.", isOn: $verified)
+                        AccountToggleRow(symbol: "person.badge.shield.checkmark", tone: .teal, title: String(localized: "Verified identity"), subtitle: String(localized: "As if your site signed the visitor in. Unlocks verified-only tools."), isOn: $verified)
                     }
                 }
                 Button("Change the real settings") {

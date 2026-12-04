@@ -68,7 +68,7 @@ struct TicketTopBar<More: View>: View {
     }
 
     private var back: some View {
-        GlassCircleButton(symbol: "chevron.left", label: "Back", action: onBack)
+        GlassCircleButton(symbol: "chevron.left", label: String(localized: "Back"), action: onBack)
     }
 
     @ViewBuilder private var actions: some View {
@@ -198,7 +198,7 @@ struct TicketSubjectBlock: View {
             PropertyChip(action: canWrite ? { onOpen(.assignee) } : nil) {
                 if let assignee = ticket.assignee {
                     Avatar(name: assignee.displayName, url: assignee.avatarURL, seed: assignee.id, size: 16)
-                    Text(assignee.id == me ? "You" : assignee.displayName)
+                    Text(assignee.id == me ? String(localized: "You") : assignee.displayName)
                 } else {
                     Image(systemName: "person.crop.circle.badge.questionmark").font(.system(size: 11.5))
                     Text("Unassigned")
@@ -206,7 +206,7 @@ struct TicketSubjectBlock: View {
             }
             PropertyChip(action: canWrite ? { onOpen(.team) } : nil) {
                 Image(systemName: "person.2").font(.system(size: 10.5, weight: .medium))
-                Text(teamName ?? "No team")
+                Text(teamName ?? String(localized: "No team"))
             }
             if let sla = SLAState.of(ticket) {
                 Button { onOpen(.details) } label: { SLAPill(state: sla) }

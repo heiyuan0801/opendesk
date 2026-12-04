@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="HeyKefuTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#F7F7F7</item>
+        <item name="android:windowBackground">#141416</item>
+    </style>
+</resources>

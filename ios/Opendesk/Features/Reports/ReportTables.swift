@@ -114,7 +114,7 @@ struct ReportAgentTable: View {
                         if row.id == fastest {
                             Image(systemName: "bolt.fill").font(.system(size: 8.5)).foregroundStyle(Tone.violet.solid)
                         }
-                        Text(row.firstResponseP50.map(Format.minutes) ?? "None")
+                        Text(row.firstResponseP50.map(Format.minutes) ?? String(localized: "None"))
                             .font(ODFont.mono(12.5))
                             .foregroundStyle(row.firstResponseP50 == nil ? Theme.fg4 : Theme.fg)
                             .lineLimit(1)
@@ -130,7 +130,7 @@ struct ReportAgentTable: View {
                     Haptics.tap()
                     withAnimation(reduceMotion ? nil : Motion.snappy) { expanded.toggle() }
                 } label: {
-                    Text(expanded ? "Show fewer" : "Show all \(rows.count)")
+                    Text(expanded ? String(localized: "Show fewer") : String(localized: "Show all \(rows.count)"))
                         .font(ODFont.sans(13, weight: .medium))
                         .foregroundStyle(Theme.fg2)
                         .frame(maxWidth: .infinity)

@@ -33,13 +33,13 @@ struct MailBoxesSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if mail.accounts.count > 1 { accountSwitcher }
                     if let addressed {
-                        SectionLabel("Written to")
+                        SectionLabel(String(localized: "Written to"))
                         Panel { addressRows(addressed) }
                     }
                     Panel { rows(primary.filter(mail.offers)) }
-                    SectionLabel("With your team")
+                    SectionLabel(String(localized: "With your team"))
                     Panel { rows(team) }
-                    SectionLabel("More")
+                    SectionLabel(String(localized: "More"))
                     Panel { rows(more.filter(mail.offers)) }
                     ForEach(folderGroups, id: \.account.id) { group in
                         SectionLabel(group.title)
@@ -173,7 +173,7 @@ struct MailBoxesSheet: View {
     @ViewBuilder
     private func addressRows(_ account: MailAccount) -> some View {
         let addresses = [account.email.lowercased()] + account.aliases.map { $0.email.lowercased() }
-        addressRow(nil, title: "Any address", symbol: "at", count: nil, account: account)
+        addressRow(nil, title: String(localized: "Any address"), symbol: "at", count: nil, account: account)
         ForEach(addresses, id: \.self) { email in
             Hairline(inset: 46)
             addressRow(email, title: email, symbol: email == account.email.lowercased() ? "person.crop.circle" : "arrowshape.turn.up.right", count: mail.unread(address: email, in: account.id), account: account)
@@ -205,7 +205,7 @@ struct MailBoxesSheet: View {
                 mail.setBox(box)
                 dismiss()
             } label: {
-                MailBoxLabel(title: box == .inbox && mail.spansAccounts ? "All inboxes" : box.title, symbol: box.symbol, count: mail.unread(for: box), selected: selected)
+                MailBoxLabel(title: box == .inbox && mail.spansAccounts ? String(localized: "All inboxes") : box.title, symbol: box.symbol, count: mail.unread(for: box), selected: selected)
             }
             .buttonStyle(RowPressStyle())
             .accessibilityAddTraits(selected ? .isSelected : [])

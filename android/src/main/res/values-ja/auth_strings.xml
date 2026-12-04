@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_back">"ログインに戻る"</string>
+    <string name="auth_change_password">"このパスワードをアカウントの設定で更新します。"</string>
+    <string name="auth_check">"セキュリティチェック"</string>
+    <string name="auth_check_failed">"セキュリティチェックは終わりませんでしたが、もう一度試してみてください。"</string>
+    <string name="auth_continue">"続ける"</string>
+    <string name="auth_email">"メールアドレス"</string>
+    <string name="auth_forgot">"パスワードを忘れた場合"</string>
+    <string name="auth_link">"リンク サインイン プロバイダー"</string>
+    <string name="auth_link_help">"現在のパスワードを入力する %1$s このアカウントにプロバイダーをリンクする。"</string>
+    <string name="auth_loading">"サインインオプションの充電…"</string>
+    <string name="auth_mfa">"2 段階認証"</string>
+    <string name="auth_mfa_code">"確認コード"</string>
+    <string name="auth_mfa_help">"認証アプリまたは回復コードからコードを入力します。"</string>
+    <string name="auth_name">"名前"</string>
+    <string name="auth_new_password">"新しいパスワード(12文字以上)"</string>
+    <string name="auth_oauth">"%1$s で続ける"</string>
+    <string name="auth_oauth_expired">"このサインインは終了しました. アプリで再起動します。"</string>
+    <string name="auth_oauth_failed">"ブラウザのサインインは終わりませんでした。再度試してみてください。"</string>
+    <string name="auth_password">"パスワード"</string>
+    <string name="auth_register">"アカウントを作成"</string>
+    <string name="auth_required">"すべての必要なフィールドで満たす。"</string>
+    <string name="auth_reset_sent">"このアドレスにアカウントがある場合は、リセットリンクを含むメールを受け取ります。"</string>
+    <string name="auth_send_reset">"メールパスワードリセットリンク"</string>
+    <string name="auth_title">"ログイン"</string>
+    <string name="auth_try_again">"再試行"</string>
+    <string name="auth_unavailable">"アプリはセッションをスタートさせることができなかったので、また試してみてください。"</string>
+    <string name="auth_verify_email">"あなたのメールアドレスを確認するためにあなたのインボックスをチェックします。"</string>
+</resources>

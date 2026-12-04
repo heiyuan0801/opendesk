@@ -9,13 +9,13 @@ struct RoutingSettings: View {
     @State private var confirm: AccountConfirm?
 
     var body: some View {
-        AccountPage(title: "Routing") {
+        AccountPage(title: String(localized: "Routing")) {
             Text("How new tickets find their team: the address or widget first, then rules, triage and automations.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
                 .padding(.horizontal, 4)
             if !env.session.isAdmin {
-                EmptyState(symbol: "lock", title: "Only admins can see routing", message: "Ask a workspace admin to change how new tickets find their team.")
+                EmptyState(symbol: "lock", title: String(localized: "Only admins can see routing"), message: String(localized: "Ask a workspace admin to change how new tickets find their team."))
                     .padding(.top, 20)
             } else {
                 RoutingFlow()
@@ -46,13 +46,13 @@ struct RoutingSettings: View {
     @ViewBuilder
     private var rules: some View {
         if store.rules.isEmpty {
-            AccountSection(title: "Rules") {
+            AccountSection(title: String(localized: "Rules")) {
                 VStack(spacing: 14) {
                     EmptyState(
                         symbol: "arrow.triangle.branch",
-                        title: "Route by what a ticket says",
-                        message: "Addresses and widgets already send tickets to their team. Add a rule to send, say, every invoice question to Billing whatever address it came in on.",
-                        actionTitle: "New rule",
+                        title: String(localized: "Route by what a ticket says"),
+                        message: String(localized: "Addresses and widgets already send tickets to their team. Add a rule to send, say, every invoice question to Billing whatever address it came in on."),
+                        actionTitle: String(localized: "New rule"),
                         action: { env.router.openSetting(.routing, id: "new") }
                     )
                     VStack(alignment: .leading, spacing: 6) {
@@ -66,7 +66,7 @@ struct RoutingSettings: View {
                 .padding(.horizontal, 12)
             }
         } else {
-            AccountSection(title: "Rules · first match wins", footer: "Checked from the top for every new ticket. Use Move up and Move down to change the order.") {
+            AccountSection(title: String(localized: "Rules · first match wins"), footer: String(localized: "Checked from the top for every new ticket. Use Move up and Move down to change the order.")) {
                 ForEach(Array(store.rules.enumerated()), id: \.element.id) { index, rule in
                     if index > 0 { AccountDivider(tiles: false) }
                     RoutingRuleRow(rule: rule, index: index, summary: store.summary(rule, env: env)) { on in
@@ -85,10 +85,10 @@ struct RoutingSettings: View {
         if index < store.rules.count - 1 { Button("Move down", systemImage: "arrow.down") { move(index, by: 1) } }
         Divider()
         Button("Delete rule", systemImage: "trash", role: .destructive) {
-            confirm = AccountConfirm(title: "Delete this rule?", message: "\(rule.name) stops routing new tickets. Tickets it already routed stay where they are.", confirmTitle: "Delete rule") {
+            confirm = AccountConfirm(title: String(localized: "Delete this rule?"), message: String(localized: "\(rule.name) stops routing new tickets. Tickets it already routed stay where they are."), confirmTitle: String(localized: "Delete rule")) {
                 do {
                     try await store.remove(rule.id)
-                    env.toasts.show("\(rule.name) deleted", kind: .success)
+                    env.toasts.show(String(localized: "\(rule.name) deleted"), kind: .success)
                 } catch { env.toasts.error(error) }
             }
         }
@@ -131,10 +131,10 @@ private struct RoutingFlow: View {
 
     private var steps: [Step] {
         [
-            Step(symbol: "tray", tone: .blue, title: "Address, widget or API", hint: "Email goes to its address's team, chat to the topic's team, else the widget's. The API can name one.", links: [("Mailboxes", .mailboxes)]),
-            Step(symbol: "arrow.triangle.branch", tone: .violet, title: "Rules, first match wins", hint: "A matching rule moves the ticket to its team, whatever step 1 chose.", links: []),
-            Step(symbol: "flowchart", tone: .amber, title: "Triage and automations", hint: "With no team yet, triage can pick one. Automations run last and can still change it.", links: [("Triage", .triage), ("Automations", .automations)]),
-            Step(symbol: "shuffle", tone: .teal, title: "Assignment", hint: "The team's method picks a person, else the address's, else the workspace's.", links: [("Assignment", .assignment)]),
+            Step(symbol: "tray", tone: .blue, title: String(localized: "Address, widget or API"), hint: String(localized: "Email goes to its address's team, chat to the topic's team, else the widget's. The API can name one."), links: [("Mailboxes", .mailboxes)]),
+            Step(symbol: "arrow.triangle.branch", tone: .violet, title: String(localized: "Rules, first match wins"), hint: String(localized: "A matching rule moves the ticket to its team, whatever step 1 chose."), links: []),
+            Step(symbol: "flowchart", tone: .amber, title: String(localized: "Triage and automations"), hint: String(localized: "With no team yet, triage can pick one. Automations run last and can still change it."), links: [("Triage", .triage), ("Automations", .automations)]),
+            Step(symbol: "shuffle", tone: .teal, title: String(localized: "Assignment"), hint: String(localized: "The team's method picks a person, else the address's, else the workspace's."), links: [("Assignment", .assignment)]),
         ]
     }
 
@@ -236,11 +236,11 @@ private struct RoutingTestPanel: View {
         let addresses = store.mailboxes.flatMap { m in [m.email] + m.aliases }
         let address = to.isEmpty ? (addresses.first ?? "") : to
         let widget = store.widgets.first { $0.id == (widgetID.isEmpty ? store.widgets.first?.id : widgetID) }
-        AccountSection(title: "Test routing", footer: "Write a sample email or chat and see where it would go. Nothing is created and no rule counts a run.") {
+        AccountSection(title: String(localized: "Test routing"), footer: String(localized: "Write a sample email or chat and see where it would go. Nothing is created and no rule counts a run.")) {
             VStack(alignment: .leading, spacing: 12) {
                 AccountSegmented(options: ["email", "chat"], selection: Binding(get: { channel }, set: { channel = $0; result = nil })) { $0 == "email" ? "Email" : "Chat" }
                 if channel == "email" {
-                    ChannelMenuField(label: "Sent to", value: address.isEmpty ? "Choose an address" : address) {
+                    ChannelMenuField(label: String(localized: "Sent to"), value: address.isEmpty ? "Choose an address" : address) {
                         ForEach(store.mailboxes) { mailbox in
                             Section(mailbox.name) {
                                 Button(mailbox.email) { to = mailbox.email; result = nil }
@@ -249,23 +249,23 @@ private struct RoutingTestPanel: View {
                         }
                     }
                 } else {
-                    ChannelMenuField(label: "Widget", value: widget?.name ?? "Choose a widget") {
+                    ChannelMenuField(label: String(localized: "Widget"), value: widget?.name ?? "Choose a widget") {
                         ForEach(store.widgets) { item in Button(item.name) { widgetID = item.id; topic = ""; result = nil } }
                     }
                     if let widget, !widget.settings.topics.isEmpty {
-                        ChannelMenuField(label: "Topic", value: widget.settings.topics.first { $0.id == topic }?.label ?? "No topic") {
+                        ChannelMenuField(label: String(localized: "Topic"), value: widget.settings.topics.first { $0.id == topic }?.label ?? "No topic") {
                             Button("No topic") { topic = ""; result = nil }
                             ForEach(widget.settings.topics) { item in Button(item.label) { topic = item.id; result = nil } }
                         }
                     }
-                    ODTextField(label: "Page", text: $page, prompt: "https://margin.app/pricing", keyboard: .URL)
+                    ODTextField(label: String(localized: "Page"), text: $page, prompt: "https://margin.app/pricing", keyboard: .URL)
                 }
-                ODTextField(label: "From", text: $from, prompt: "ada@example.com", contentType: .emailAddress, keyboard: .emailAddress)
+                ODTextField(label: String(localized: "From"), text: $from, prompt: "ada@example.com", contentType: .emailAddress, keyboard: .emailAddress)
                 if channel == "email" {
-                    ODTextField(label: "Subject", text: $subject, prompt: "Question about my invoice")
+                    ODTextField(label: String(localized: "Subject"), text: $subject, prompt: String(localized: "Question about my invoice"))
                 }
-                AccountTextEditor(label: channel == "email" ? "Message" : "First message", text: $message, prompt: "Hi, I was charged twice this month.", minHeight: 80)
-                Button { run(address: address, widgetID: widget?.id ?? "") } label: { ButtonLabel(title: "Test", busy: running) }
+                AccountTextEditor(label: channel == "email" ? String(localized: "Message") : String(localized: "First message"), text: $message, prompt: String(localized: "Hi, I was charged twice this month."), minHeight: 80)
+                Button { run(address: address, widgetID: widget?.id ?? "") } label: { ButtonLabel(title: String(localized: "Test"), busy: running) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(running || (channel == "email" ? address.isEmpty : widget == nil))
             }
@@ -316,7 +316,7 @@ private struct RoutingTestResultView: View {
         let via = result.via
         let mailbox = store.mailboxes.first { $0.id == result.mailboxID }
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel("Steps")
+            SectionLabel(String(localized: "Steps"))
             VStack(alignment: .leading, spacing: 6) {
                 step(via == "address" || via == "widget" || via == "topic" ? "match" : "skip",
                      via == "address" || (via == "rule" && mailbox != nil) ? "The address's team" : via == "topic" ? "The topic's team" : via == "widget" ? "The widget's team" : "No team from the address or widget")
@@ -397,10 +397,10 @@ struct RoutingRuleEditor: View {
     var body: some View {
         AccountPage(title: rule?.name ?? (ruleID == nil ? "New rule" : "Rule")) {
             if !env.session.isAdmin {
-                EmptyState(symbol: "lock", title: "Only admins can see routing", message: "Ask a workspace admin to change how new tickets find their team.")
+                EmptyState(symbol: "lock", title: String(localized: "Only admins can see routing"), message: String(localized: "Ask a workspace admin to change how new tickets find their team."))
                     .padding(.top, 20)
             } else if ruleID != nil, store.loaded, rule == nil {
-                EmptyState(symbol: "arrow.triangle.branch", title: "This rule is gone", message: "It was deleted, or the link is wrong.")
+                EmptyState(symbol: "arrow.triangle.branch", title: String(localized: "This rule is gone"), message: String(localized: "It was deleted, or the link is wrong."))
                     .padding(.top, 30)
             } else if ruleID != nil, !store.loaded {
                 SkeletonRows(count: 5)
@@ -442,15 +442,15 @@ struct RoutingRuleEditor: View {
 
         AccountSection {
             VStack(alignment: .leading, spacing: 8) {
-                ODTextField(label: "Name", text: Binding(get: { draft.name }, set: { draft.name = String($0.prefix(80)) }), prompt: "Invoices to Billing")
-                if tried, problems.name { FormError(text: "Give the rule a name.") }
+                ODTextField(label: String(localized: "Name"), text: Binding(get: { draft.name }, set: { draft.name = String($0.prefix(80)) }), prompt: String(localized: "Invoices to Billing"))
+                if tried, problems.name { FormError(text: String(localized: "Give the rule a name.")) }
             }
             .padding(14)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "On", subtitle: draft.enabled ? "Checked for every new ticket." : "Skipped until you turn it on.", isOn: $draft.enabled)
+            AccountToggleRow(title: String(localized: "On"), subtitle: draft.enabled ? String(localized: "Checked for every new ticket.") : String(localized: "Skipped until you turn it on."), isOn: $draft.enabled)
         }
 
-        AccountSection(title: "When", footer: "The conditions a new ticket is checked against.") {
+        AccountSection(title: String(localized: "When"), footer: String(localized: "The conditions a new ticket is checked against.")) {
             VStack(alignment: .leading, spacing: 12) {
                 AccountSegmented(options: ["any", "all"], selection: $draft.match) { $0 == "any" ? "Any matches" : "All match" }
                 ChannelConditionsEditor(
@@ -464,16 +464,16 @@ struct RoutingRuleEditor: View {
                 if draft.conditions.contains(where: { $0.field == "ai_decide" }) {
                     Notice(text: "Ollie can't answer while a ticket is being routed, so this condition never matches here and the test shows it as unknown. To route on Ollie's answer, use a new ticket automation that sets the team.", tone: .violet, symbol: "sparkles")
                 }
-                if problems.ai { FormError(text: "Ask Ollie at most 3 questions in one rule.") }
-                if tried, problems.conditions { FormError(text: "Fill in every condition.") }
+                if problems.ai { FormError(text: String(localized: "Ask Ollie at most 3 questions in one rule.")) }
+                if tried, problems.conditions { FormError(text: String(localized: "Fill in every condition.")) }
             }
             .padding(14)
         }
 
-        AccountSection(title: "Then", footer: "Where matching tickets go.") {
+        AccountSection(title: String(localized: "Then"), footer: String(localized: "Where matching tickets go.")) {
             VStack(alignment: .leading, spacing: 14) {
-                ChannelTeamMenu(label: "Send to team", teamID: $draft.teamID, none: "Choose a team", hint: "The team's assignment method then picks a person.")
-                if tried, problems.team { FormError(text: "Choose the team this rule sends tickets to.") }
+                ChannelTeamMenu(label: String(localized: "Send to team"), teamID: $draft.teamID, none: "Choose a team", hint: String(localized: "The team's assignment method then picks a person."))
+                if tried, problems.team { FormError(text: String(localized: "Choose the team this rule sends tickets to.")) }
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Required skills").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                     let skills = store.skills.filter { !$0.archived }
@@ -500,19 +500,19 @@ struct RoutingRuleEditor: View {
                             }
                         }
                     }
-                    ChannelHint("Only teammates with every selected skill can receive this ticket automatically.")
+                    ChannelHint(String(localized: "Only teammates with every selected skill can receive this ticket automatically."))
                 }
             }
             .padding(14)
         }
 
         if let rule {
-            AccountSection(title: "Delete") {
-                ChannelActionRow(title: "Delete this rule?", subtitle: "New tickets stop being routed by it.", button: "Delete rule", buttonTone: .red) {
-                    confirm = AccountConfirm(title: "Delete this rule?", message: "\(rule.name) stops routing new tickets. Tickets it already routed stay where they are.", confirmTitle: "Delete rule") {
+            AccountSection(title: String(localized: "Delete")) {
+                ChannelActionRow(title: String(localized: "Delete this rule?"), subtitle: String(localized: "New tickets stop being routed by it."), button: "Delete rule", buttonTone: .red) {
+                    confirm = AccountConfirm(title: String(localized: "Delete this rule?"), message: String(localized: "\(rule.name) stops routing new tickets. Tickets it already routed stay where they are."), confirmTitle: String(localized: "Delete rule")) {
                         do {
                             try await store.remove(rule.id)
-                            env.toasts.show("\(rule.name) deleted", kind: .success)
+                            env.toasts.show(String(localized: "\(rule.name) deleted"), kind: .success)
                             env.router.accountPath.removeLast()
                         } catch { env.toasts.error(error) }
                     }
@@ -526,7 +526,7 @@ struct RoutingRuleEditor: View {
         let problems = draft.problems
         if problems.any {
             Haptics.error()
-            env.toasts.show(problems.team ? "Choose the team this rule sends tickets to." : problems.name ? "Give the rule a name." : problems.ai ? "Ask Ollie at most 3 questions in one rule." : "Fill in every condition.", kind: .error)
+            env.toasts.show(problems.team ? "Choose the team this rule sends tickets to." : problems.name ? "Give the rule a name." : problems.ai ? String(localized: "Ask Ollie at most 3 questions in one rule.") : String(localized: "Fill in every condition."), kind: .error)
             return
         }
         saving = true
@@ -539,15 +539,15 @@ struct RoutingRuleEditor: View {
                 base = next
                 Haptics.success()
                 if ruleID == nil {
-                    env.toasts.show("\(saved.name) created", kind: .success)
+                    env.toasts.show(String(localized: "\(saved.name) created"), kind: .success)
                     env.router.accountPath.removeLast()
                     env.router.openSetting(.routing, id: "rule/\(saved.id)")
                 } else {
-                    env.toasts.show("Rule saved", kind: .success)
+                    env.toasts.show(String(localized: "Rule saved"), kind: .success)
                 }
             } catch {
                 Haptics.error()
-                env.toasts.show("Couldn't save the rule. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Couldn't save the rule. \(error.userMessage)"), kind: .error)
             }
             saving = false
         }
@@ -706,28 +706,28 @@ final class RoutingStore {
         let ids = ["equals", "not_equals"]
         let addresses = mailboxes.flatMap { m in [m.email] + m.aliases }.map { ChannelChoice(value: $0, label: $0) }
         var fields = [
-            ChannelConditionField(key: "received_at", label: "Address received at", group: "Where it arrived", ops: ["equals", "not_equals", "contains", "starts_with"], value: .choiceOrText(addresses, "legal@")),
-            ChannelConditionField(key: "mailbox_id", label: "Mailbox", group: "Where it arrived", ops: ids, value: .choice(mailboxes.map { ChannelChoice(value: $0.id, label: $0.email) })),
+            ChannelConditionField(key: "received_at", label: String(localized: "Address received at"), group: "Where it arrived", ops: ["equals", "not_equals", "contains", "starts_with"], value: .choiceOrText(addresses, "legal@")),
+            ChannelConditionField(key: "mailbox_id", label: String(localized: "Mailbox"), group: "Where it arrived", ops: ids, value: .choice(mailboxes.map { ChannelChoice(value: $0.id, label: $0.email) })),
         ]
         if brands.count > 1 {
-            fields.append(ChannelConditionField(key: "brand_id", label: "Brand", group: "Where it arrived", ops: ids, value: .choice(brands.map { ChannelChoice(value: $0.id, label: $0.name) })))
+            fields.append(ChannelConditionField(key: "brand_id", label: String(localized: "Brand"), group: "Where it arrived", ops: ids, value: .choice(brands.map { ChannelChoice(value: $0.id, label: $0.name) })))
         }
         fields += [
-            ChannelConditionField(key: "widget_id", label: "Chat widget", group: "Where it arrived", ops: ids, value: .choice(widgets.map { ChannelChoice(value: $0.id, label: $0.name) })),
-            ChannelConditionField(key: "channel", label: "Channel", group: "Where it arrived", ops: ids, value: .choice(Self.channels.map { ChannelChoice(value: $0.0, label: $0.1) })),
-            ChannelConditionField(key: "page_url", label: "Page URL", group: "Where it arrived", ops: text, value: .text("/pricing")),
-            ChannelConditionField(key: "topic", label: "Topic", group: "Where it arrived", ops: ids, value: .choice(widgets.flatMap { w in w.settings.topics.filter { !$0.isNew }.map { ChannelChoice(value: $0.id, label: $0.label, group: w.name) } })),
-            ChannelConditionField(key: "from_email", label: "From email", group: "Who sent it", ops: text, value: .text("ada@example.com")),
-            ChannelConditionField(key: "from_domain", label: "From domain", group: "Who sent it", ops: ["equals", "not_equals", "contains"], value: .text("acme.com")),
+            ChannelConditionField(key: "widget_id", label: String(localized: "Chat widget"), group: "Where it arrived", ops: ids, value: .choice(widgets.map { ChannelChoice(value: $0.id, label: $0.name) })),
+            ChannelConditionField(key: "channel", label: String(localized: "Channel"), group: "Where it arrived", ops: ids, value: .choice(Self.channels.map { ChannelChoice(value: $0.0, label: $0.1) })),
+            ChannelConditionField(key: "page_url", label: String(localized: "Page URL"), group: "Where it arrived", ops: text, value: .text("/pricing")),
+            ChannelConditionField(key: "topic", label: String(localized: "Topic"), group: "Where it arrived", ops: ids, value: .choice(widgets.flatMap { w in w.settings.topics.filter { !$0.isNew }.map { ChannelChoice(value: $0.id, label: $0.label, group: w.name) } })),
+            ChannelConditionField(key: "from_email", label: String(localized: "From email"), group: "Who sent it", ops: text, value: .text("ada@example.com")),
+            ChannelConditionField(key: "from_domain", label: String(localized: "From domain"), group: "Who sent it", ops: ["equals", "not_equals", "contains"], value: .text("acme.com")),
         ]
         for field in env.directory.fields(for: "contact") {
             let numeric = field.type == .number
-            fields.append(ChannelConditionField(key: "contact.field.\(field.key)", label: "Contact: \(field.name)", group: "Who sent it", ops: numeric ? ["equals", "not_equals", "gt", "lt"] : text, value: numeric ? .number : .text("Text")))
+            fields.append(ChannelConditionField(key: "contact.field.\(field.key)", label: String(localized: "Contact: \(field.name)"), group: "Who sent it", ops: numeric ? ["equals", "not_equals", "gt", "lt"] : text, value: numeric ? .number : .text("Text")))
         }
         fields += [
-            ChannelConditionField(key: "subject", label: "Subject", group: "What it says", ops: text, value: .text("Text")),
-            ChannelConditionField(key: "body", label: "Message", group: "What it says", ops: ["contains", "not_contains"], value: .text("Text")),
-            ChannelConditionField(key: "ai_decide", label: "Ollie decides", group: "Ollie", ops: ["gt", "lt"], value: .ollie),
+            ChannelConditionField(key: "subject", label: String(localized: "Subject"), group: "What it says", ops: text, value: .text("Text")),
+            ChannelConditionField(key: "body", label: String(localized: "Message"), group: "What it says", ops: ["contains", "not_contains"], value: .text("Text")),
+            ChannelConditionField(key: "ai_decide", label: String(localized: "Ollie decides"), group: "Ollie", ops: ["gt", "lt"], value: .ollie),
         ]
         return fields
     }
@@ -736,7 +736,7 @@ final class RoutingStore {
 
     /// "Subject contains invoice, or 2 more" for list rows.
     func summary(_ rule: RoutingRule, env: AppEnvironment) -> String {
-        guard let first = rule.conditions.first else { return "No conditions" }
+        guard let first = rule.conditions.first else { return String(localized: "No conditions") }
         let fields = fields(env: env)
         func one(_ c: ChannelCondition) -> String {
             if c.field == "ai_decide" { return "Ollie decides: \(c.question ?? "")" }
@@ -751,6 +751,6 @@ final class RoutingStore {
         }
         let head = one(first)
         if rule.conditions.count == 1 { return head }
-        return "\(head), \(rule.match == "all" ? "and" : "or") \(rule.conditions.count - 1) more"
+        return String(localized: "\(head), \(rule.match == "all" ? "and" : "or") \(rule.conditions.count - 1) more")
     }
 }

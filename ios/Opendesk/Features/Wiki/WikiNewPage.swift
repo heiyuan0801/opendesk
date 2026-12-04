@@ -31,9 +31,9 @@ struct WikiKindChoice: Identifiable {
     var id: String { kind }
 
     static let all: [WikiKindChoice] = [
-        WikiKindChoice(kind: "page", symbol: "doc.text", title: "Page", hint: "Write with headings, lists, to-dos and more."),
-        WikiKindChoice(kind: "database", symbol: "tablecells", title: "Database", hint: "Rows with properties, in a table, a board or a list."),
-        WikiKindChoice(kind: "canvas", symbol: "rectangle.on.rectangle.angled", title: "Canvas", hint: "Cards and the links between them on an endless board."),
+        WikiKindChoice(kind: "page", symbol: "doc.text", title: String(localized: "Page"), hint: String(localized: "Write with headings, lists, to-dos and more.")),
+        WikiKindChoice(kind: "database", symbol: "tablecells", title: String(localized: "Database"), hint: String(localized: "Rows with properties, in a table, a board or a list.")),
+        WikiKindChoice(kind: "canvas", symbol: "rectangle.on.rectangle.angled", title: String(localized: "Canvas"), hint: String(localized: "Cards and the links between them on an endless board.")),
     ]
 }
 
@@ -71,7 +71,7 @@ struct WikiStartPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Start with")
+            SectionLabel(String(localized: "Start with"))
             Panel {
                 ForEach(Array(WikiKindChoice.all.enumerated()), id: \.element.id) { index, choice in
                     if index > 0 { Hairline(inset: 58) }
@@ -83,7 +83,7 @@ struct WikiStartPanel: View {
                 }
                 Hairline(inset: 58)
                 Button { onPick(.template) } label: {
-                    WikiChoiceLabel(symbol: "square.on.square", title: "From a template", hint: "A page with its outline filled in.")
+                    WikiChoiceLabel(symbol: "square.on.square", title: String(localized: "From a template"), hint: String(localized: "A page with its outline filled in."))
                 }
                 .buttonStyle(RowPressStyle())
                 .disabled(busy)
@@ -116,8 +116,8 @@ struct WikiNewPageSheet: View {
     }
 
     private var title: String {
-        if let parent = place.parentID.flatMap({ store.node($0) }) { return "New page in \u{201C}\(parent.displayTitle)\u{201D}" }
-        return place.area == .pages ? "New in Pages" : "New in the wiki"
+        if let parent = place.parentID.flatMap({ store.node($0) }) { return String(localized: "New page in \u{201C}\(parent.displayTitle)\u{201D}") }
+        return place.area == .pages ? String(localized: "New in Pages") : String(localized: "New in the wiki")
     }
 
     var body: some View {
@@ -126,13 +126,13 @@ struct WikiNewPageSheet: View {
                 List {
                     if place.parentID == nil {
                         Section {
-                            spaceRow(.workspace, title: "Workspace", symbol: "building.2")
-                            spaceRow(.personal, title: "Private", symbol: "lock")
+                            spaceRow(.workspace, title: String(localized: "Workspace"), symbol: "building.2")
+                            spaceRow(.personal, title: String(localized: "Private"), symbol: "lock")
                             ForEach(teams) { team in
                                 spaceRow(.team(team.id), title: team.name, symbol: "person.3")
                             }
                         } header: {
-                            SectionLabel("Where it goes")
+                            SectionLabel(String(localized: "Where it goes"))
                         }
                     }
                     Section {
@@ -144,7 +144,7 @@ struct WikiNewPageSheet: View {
                             .listRowInsets(EdgeInsets())
                         }
                     } header: {
-                        SectionLabel("Add")
+                        SectionLabel(String(localized: "Add"))
                     }
                     Section {
                         if !templatesLoaded {
@@ -161,7 +161,7 @@ struct WikiNewPageSheet: View {
                                 .listRowInsets(EdgeInsets())
                         }
                     } header: {
-                        SectionLabel("From a template").id("templates")
+                        SectionLabel(String(localized: "From a template")).id("templates")
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -278,7 +278,7 @@ struct WikiTemplatesView: View {
         if !loaded {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error, templates.isEmpty {
-            ErrorState(title: "Couldn't load the templates", message: error) { Task { await load() } }
+            ErrorState(title: String(localized: "Couldn't load the templates"), message: error) { Task { await load() } }
                 .frame(maxHeight: .infinity)
         } else {
             List {
@@ -388,9 +388,9 @@ struct WikiTeamspaceView: View {
                 ScrollView {
                     EmptyState(
                         symbol: "person.3",
-                        title: "No pages in \(name) yet",
-                        message: "Pages in a teamspace are for the people on its team.",
-                        actionTitle: env.session.canWrite ? "Add a page" : nil
+                        title: String(localized: "No pages in \(name) yet"),
+                        message: String(localized: "Pages in a teamspace are for the people on its team."),
+                        actionTitle: env.session.canWrite ? String(localized: "Add a page") : nil
                     ) { create(WikiPageCreate(space: "team", teamID: teamID, area: area)) }
                         .padding(.top, 60)
                 }

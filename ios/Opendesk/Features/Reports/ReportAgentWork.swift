@@ -8,29 +8,29 @@ enum ReportAgentColumn: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .name: "Name"
-        case .assigned: "Assigned"
-        case .solved: "Solved"
-        case .replies: "Replies"
-        case .notes: "Notes"
-        case .perSolved: "Replies per solve"
-        case .firstResponse: "First response"
-        case .handle: "Handle time"
-        case .online: "Online"
+        case .name: String(localized: "Name")
+        case .assigned: String(localized: "Assigned")
+        case .solved: String(localized: "Solved")
+        case .replies: String(localized: "Replies")
+        case .notes: String(localized: "Notes")
+        case .perSolved: String(localized: "Replies per solve")
+        case .firstResponse: String(localized: "First response")
+        case .handle: String(localized: "Handle time")
+        case .online: String(localized: "Online")
         }
     }
 
     var hint: String {
         switch self {
         case .name: ""
-        case .assigned: "Tickets assigned to them in the period, and new tickets created already assigned to them"
-        case .solved: "Tickets solved in the period that are assigned to them"
-        case .replies: "Replies they sent to customers in the period"
-        case .notes: "Internal notes they wrote in the period"
-        case .perSolved: "Their replies on the tickets they solved, per ticket"
-        case .firstResponse: "Median time to the first reply on their tickets created in the period"
-        case .handle: "Median time from the last assignment to them until the ticket was solved"
-        case .online: "Time in opendesk with their status set to Online"
+        case .assigned: String(localized: "Tickets assigned to them in the period, and new tickets created already assigned to them")
+        case .solved: String(localized: "Tickets solved in the period that are assigned to them")
+        case .replies: String(localized: "Replies they sent to customers in the period")
+        case .notes: String(localized: "Internal notes they wrote in the period")
+        case .perSolved: String(localized: "Their replies on the tickets they solved, per ticket")
+        case .firstResponse: String(localized: "Median time to the first reply on their tickets created in the period")
+        case .handle: String(localized: "Median time from the last assignment to them until the ticket was solved")
+        case .online: String(localized: "Time in opendesk with their status set to Online")
         }
     }
 
@@ -51,8 +51,8 @@ enum ReportAgentColumn: String, CaseIterable, Identifiable {
     func text(_ row: ReportAgentWork) -> String {
         switch self {
         case .name: row.user.name
-        case .perSolved: row.repliesPerSolved.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "None"
-        case .firstResponse, .handle, .online: number(row).map(Format.minutes) ?? "None"
+        case .perSolved: row.repliesPerSolved.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? String(localized: "None")
+        case .firstResponse, .handle, .online: number(row).map(Format.minutes) ?? String(localized: "None")
         case .assigned, .solved, .replies, .notes: Int(number(row) ?? 0).formatted()
         }
     }
@@ -111,20 +111,20 @@ struct ReportAgentWorkCard: View {
 
     private var note: String? {
         switch report?.onlineTime {
-        case .off?: "Online time is off for this workspace, so none is recorded or shown. Admins can turn it on in the workspace settings on the web."
-        case .all?: "Online counts the time each teammate had opendesk open with their status set to Online, whatever the team filter."
-        case .own?: "You see your own work and online time. Admins see everyone's."
+        case .off?: String(localized: "Online time is off for this workspace, so none is recorded or shown. Admins can turn it on in the workspace settings on the web.")
+        case .all?: String(localized: "Online counts the time each teammate had opendesk open with their status set to Online, whatever the team filter.")
+        case .own?: String(localized: "You see your own work and online time. Admins see everyone's.")
         default: nil
         }
     }
 
     var body: some View {
-        ReportCard(title: "Agents", caption: own ? "Your work in the period" : "Each teammate's work in the period") {
+        ReportCard(title: String(localized: "Agents"), caption: own ? String(localized: "Your work in the period") : String(localized: "Each teammate's work in the period")) {
             if let report, report.data.count > 1 { sortMenu }
         } content: {
             if let report {
                 if report.data.isEmpty {
-                    Text(own ? "Your work appears here once you work tickets in this period. Admins see everyone's." : "Agents appear here once they work tickets in this period.")
+                    Text(own ? String(localized: "Your work appears here once you work tickets in this period. Admins see everyone's.") : String(localized: "Agents appear here once they work tickets in this period."))
                         .font(ODFont.sans(14))
                         .foregroundStyle(Theme.fg3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -139,7 +139,7 @@ struct ReportAgentWorkCard: View {
                 }
             } else if let error {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Agents couldn't load. " + error)
+                    Text(String(localized: "Agents couldn't load. ") + error)
                         .font(ODFont.sans(14))
                         .foregroundStyle(Theme.fg3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -166,7 +166,7 @@ struct ReportAgentWorkCard: View {
                 Haptics.selection()
                 withAnimation(reduceMotion ? nil : Motion.snappy) { ascending.toggle() }
             } label: {
-                Label(ascending ? "Largest first" : "Smallest first", systemImage: "arrow.up.arrow.down")
+                Label(ascending ? String(localized: "Largest first") : String(localized: "Smallest first"), systemImage: "arrow.up.arrow.down")
             }
         } label: {
             HStack(spacing: 4) {
@@ -220,7 +220,7 @@ struct ReportAgentWorkCard: View {
                     Haptics.tap()
                     withAnimation(reduceMotion ? nil : Motion.snappy) { expanded.toggle() }
                 } label: {
-                    Text(expanded ? "Show fewer" : "Show all \(rows.count)")
+                    Text(expanded ? String(localized: "Show fewer") : String(localized: "Show all \(rows.count)"))
                         .font(ODFont.sans(13, weight: .medium))
                         .foregroundStyle(Theme.fg2)
                         .frame(maxWidth: .infinity)
@@ -271,7 +271,7 @@ struct ReportAgentWorkCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(RowPressStyle())
-            .accessibilityHint(single ? "" : (isOpen ? "Hides their figures" : "Shows all their figures"))
+            .accessibilityHint(single ? "" : (isOpen ? String(localized: "Hides their figures") : String(localized: "Shows all their figures")))
             if isOpen {
                 details(row)
                     .padding(.leading, 35)

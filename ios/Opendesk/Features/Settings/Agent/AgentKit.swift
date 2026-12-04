@@ -429,7 +429,7 @@ struct AgentModelPicker: View {
         let text = query.lowercased()
         let shown = text.isEmpty ? models : models.filter { $0.name.lowercased().contains(text) || $0.vendor.lowercased().contains(text) || $0.id.lowercased().contains(text) }
         VStack(alignment: .leading, spacing: 14) {
-            AccountSheetHeader(title: "Choose a model", subtitle: "Each reply costs what it uses on this model.") { dismiss() }
+            AccountSheetHeader(title: String(localized: "Choose a model"), subtitle: String(localized: "Each reply costs what it uses on this model.")) { dismiss() }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 13)).foregroundStyle(Theme.fg3)
                 TextField("Search models", text: $query)

@@ -77,6 +77,10 @@ struct InstanceLinks: Sendable {
     private static func publishedURL(_ value: String?, instance: Instance) -> URL? {
         guard let value, !value.isEmpty, let url = InstanceResolver.webURL(value, relativeTo: instance.appOrigin),
               let host = url.host()?.lowercased() else { return nil }
+        if let fixed = Instance.fixedHosted {
+            guard url.scheme == "https", host == fixed.appOrigin.host(), url.port == fixed.appOrigin.port else { return nil }
+            return url
+        }
         // Older servers may publish the upstream's default links. Keep an unrelated
         // instance's links on its own brand.
         if isUpstream(host), !isUpstream(instance.appOrigin.host()?.lowercased() ?? "") { return nil }

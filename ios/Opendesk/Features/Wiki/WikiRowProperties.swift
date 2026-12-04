@@ -19,7 +19,7 @@ struct WikiRowProperties: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Button { env.router.push(.wikiPage(databaseID)) } label: {
-                            Label(store.node(databaseID)?.displayTitle ?? "Database", systemImage: "tablecells")
+                            Label(store.node(databaseID)?.displayTitle ?? String(localized: "Database"), systemImage: "tablecells")
                                 .font(ODFont.sans(12.5, weight: .medium))
                                 .foregroundStyle(Theme.fg3)
                         }

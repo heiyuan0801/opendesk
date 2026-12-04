@@ -16,9 +16,9 @@ struct IntegrationsSettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "Integrations") {
+        AccountPage(title: String(localized: "Integrations")) {
             if store.loaded {
-                if !admin { SettingsReadOnlyNote(text: "Only admins can connect and change integrations.") }
+                if !admin { SettingsReadOnlyNote(text: String(localized: "Only admins can connect and change integrations.")) }
                 intro
                 connected
                 if admin { catalog }
@@ -71,10 +71,10 @@ struct IntegrationsSettings: View {
     private var connected: some View {
         if store.integrations.isEmpty {
             Panel {
-                EmptyState(symbol: "puzzlepiece.extension", title: "Nothing connected yet", message: admin ? "Pick a product below to connect it." : "An admin can connect products in Integrations.")
+                EmptyState(symbol: "puzzlepiece.extension", title: String(localized: "Nothing connected yet"), message: admin ? String(localized: "Pick a product below to connect it.") : String(localized: "An admin can connect products in Integrations."))
             }
         } else {
-            AccountSection(title: "Connected") {
+            AccountSection(title: String(localized: "Connected")) {
                 let list = store.integrations.sorted { ($0.statusRank, $0.name.lowercased()) < ($1.statusRank, $1.name.lowercased()) }
                 ForEach(Array(list.enumerated()), id: \.element.id) { index, integration in
                     if index > 0 { Hairline(inset: 58) }
@@ -108,7 +108,7 @@ struct IntegrationsSettings: View {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         let categories = ["all"] + WSCategories.all.filter { key in store.catalog.contains { $0.category == key } }
         return VStack(alignment: .leading, spacing: 10) {
-            SectionLabel("Connect")
+            SectionLabel(String(localized: "Connect"))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(categories, id: \.self) { key in
@@ -178,9 +178,9 @@ struct IntegrationsSettings: View {
 
     private func askDisconnect(_ integration: WSIntegration) {
         confirm = AccountConfirm(
-            title: "Disconnect \(integration.name)?",
-            message: "Ollie stops using it right away, and its sign-in is deleted. Links on tickets stay.",
-            confirmTitle: "Disconnect"
+            title: String(localized: "Disconnect \(integration.name)?"),
+            message: String(localized: "Ollie stops using it right away, and its sign-in is deleted. Links on tickets stay."),
+            confirmTitle: String(localized: "Disconnect")
         ) {
             await run(success: "\(integration.name) disconnected") { try await store.disconnect(integration.id) }
         }
@@ -369,15 +369,15 @@ struct WSIntegrationDetail: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: store.integration(id)?.name ?? "Integration") {
+        AccountPage(title: store.integration(id)?.name ?? String(localized: "Integration")) {
             if let integration = store.integration(id) {
-                if !admin { SettingsReadOnlyNote(text: "Only admins can change integrations.") }
+                if !admin { SettingsReadOnlyNote(text: String(localized: "Only admins can change integrations.")) }
                 header(integration)
                 connection(integration)
                 tools(integration)
                 if admin { danger(integration) }
             } else if store.loaded {
-                EmptyState(symbol: "puzzlepiece.extension", title: "Not connected anymore", message: "This integration was disconnected.")
+                EmptyState(symbol: "puzzlepiece.extension", title: String(localized: "Not connected anymore"), message: String(localized: "This integration was disconnected."))
             } else if let error = store.error {
                 ErrorState(message: error) { Task { await store.load() } }
             } else {
@@ -393,10 +393,10 @@ struct WSIntegrationDetail: View {
             AccountSafariView(url: page.url).ignoresSafeArea()
         }
         .sheet(isPresented: $replacingToken) {
-            WSTokenSheet(title: "Replace token", help: store.catalog.first { $0.key == store.integration(id)?.provider }?.tokenHelp, token: $newToken) {
+            WSTokenSheet(title: String(localized: "Replace token"), help: store.catalog.first { $0.key == store.integration(id)?.provider }?.tokenHelp, token: $newToken) {
                 try await store.update(id, token: newToken.trimmingCharacters(in: .whitespacesAndNewlines))
                 newToken = ""
-                env.toasts.show("Token saved", kind: .success)
+                env.toasts.show(String(localized: "Token saved"), kind: .success)
             }
             .presentationDetents([.medium, .large])
             .presentationCornerRadius(Theme.Radius.sheet)
@@ -433,8 +433,8 @@ struct WSIntegrationDetail: View {
     private func connection(_ integration: WSIntegration) -> some View {
         AccountSection(footer: integration.syncedAt.map { "Tools refreshed \(Format.relLong($0))." }) {
             AccountToggleRow(
-                title: "Ollie can use it",
-                subtitle: integration.enabled ? "Ollie can use its tools, as set below." : "Turned off. Nothing is deleted.",
+                title: String(localized: "Ollie can use it"),
+                subtitle: integration.enabled ? String(localized: "Ollie can use its tools, as set below.") : String(localized: "Turned off. Nothing is deleted."),
                 isOn: Binding(get: { integration.enabled }, set: { on in
                     Task { await run { try await store.update(integration.id, enabled: on) } }
                 }),
@@ -446,7 +446,7 @@ struct WSIntegrationDetail: View {
                     Button {
                         web = env.session.instance.webURL(path: "/settings/integrations").map(AccountWebPage.init)
                     } label: {
-                        AccountRow(title: "Sign in on the web", subtitle: "\(integration.name) signs in in the browser. This page refreshes when you come back.") {
+                        AccountRow(title: String(localized: "Sign in on the web"), subtitle: String(localized: "\(integration.name) signs in in the browser. This page refreshes when you come back.")) {
                             Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
                         }
                     }
@@ -455,7 +455,7 @@ struct WSIntegrationDetail: View {
                 if integration.authType == "token" {
                     AccountDivider(tiles: false)
                     Button { replacingToken = true } label: {
-                        AccountRow(title: "Replace token") { AccountDisclosure() }
+                        AccountRow(title: String(localized: "Replace token")) { AccountDisclosure() }
                     }
                     .buttonStyle(RowPressStyle())
                 }
@@ -463,7 +463,7 @@ struct WSIntegrationDetail: View {
                 Button {
                     Task { await run(success: "Tools refreshed") { try await store.sync(integration.id) } }
                 } label: {
-                    AccountRow(title: "Refresh tools", subtitle: "Fetch the server's current list of tools.") {
+                    AccountRow(title: String(localized: "Refresh tools"), subtitle: String(localized: "Fetch the server's current list of tools.")) {
                         Image(systemName: "arrow.clockwise").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg4)
                     }
                 }
@@ -478,11 +478,11 @@ struct WSIntegrationDetail: View {
         let writes = integration.tools.filter { !$0.readOnly }
         if integration.tools.isEmpty {
             Panel {
-                EmptyState(symbol: "wrench.and.screwdriver", title: "No tools yet", message: integration.status == "connected" ? "Refresh the tools to fetch them from the server." : "The tools appear once it's signed in.")
+                EmptyState(symbol: "wrench.and.screwdriver", title: String(localized: "No tools yet"), message: integration.status == "connected" ? String(localized: "Refresh the tools to fetch them from the server.") : String(localized: "The tools appear once it's signed in."))
             }
         } else {
             if !reads.isEmpty {
-                AccountSection(title: "Reads", footer: "Lookups run without asking, unless set to ask first.") {
+                AccountSection(title: String(localized: "Reads"), footer: String(localized: "Lookups run without asking, unless set to ask first.")) {
                     ForEach(Array(reads.enumerated()), id: \.element.id) { index, tool in
                         if index > 0 { AccountDivider(tiles: false) }
                         toolRow(integration, tool, modeTitle: "Ask first", mode: tool.askFirst) { on in
@@ -492,7 +492,7 @@ struct WSIntegrationDetail: View {
                 }
             }
             if !writes.isEmpty {
-                AccountSection(title: "Changes", footer: "Changes wait for the teammate's approval, unless set to run on their own.") {
+                AccountSection(title: String(localized: "Changes"), footer: String(localized: "Changes wait for the teammate's approval, unless set to run on their own.")) {
                     ForEach(Array(writes.enumerated()), id: \.element.id) { index, tool in
                         if index > 0 { AccountDivider(tiles: false) }
                         toolRow(integration, tool, modeTitle: "Run without asking", mode: tool.autoRun) { on in
@@ -544,9 +544,9 @@ struct WSIntegrationDetail: View {
         AccountSection {
             Button {
                 confirm = AccountConfirm(
-                    title: "Disconnect \(integration.name)?",
-                    message: "Ollie stops using it right away, and its sign-in is deleted. Links on tickets stay.",
-                    confirmTitle: "Disconnect"
+                    title: String(localized: "Disconnect \(integration.name)?"),
+                    message: String(localized: "Ollie stops using it right away, and its sign-in is deleted. Links on tickets stay."),
+                    confirmTitle: String(localized: "Disconnect")
                 ) {
                     await run(success: "\(integration.name) disconnected") {
                         try await store.disconnect(integration.id)
@@ -554,7 +554,7 @@ struct WSIntegrationDetail: View {
                     }
                 }
             } label: {
-                AccountRow(symbol: "xmark.circle", tone: .red, title: "Disconnect", titleColor: Tone.red.text)
+                AccountRow(symbol: "xmark.circle", tone: .red, title: String(localized: "Disconnect"), titleColor: Tone.red.text)
             }
             .buttonStyle(RowPressStyle())
         }
@@ -599,10 +599,10 @@ struct WSConnectSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AccountSheetHeader(title: provider.map { "Connect \($0.name)" } ?? "Custom server", subtitle: provider?.description ?? "Connect any remote MCP server over HTTPS.") { dismiss() }
+                AccountSheetHeader(title: provider.map { "Connect \($0.name)" } ?? String(localized: "Custom server"), subtitle: provider?.description ?? String(localized: "Connect any remote MCP server over HTTPS.")) { dismiss() }
                 if custom {
-                    ODTextField(label: "Name", text: $name, prompt: "Order lookup", submitLabel: .next)
-                    ODTextField(label: "Server URL", text: $url, prompt: "https://mcp.example.com/mcp", contentType: .URL, keyboard: .URL, submitLabel: .next)
+                    ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Order lookup"), submitLabel: .next)
+                    ODTextField(label: String(localized: "Server URL"), text: $url, prompt: "https://mcp.example.com/mcp", contentType: .URL, keyboard: .URL, submitLabel: .next)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Sign-in").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                         AccountSegmented(options: ["none", "token", "oauth"], selection: $auth) {
@@ -615,7 +615,7 @@ struct WSConnectSheet: View {
                     }
                 }
                 if usesToken {
-                    ODTextField(label: "Access token", text: $token, prompt: "Paste the token", secure: true, submitLabel: .done)
+                    ODTextField(label: String(localized: "Access token"), text: $token, prompt: String(localized: "Paste the token"), secure: true, submitLabel: .done)
                     if let help = provider?.tokenHelp, !help.isEmpty {
                         Text(help).font(ODFont.footnote).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
                     }
@@ -629,7 +629,7 @@ struct WSConnectSheet: View {
                     Notice(text: "Signing in to \(provider?.name ?? "the server") finishes in the web app. It opens next, and this page refreshes when you close it.", tone: .blue, symbol: "safari")
                 }
                 FormError(text: error)
-                Button(action: connect) { ButtonLabel(title: usesWeb ? "Continue on the web" : "Connect", busy: busy) }
+                Button(action: connect) { ButtonLabel(title: usesWeb ? String(localized: "Continue on the web") : String(localized: "Connect"), busy: busy) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(!ready || busy)
             }
@@ -685,7 +685,7 @@ struct WSTokenSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             AccountSheetHeader(title: title, subtitle: help) { dismiss() }
-            ODTextField(label: "Access token", text: $token, prompt: "Paste the token", secure: true, submitLabel: .done)
+            ODTextField(label: String(localized: "Access token"), text: $token, prompt: String(localized: "Paste the token"), secure: true, submitLabel: .done)
             FormError(text: error)
             Button {
                 busy = true
@@ -699,7 +699,7 @@ struct WSTokenSheet: View {
                         self.error = error.userMessage
                     }
                 }
-            } label: { ButtonLabel(title: "Save token", busy: busy) }
+            } label: { ButtonLabel(title: String(localized: "Save token"), busy: busy) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty || busy)
             Spacer(minLength: 0)

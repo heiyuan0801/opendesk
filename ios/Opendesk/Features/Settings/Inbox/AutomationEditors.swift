@@ -79,14 +79,14 @@ struct AutomationChoices {
         switch condition.field {
         case "status": return TicketStatus.allCases.map { InboxOption(value: $0.rawValue, label: $0.title) }
         case "priority": return Priority.allCases.map { InboxOption(value: $0.rawValue, label: $0.title, tone: $0.tone) }
-        case "severity": return Severity.allCases.map { InboxOption(value: $0.rawValue, label: $0.title, hint: $0.hint) } + [InboxOption(value: "none", label: "No severity")]
+        case "severity": return Severity.allCases.map { InboxOption(value: $0.rawValue, label: $0.title, hint: $0.hint) } + [InboxOption(value: "none", label: String(localized: "No severity"))]
         case "channel": return Channel.allCases.map { InboxOption(value: $0.rawValue, label: $0.title) }
         case "mailbox_id": return store.mailboxes.map { InboxOption(value: $0.id, label: $0.name, hint: $0.email) }
-        case "team_id": return [InboxOption(value: "none", label: "No team")] + teams.map { InboxOption(value: $0.id, label: $0.name) }
-        case "assignee_id": return [InboxOption(value: "none", label: "Unassigned")] + memberOptions
+        case "team_id": return [InboxOption(value: "none", label: String(localized: "No team"))] + teams.map { InboxOption(value: $0.id, label: $0.name) }
+        case "assignee_id": return [InboxOption(value: "none", label: String(localized: "Unassigned"))] + memberOptions
         case "brand_id": return store.brands.map { InboxOption(value: $0.id, label: $0.name) }
         case "widget_id":
-            return [InboxOption(value: "none", label: "No widget")] + store.widgets.map { widget in
+            return [InboxOption(value: "none", label: String(localized: "No widget"))] + store.widgets.map { widget in
                 InboxOption(value: widget.id, label: widget.name, hint: store.brands.count > 1 ? store.brands.first { $0.id == widget.brandID }?.name : nil)
             }
         case "tag": return tagOptions
@@ -146,7 +146,7 @@ struct AutomationChoices {
         if condition.field == "ai_decide" {
             let question = (condition.question ?? "").trimmingCharacters(in: .whitespaces)
             let pct = Double(condition.value).map { "\(Int(($0 * 100).rounded()))%" } ?? condition.value
-            return question.isEmpty ? field : "\u{201C}\(question)\u{201D} \(condition.op == "lt" ? "below" : "above") \(pct)"
+            return question.isEmpty ? field : String(localized: "\u{201C}\(question)\u{201D} \(condition.op == "lt" ? "below" : "above") \(pct)")
         }
         let op = opLabel(condition)
         if AutomationVocabulary.isFieldRef(condition.field) {
@@ -202,7 +202,7 @@ struct AutomationChoices {
         case "assign_team": teams.map { InboxOption(value: $0.id, label: $0.name) }
         case "set_reply_address": store.mailboxes.map { InboxOption(value: $0.id, label: $0.name, hint: $0.email) }
         case "add_tag", "remove_tag": tagOptions
-        case "run_procedure": store.procedures.map { InboxOption(value: $0.id, label: $0.name, hint: $0.enabled ? nil : "Off") }
+        case "run_procedure": store.procedures.map { InboxOption(value: $0.id, label: $0.name, hint: $0.enabled ? nil : String(localized: "Off")) }
         default: nil
         }
     }
@@ -232,12 +232,12 @@ struct AutomationChoices {
             return text.isEmpty ? title : "\(title): \(text)"
         case "merge_into_open_ticket":
             let days = Int(action.value) ?? AutomationVocabulary.mergeWindowDefault
-            return "\(title), within \(days == 1 ? "1 day" : "\(days) days")\(action.sameSubject == false ? "" : ", same subject only")"
+            return String(localized: "\(title), within \(days == 1 ? "1 day" : "\(days) days")\(action.sameSubject == false ? "" : ", same subject only")")
         case "set_field":
             guard let key = action.field, let field = fields.first(where: { $0.entity == "ticket" && $0.key == key }) else { return title }
-            return action.value.isEmpty ? "Clear \(field.name)" : "Set \(field.name) to \(fieldValueLabel("field.\(key)", action.value))"
+            return action.value.isEmpty ? String(localized: "Clear \(field.name)") : String(localized: "Set \(field.name) to \(fieldValueLabel("field.\(key)", action.value))")
         default:
-            if action.value.isEmpty { return "\(title) \u{2026}" }
+            if action.value.isEmpty { return String(localized: "\(title) \u{2026}") }
             let label = actionValueOptions(action.type)?.first { $0.value == action.value }?.label ?? action.value
             return "\(title) \(label)"
         }
@@ -260,10 +260,10 @@ struct AutomationConditionSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Condition", subtitle: nil) { dismiss() }
-                InboxPickerField(label: "Field", title: "Field", options: choices.fieldOptions(current: c.field, trigger: trigger), value: c.field, placeholder: "Field") { pickField($0) }
+                AccountSheetHeader(title: String(localized: "Condition"), subtitle: nil) { dismiss() }
+                InboxPickerField(label: String(localized: "Field"), title: String(localized: "Field"), options: choices.fieldOptions(current: c.field, trigger: trigger), value: c.field, placeholder: String(localized: "Field")) { pickField($0) }
                 if c.field != "ai_decide" {
-                    InboxMenuField(label: "Operator", value: choices.opLabel(c)) {
+                    InboxMenuField(label: String(localized: "Operator"), value: choices.opLabel(c)) {
                         Picker("Operator", selection: Binding(get: { c.op }, set: { pickOp($0) })) {
                             ForEach(choices.opOptions(c), id: \.0) { option in Text(option.1).tag(option.0) }
                         }
@@ -273,7 +273,7 @@ struct AutomationConditionSheet: View {
                 Button {
                     apply(c)
                     dismiss()
-                } label: { ButtonLabel(title: "Done", busy: false) }
+                } label: { ButtonLabel(title: String(localized: "Done"), busy: false) }
                     .buttonStyle(InkButtonStyle())
             }
             .padding(22)
@@ -325,14 +325,14 @@ struct AutomationConditionSheet: View {
         } else if AutomationVocabulary.isPhraseOp(c.op) {
             let count = AutomationVocabulary.phrases(c.value).count
             VStack(alignment: .leading, spacing: 6) {
-                AccountTextEditor(label: "\(AutomationVocabulary.fieldTitle(c.field)) phrases", text: $c.value, prompt: "One phrase per line", minHeight: 110, mono: c.field == "from_email" || c.field == "received_at")
+                AccountTextEditor(label: String(localized: "\(AutomationVocabulary.fieldTitle(c.field)) phrases"), text: $c.value, prompt: String(localized: "One phrase per line"), minHeight: 110, mono: c.field == "from_email" || c.field == "received_at")
                 Text("\(count) \(count == 1 ? "phrase" : "phrases"), up to \(AutomationVocabulary.maxPhrases)")
                     .font(ODFont.footnote)
                     .foregroundStyle(count > AutomationVocabulary.maxPhrases ? Tone.red.text : Theme.fg3)
             }
         } else if let options = choices.valueOptions(c) {
             InboxPickerField(
-                label: "Value",
+                label: String(localized: "Value"),
                 title: choices.valuePlaceholder(c.field),
                 options: options,
                 value: c.value.isEmpty ? nil : c.value,
@@ -340,7 +340,7 @@ struct AutomationConditionSheet: View {
                 createTitle: c.field == "tag" ? { "Use \u{201C}\($0)\u{201D}" } : nil
             ) { c.value = $0 }
         } else {
-            ODTextField(label: "\(AutomationVocabulary.fieldTitle(c.field)) value", text: $c.value, prompt: AutomationVocabulary.placeholder(for: c.field), keyboard: c.field == "from_email" || c.field == "received_at" ? .emailAddress : .default, submitLabel: .done)
+            ODTextField(label: String(localized: "\(AutomationVocabulary.fieldTitle(c.field)) value"), text: $c.value, prompt: AutomationVocabulary.placeholder(for: c.field), keyboard: c.field == "from_email" || c.field == "received_at" ? .emailAddress : .default, submitLabel: .done)
                 .textInputAutocapitalization(.never)
         }
     }
@@ -348,14 +348,14 @@ struct AutomationConditionSheet: View {
     private var decide: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                AccountTextEditor(label: "Question", text: Binding(get: { c.question ?? "" }, set: { c.question = String($0.replacingOccurrences(of: "\n", with: " ").prefix(300)) }), prompt: "Is the customer at risk of churning?", minHeight: 70)
+                AccountTextEditor(label: String(localized: "Question"), text: Binding(get: { c.question ?? "" }, set: { c.question = String($0.replacingOccurrences(of: "\n", with: " ").prefix(300)) }), prompt: String(localized: "Is the customer at risk of churning?"), minHeight: 70)
                 Text("Ollie answers with a probability of yes. Every question in one run is asked together.")
                     .font(ODFont.footnote)
                     .foregroundStyle(Theme.fg3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
-                InboxMenuField(label: "When the probability of yes", value: c.op == "lt" ? "is below" : "is above") {
+                InboxMenuField(label: String(localized: "When the probability of yes"), value: c.op == "lt" ? "is below" : "is above") {
                     Picker("Operator", selection: $c.op) {
                         Text("is above").tag("gt")
                         Text("is below").tag("lt")
@@ -399,8 +399,8 @@ struct AutomationActionSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Action", subtitle: nil) { dismiss() }
-                InboxPickerField(label: "Do", title: "Action", options: choices.actionOptions(current: a.type, trigger: trigger), value: a.type, placeholder: "Action") { type in
+                AccountSheetHeader(title: String(localized: "Action"), subtitle: nil) { dismiss() }
+                InboxPickerField(label: String(localized: "Do"), title: String(localized: "Action"), options: choices.actionOptions(current: a.type, trigger: trigger), value: a.type, placeholder: String(localized: "Action")) { type in
                     a = AutomationVocabulary.newAction(type)
                     text = ""
                 }
@@ -410,7 +410,7 @@ struct AutomationActionSheet: View {
                     if rich { out.value = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : HTMLText.html(fromPlain: text) }
                     apply(out)
                     dismiss()
-                } label: { ButtonLabel(title: "Done", busy: false) }
+                } label: { ButtonLabel(title: String(localized: "Done"), busy: false) }
                     .buttonStyle(InkButtonStyle())
             }
             .padding(22)
@@ -439,19 +439,19 @@ struct AutomationActionSheet: View {
             hint("Sets labels, priority, sentiment and language from the conversation.")
         case "send_reply":
             VStack(alignment: .leading, spacing: 6) {
-                AccountTextEditor(label: "Reply text", text: $text, prompt: "Thanks for writing in. We've received your message\u{2026}", minHeight: 140)
+                AccountTextEditor(label: String(localized: "Reply text"), text: $text, prompt: String(localized: "Thanks for writing in. We've received your message\u{2026}"), minHeight: 140)
                 hint("Sender variables, like the agent's name, are empty in automated replies.")
             }
         case "add_note":
-            AccountTextEditor(label: "Note text", text: $text, prompt: "Internal note for the team", minHeight: 120)
+            AccountTextEditor(label: String(localized: "Note text"), text: $text, prompt: String(localized: "Internal note for the team"), minHeight: 120)
         case "merge_into_open_ticket":
             VStack(alignment: .leading, spacing: 12) {
-                InboxMenuField(label: "Window", value: mergeLabel(Int(a.value) ?? AutomationVocabulary.mergeWindowDefault)) {
+                InboxMenuField(label: String(localized: "Window"), value: mergeLabel(Int(a.value) ?? AutomationVocabulary.mergeWindowDefault)) {
                     Picker("Window", selection: $a.value) {
                         ForEach(AutomationVocabulary.mergeWindows(a.value), id: \.self) { n in Text(mergeLabel(n)).tag(String(n)) }
                     }
                 }
-                InboxSwitchBox(title: "Same subject only", isOn: Binding(get: { a.sameSubject != false }, set: { a.sameSubject = $0 }))
+                InboxSwitchBox(title: String(localized: "Same subject only"), isOn: Binding(get: { a.sameSubject != false }, set: { a.sameSubject = $0 }))
                 hint("Merges a new ticket into the same contact's latest open, pending or on hold ticket. Nothing else runs on it after that.")
             }
         case "set_field":
@@ -460,7 +460,7 @@ struct AutomationActionSheet: View {
             if let options = choices.actionValueOptions(a.type) {
                 VStack(alignment: .leading, spacing: 6) {
                     InboxPickerField(
-                        label: "Value",
+                        label: String(localized: "Value"),
                         title: choices.actionPlaceholder(a.type),
                         options: options,
                         value: a.value.isEmpty ? nil : a.value,
@@ -470,13 +470,13 @@ struct AutomationActionSheet: View {
                     if a.type == "set_reply_address" { hint("Must be an address of the ticket's brand; skipped otherwise.") }
                     if a.type == "run_procedure" {
                         hint("Ollie works the ticket by it: internal notes, labels, priority and connected tools set to run without asking. It never replies to the customer.")
-                        InboxSettingLink(title: options.isEmpty ? "Write a procedure" : "Manage procedures", page: .procedures)
+                        InboxSettingLink(title: options.isEmpty ? String(localized: "Write a procedure") : String(localized: "Manage procedures"), page: .procedures)
                     }
                 }
             }
         }
         if !AutomationVocabulary.actionFits(a.type, trigger) {
-            FormError(text: a.type == "run_procedure" ? "Ollie can't run a procedure when a ticket is updated. Pick another trigger." : "Merge into the contact's open ticket runs only when a ticket is created.")
+            FormError(text: a.type == "run_procedure" ? String(localized: "Ollie can't run a procedure when a ticket is updated. Pick another trigger.") : String(localized: "Merge into the contact's open ticket runs only when a ticket is created."))
         }
     }
 
@@ -484,11 +484,11 @@ struct AutomationActionSheet: View {
     private var setField: some View {
         let ticketFields = choices.fields.filter { $0.entity == "ticket" && (!$0.archived || $0.key == a.field) }
         InboxPickerField(
-            label: "Field",
-            title: "Choose a field",
+            label: String(localized: "Field"),
+            title: String(localized: "Choose a field"),
             options: ticketFields.map { InboxOption(value: $0.key, label: $0.name, symbol: $0.type.symbol, keywords: [$0.key]) },
             value: a.field,
-            placeholder: "Choose a field"
+            placeholder: String(localized: "Choose a field")
         ) { key in
             a.field = key
             a.value = ""
@@ -548,9 +548,9 @@ struct AutomationFieldValue: View {
                     }
                 }
             case .number:
-                ODTextField(label: "\(field.name) value", text: $value, prompt: "0", keyboard: .decimalPad, submitLabel: .done)
+                ODTextField(label: String(localized: "\(field.name) value"), text: $value, prompt: "0", keyboard: .decimalPad, submitLabel: .done)
             default:
-                ODTextField(label: "\(field.name) value", text: $value, prompt: "", keyboard: field.type == .email ? .emailAddress : field.type == .url ? .URL : .default, submitLabel: .done)
+                ODTextField(label: String(localized: "\(field.name) value"), text: $value, prompt: "", keyboard: field.type == .email ? .emailAddress : field.type == .url ? .URL : .default, submitLabel: .done)
                     .textInputAutocapitalization(.never)
             }
         }
@@ -573,18 +573,18 @@ struct AutomationFieldValue: View {
                 .buttonStyle(TapScaleStyle(scale: 0.99))
             }
             .sheet(isPresented: $picking) {
-                InboxOptionSheet(title: isUser ? "Choose people" : "Choose options", options: all, multiple: true, selected: Set(ids)) { picked in
+                InboxOptionSheet(title: isUser ? String(localized: "Choose people") : String(localized: "Choose options"), options: all, multiple: true, selected: Set(ids)) { picked in
                     value = all.map(\.value).filter { picked.contains($0) }.joined(separator: ",")
                 }
                 .presentationDetents([.medium, .large])
             }
         } else {
             InboxPickerField(
-                label: "\(field.name) value",
-                title: isUser ? "Choose a person" : "Choose an option",
+                label: String(localized: "\(field.name) value"),
+                title: isUser ? String(localized: "Choose a person") : String(localized: "Choose an option"),
                 options: all,
                 value: value.isEmpty ? nil : value,
-                placeholder: isUser ? "Choose a person" : "Choose an option"
+                placeholder: isUser ? String(localized: "Choose a person") : String(localized: "Choose an option")
             ) { value = $0 }
         }
     }

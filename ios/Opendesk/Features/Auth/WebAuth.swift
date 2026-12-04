@@ -27,13 +27,13 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
             case .cancelled: nil
             case let .provider(code):
                 switch code {
-                case "access_denied": "Sign-in was cancelled at the provider."
-                case "email_unverified": "That account's email isn't verified with the provider."
-                case "signup_disabled": "This server only accepts invited people."
-                case "account_disabled": "That account can't sign in."
-                default: "The provider didn't complete the sign-in. Try again."
+                case "access_denied": String(localized: "Sign-in was cancelled at the provider.")
+                case "email_unverified": String(localized: "That account's email isn't verified with the provider.")
+                case "signup_disabled": String(localized: "This server only accepts invited people.")
+                case "account_disabled": String(localized: "That account can't sign in.")
+                default: String(localized: "The provider didn't complete the sign-in. Try again.")
                 }
-            case .noCode: "The sign-in didn't finish. Try again."
+            case .noCode: String(localized: "The sign-in didn't finish. Try again.")
             }
         }
     }
@@ -84,8 +84,8 @@ final class PasskeySignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthor
         var errorDescription: String? {
             switch self {
             case .cancelled: nil
-            case .badOptions: "The server sent passkey options the app can't use."
-            case .failed: "That passkey didn't work. Try again or use another sign-in option."
+            case .badOptions: String(localized: "The server sent passkey options the app can't use.")
+            case .failed: String(localized: "That passkey didn't work. Try again or use another sign-in option.")
             }
         }
     }

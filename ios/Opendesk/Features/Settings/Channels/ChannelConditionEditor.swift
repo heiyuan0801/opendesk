@@ -38,15 +38,15 @@ struct ChannelConditionField: Identifiable, Equatable {
 
 enum ChannelConditionOps {
     static func label(_ op: String, field: String) -> String {
-        if field == "ai_decide" { return op == "gt" ? "yes, at least" : "no, below" }
+        if field == "ai_decide" { return op == "gt" ? String(localized: "yes, at least") : String(localized: "no, below") }
         switch op {
-        case "equals": return "is"
-        case "not_equals": return "is not"
-        case "contains": return "contains"
-        case "not_contains": return "doesn't contain"
-        case "starts_with": return "starts with"
-        case "gt": return "is more than"
-        case "lt": return "is less than"
+        case "equals": return String(localized: "is")
+        case "not_equals": return String(localized: "is not")
+        case "contains": return String(localized: "contains")
+        case "not_contains": return String(localized: "doesn't contain")
+        case "starts_with": return String(localized: "starts with")
+        case "gt": return String(localized: "is more than")
+        case "lt": return String(localized: "is less than")
         default: return op
         }
     }

@@ -10,7 +10,6 @@ enum Preferences {
     }
 
     private enum Key {
-        static let instance = "instance"
         static let appearance = "appearance"
         static let askedPush = "push.asked"
         static func workspace(_ server: String) -> String { "workspace." + server }
@@ -20,20 +19,6 @@ enum Preferences {
         static func device(_ server: String) -> String { "push.device." + server }
         static func folder(_ server: String) -> String { "inbox.folder." + server }
         static func sort(_ list: String) -> String { "inbox.sort." + list }
-    }
-
-    static var instance: Instance? {
-        get {
-            guard let data = defaults.data(forKey: Key.instance) else { return nil }
-            return try? JSONDecoder().decode(Instance.self, from: data)
-        }
-        set {
-            if let newValue, let data = try? JSONEncoder().encode(newValue) {
-                defaults.set(data, forKey: Key.instance)
-            } else {
-                defaults.removeObject(forKey: Key.instance)
-            }
-        }
     }
 
     static func workspaceID(for instance: Instance) -> String? {

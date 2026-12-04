@@ -37,7 +37,7 @@ struct AssistantGreeting: View {
                     .padding(.top, 8)
                     .padding(.trailing, 12)
 
-                SectionLabel("Try")
+                SectionLabel(String(localized: "Try"))
                     .padding(.top, 28)
                     .padding(.bottom, 8)
                 VStack(spacing: 0) {

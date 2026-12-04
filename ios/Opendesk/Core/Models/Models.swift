@@ -48,10 +48,10 @@ enum Role: String, LenientEnum, CaseIterable {
 
     var title: String {
         switch self {
-        case .owner: "Owner"
-        case .admin: "Admin"
-        case .agent: "Agent"
-        case .viewer: "Viewer"
+        case .owner: String(localized: "Owner")
+        case .admin: String(localized: "Admin")
+        case .agent: String(localized: "Agent")
+        case .viewer: String(localized: "Viewer")
         }
     }
 }
@@ -62,9 +62,9 @@ enum Availability: String, LenientEnum, CaseIterable {
 
     var title: String {
         switch self {
-        case .online: "Online"
-        case .away: "Away"
-        case .offline: "Offline"
+        case .online: String(localized: "Online")
+        case .away: String(localized: "Away")
+        case .offline: String(localized: "Offline")
         }
     }
 }
@@ -288,11 +288,11 @@ enum TicketStatus: String, LenientEnum, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .open: "Open"
-        case .pending: "Pending"
-        case .onHold: "On hold"
-        case .solved: "Solved"
-        case .closed: "Closed"
+        case .open: String(localized: "ticket.status.open", defaultValue: "Open")
+        case .pending: String(localized: "Pending")
+        case .onHold: String(localized: "On hold")
+        case .solved: String(localized: "Solved")
+        case .closed: String(localized: "Closed")
         }
     }
 
@@ -306,10 +306,10 @@ enum Priority: String, LenientEnum, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .urgent: "Urgent"
-        case .high: "High"
-        case .normal: "Normal"
-        case .low: "Low"
+        case .urgent: String(localized: "Urgent")
+        case .high: String(localized: "High")
+        case .normal: String(localized: "Normal")
+        case .low: String(localized: "Low")
         }
     }
 
@@ -328,15 +328,15 @@ enum Severity: String, LenientEnum, CaseIterable, Identifiable {
     static let fallback = Severity.sev4
     var id: String { rawValue }
 
-    var title: String { "Sev " + rawValue.dropFirst(3) }
+    var title: String { String(localized: "Sev \(String(rawValue.dropFirst(3)))") }
     var short: String { "S" + rawValue.dropFirst(3) }
 
     var hint: String {
         switch self {
-        case .sev1: "Critical outage"
-        case .sev2: "Major impact"
-        case .sev3: "Minor impact"
-        case .sev4: "Low impact"
+        case .sev1: String(localized: "Critical outage")
+        case .sev2: String(localized: "Major impact")
+        case .sev3: String(localized: "Minor impact")
+        case .sev4: String(localized: "Low impact")
         }
     }
 }
@@ -348,11 +348,11 @@ enum Channel: String, LenientEnum, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .email: "Email"
-        case .chat: "Chat"
-        case .api: "API"
-        case .portal: "Portal"
-        case .phone: "Phone"
+        case .email: String(localized: "Email")
+        case .chat: String(localized: "Chat")
+        case .api: String(localized: "API")
+        case .portal: String(localized: "Portal")
+        case .phone: String(localized: "Phone")
         }
     }
 }
@@ -1173,53 +1173,53 @@ enum NotificationKind: String, CaseIterable, Sendable, Identifiable {
     /// For the per-device switches.
     var settingTitle: String {
         switch self {
-        case .assigned: "Assigned to you"
-        case .newTicket: "New tickets"
-        case .mentioned: "Mentions"
-        case .customerReplied: "Customer replies"
-        case .slaBreached: "SLA breaches"
-        case .scheduledReplyFailed: "Scheduled replies not sent"
-        case .aiHandoff: "Handoffs from the AI agent"
-        case .aiCapReached: "Ollie's monthly spending cap"
-        case .aiKeyFailed: "AI provider key problems"
-        case .aiBalanceLow: "AI balance low"
-        case .aiBalanceOut: "AI balance used up"
-        case .autoRechargeFailed: "Auto-recharge failed"
-        case .teamJoined: "Team joins"
-        case .importFinished: "Imports"
-        case .supportChannelUnhealthy: "Support channel problems"
-        case .threadReplied: "Side conversation answers"
-        case .collabAssigned: "Mail assigned to you"
-        case .collabMention: "Mail comment mentions"
-        case .wikiMention: "Wiki mentions"
-        case .wikiComment: "Wiki comments"
-        case .wikiReminder: "Wiki reminders"
+        case .assigned: String(localized: "Assigned to you")
+        case .newTicket: String(localized: "New tickets")
+        case .mentioned: String(localized: "Mentions")
+        case .customerReplied: String(localized: "Customer replies")
+        case .slaBreached: String(localized: "SLA breaches")
+        case .scheduledReplyFailed: String(localized: "Scheduled replies not sent")
+        case .aiHandoff: String(localized: "Handoffs from the AI agent")
+        case .aiCapReached: String(localized: "Ollie's monthly spending cap")
+        case .aiKeyFailed: String(localized: "AI provider key problems")
+        case .aiBalanceLow: String(localized: "AI balance low")
+        case .aiBalanceOut: String(localized: "AI balance used up")
+        case .autoRechargeFailed: String(localized: "Auto-recharge failed")
+        case .teamJoined: String(localized: "Team joins")
+        case .importFinished: String(localized: "Imports")
+        case .supportChannelUnhealthy: String(localized: "Support channel problems")
+        case .threadReplied: String(localized: "Side conversation answers")
+        case .collabAssigned: String(localized: "Mail assigned to you")
+        case .collabMention: String(localized: "Mail comment mentions")
+        case .wikiMention: String(localized: "Wiki mentions")
+        case .wikiComment: String(localized: "Wiki comments")
+        case .wikiReminder: String(localized: "Wiki reminders")
         }
     }
 
     var settingHint: String {
         switch self {
-        case .assigned: "A teammate or a rule gives you a ticket"
-        case .newTicket: "A new ticket nobody is assigned to"
-        case .mentioned: "Someone @mentions you in a note"
-        case .customerReplied: "A customer answers on a ticket you own"
-        case .slaBreached: "A ticket you own misses its target"
-        case .scheduledReplyFailed: "A reply you scheduled could not go out"
-        case .aiHandoff: "A customer asks for a person"
-        case .aiCapReached: "Owners and admins"
-        case .aiKeyFailed: "Owners and admins"
-        case .aiBalanceLow: "Owners and admins"
-        case .aiBalanceOut: "Owners and admins"
-        case .autoRechargeFailed: "Owners and admins"
-        case .teamJoined: "An admin joins a team you lead"
-        case .importFinished: "An import you started ends or needs new credentials"
-        case .supportChannelUnhealthy: "A provider connection stays unhealthy for at least 15 minutes"
-        case .threadReplied: "Someone outside your team answers a side conversation on your ticket"
-        case .collabAssigned: "A teammate assigns you a mail conversation"
-        case .collabMention: "Someone mentions you in a comment on a mail conversation"
-        case .wikiMention: "Someone mentions you on a wiki page or in a comment on one"
-        case .wikiComment: "New comments on pages you follow and in threads you wrote in"
-        case .wikiReminder: "A reminder you set in a wiki page is due"
+        case .assigned: String(localized: "A teammate or a rule gives you a ticket")
+        case .newTicket: String(localized: "A new ticket nobody is assigned to")
+        case .mentioned: String(localized: "Someone @mentions you in a note")
+        case .customerReplied: String(localized: "A customer answers on a ticket you own")
+        case .slaBreached: String(localized: "A ticket you own misses its target")
+        case .scheduledReplyFailed: String(localized: "A reply you scheduled could not go out")
+        case .aiHandoff: String(localized: "A customer asks for a person")
+        case .aiCapReached: String(localized: "Owners and admins")
+        case .aiKeyFailed: String(localized: "Owners and admins")
+        case .aiBalanceLow: String(localized: "Owners and admins")
+        case .aiBalanceOut: String(localized: "Owners and admins")
+        case .autoRechargeFailed: String(localized: "Owners and admins")
+        case .teamJoined: String(localized: "An admin joins a team you lead")
+        case .importFinished: String(localized: "An import you started ends or needs new credentials")
+        case .supportChannelUnhealthy: String(localized: "A provider connection stays unhealthy for at least 15 minutes")
+        case .threadReplied: String(localized: "Someone outside your team answers a side conversation on your ticket")
+        case .collabAssigned: String(localized: "A teammate assigns you a mail conversation")
+        case .collabMention: String(localized: "Someone mentions you in a comment on a mail conversation")
+        case .wikiMention: String(localized: "Someone mentions you on a wiki page or in a comment on one")
+        case .wikiComment: String(localized: "New comments on pages you follow and in threads you wrote in")
+        case .wikiReminder: String(localized: "A reminder you set in a wiki page is due")
         }
     }
 
@@ -1290,55 +1290,56 @@ struct AppNotification: Codable, Hashable, Sendable, Identifiable {
     var title: String {
         let who = actorName
         switch kind {
-        case .assigned: return who.map { "\($0) assigned you a ticket" } ?? "A ticket was assigned to you"
-        case .newTicket: return (data["contact"]?["name"]?.string).map { "New ticket from \($0)" } ?? "A new ticket came in"
-        case .mentioned: return who.map { "\($0) mentioned you" } ?? "You were mentioned in a note"
-        case .customerReplied: return (data["contact"]?["name"]?.string).map { "\($0) replied" } ?? "The customer replied"
-        case .slaBreached: return "SLA breached"
-        case .scheduledReplyFailed: return "Your scheduled reply was not sent"
+        case .assigned: return who.map { String(localized: "\($0) assigned you a ticket") } ?? String(localized: "A ticket was assigned to you")
+        case .newTicket: return (data["contact"]?["name"]?.string).map { String(localized: "New ticket from \($0)") } ?? String(localized: "A new ticket came in")
+        case .mentioned: return who.map { String(localized: "\($0) mentioned you") } ?? String(localized: "You were mentioned in a note")
+        case .customerReplied: return (data["contact"]?["name"]?.string).map { String(localized: "\($0) replied") } ?? String(localized: "The customer replied")
+        case .slaBreached: return String(localized: "SLA breached")
+        case .scheduledReplyFailed: return String(localized: "Your scheduled reply was not sent")
         case .aiHandoff:
-            return (data["contact"]?["name"]?.string).map { "\($0) asked for a person" } ?? "A customer asked for a person"
-        case .aiCapReached: return "Ollie reached this month's agent spending cap"
-        case .aiBalanceLow: return "AI balance is running low"
-        case .aiBalanceOut: return "AI balance is used up: Ollie is paused"
-        case .autoRechargeFailed: return "Auto-recharge failed and is now off"
+            return (data["contact"]?["name"]?.string).map { String(localized: "\($0) asked for a person") } ?? String(localized: "A customer asked for a person")
+        case .aiCapReached: return String(localized: "Ollie reached this month's agent spending cap")
+        case .aiBalanceLow: return String(localized: "AI balance is running low")
+        case .aiBalanceOut: return String(localized: "AI balance is used up: Ollie is paused")
+        case .autoRechargeFailed: return String(localized: "Auto-recharge failed and is now off")
         case .aiKeyFailed:
             return data["reason"]?.string == "no_funds"
-                ? "Your AI provider account is out of funds"
-                : "Your AI provider rejected the workspace's key"
+                ? String(localized: "Your AI provider account is out of funds")
+                : String(localized: "Your AI provider rejected the workspace's key")
         case .threadReplied:
             let from = data["from"]?["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? data["from"]?["email"]?.string.flatMap { $0.isEmpty ? nil : $0 }
-            return from.map { "\($0) answered your side conversation" } ?? "Someone answered your side conversation"
-        case .collabAssigned: return who.map { "\($0) assigned you a conversation" } ?? "A conversation was assigned to you"
+            return from.map { String(localized: "\($0) answered your side conversation") } ?? String(localized: "Someone answered your side conversation")
+        case .collabAssigned: return who.map { String(localized: "\($0) assigned you a conversation") } ?? String(localized: "A conversation was assigned to you")
         case .collabMention:
             if data["reply_to"]?.string.map({ !$0.isEmpty }) == true {
-                return who.map { "\($0) replied to your comment" } ?? "Someone replied to your comment"
+                return who.map { String(localized: "\($0) replied to your comment") } ?? String(localized: "Someone replied to your comment")
             }
-            return who.map { "\($0) mentioned you in a comment" } ?? "You were mentioned in a comment"
+            return who.map { String(localized: "\($0) mentioned you in a comment") } ?? String(localized: "You were mentioned in a comment")
         case .wikiMention:
             if data["comment_id"]?.string.map({ !$0.isEmpty }) == true {
-                return who.map { "\($0) mentioned you in a wiki comment" } ?? "You were mentioned in a wiki comment"
+                return who.map { String(localized: "\($0) mentioned you in a wiki comment") } ?? String(localized: "You were mentioned in a wiki comment")
             }
-            return who.map { "\($0) mentioned you on a wiki page" } ?? "You were mentioned on a wiki page"
-        case .wikiComment: return who.map { "\($0) commented on a wiki page" } ?? "New comment on a wiki page"
+            return who.map { String(localized: "\($0) mentioned you on a wiki page") } ?? String(localized: "You were mentioned on a wiki page")
+        case .wikiComment: return who.map { String(localized: "\($0) commented on a wiki page") } ?? String(localized: "New comment on a wiki page")
         case .wikiReminder:
-            return data["label"]?.string.flatMap { $0.isEmpty ? nil : "Reminder: \($0)" } ?? "Your wiki reminder is due"
+            return data["label"]?.string.flatMap { $0.isEmpty ? nil : String(localized: "Reminder: \($0)") } ?? String(localized: "Your wiki reminder is due")
         case .teamJoined:
-            let joiner = data["user"]?["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? "Someone"
-            guard let team = data["team"]?["name"]?.string, !team.isEmpty else { return "\(joiner) joined a team you lead" }
+            let joiner = data["user"]?["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Someone")
+            guard let team = data["team"]?["name"]?.string, !team.isEmpty else { return String(localized: "\(joiner) joined a team you lead") }
             return data["team"]?["private"]?.bool == true
-                ? "\(joiner) joined the private team \(team) and can now see its tickets"
-                : "\(joiner) joined \(team)"
+                ? String(localized: "\(joiner) joined the private team \(team) and can now see its tickets")
+                : String(localized: "\(joiner) joined \(team)")
         case .importFinished:
-            let source = data["source_name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? "history"
+            let source = data["source_name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "history")
             switch data["status"]?.string {
-            case "completed": return "Your \(source) import is done"
-            case "needs_credentials": return "Your \(source) import needs new credentials"
-            default: return "Your \(source) import stopped"
+            case "completed": return String(localized: "Your \(source) import is done")
+            case "needs_credentials": return String(localized: "Your \(source) import needs new credentials")
+            default: return String(localized: "Your \(source) import stopped")
             }
         case .supportChannelUnhealthy:
-            return "\(data["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? "Support channel") needs attention"
-        case nil: return "Notification"
+            let channel = data["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Support channel")
+            return String(localized: "\(channel) needs attention")
+        case nil: return String(localized: "Notification")
         }
     }
 

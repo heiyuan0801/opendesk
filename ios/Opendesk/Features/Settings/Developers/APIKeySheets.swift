@@ -20,7 +20,7 @@ struct APIKeyScopeChecklist: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DevFieldLabel(title: "Scopes")
+            DevFieldLabel(title: String(localized: "Scopes"))
             AccountSegmented(options: Preset.allCases, selection: Binding(get: { preset }, set: { value in
                 switch value {
                 case .read: scopes = APIKeyScopes.read
@@ -133,10 +133,10 @@ enum APIKeyExpiryPreset: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .days30: "In 30 days"
-        case .days90: "In 90 days"
-        case .days365: "In a year"
-        case .never: "Never"
+        case .days30: String(localized: "In 30 days")
+        case .days90: String(localized: "In 90 days")
+        case .days365: String(localized: "In a year")
+        case .never: String(localized: "Never")
         }
     }
 
@@ -186,7 +186,7 @@ struct CreateAPIKeySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let created {
-                    AccountSheetHeader(title: "Copy your new key", subtitle: "This is the only time it's shown. Store it somewhere safe, like your secrets manager.", closeLabel: "Done") { dismiss() }
+                    AccountSheetHeader(title: String(localized: "Copy your new key"), subtitle: String(localized: "This is the only time it's shown. Store it somewhere safe, like your secrets manager."), closeLabel: "Done") { dismiss() }
                     DevSecretPanel(secret: created.secret, warning: "You won't see it again. If you lose it, revoke the key and make a new one.")
                     Button("Done") { dismiss() }
                         .buttonStyle(InkButtonStyle())
@@ -208,10 +208,10 @@ struct CreateAPIKeySheet: View {
 
     @ViewBuilder
     private var form: some View {
-        AccountSheetHeader(title: "New API key", closeLabel: "Cancel") { dismiss() }
-        ODTextField(label: "Name", text: Binding(get: { name }, set: { name = String($0.prefix(80)) }), prompt: "Zapier sync", submitLabel: .done)
+        AccountSheetHeader(title: String(localized: "New API key"), closeLabel: "Cancel") { dismiss() }
+        ODTextField(label: String(localized: "Name"), text: Binding(get: { name }, set: { name = String($0.prefix(80)) }), prompt: String(localized: "Zapier sync"), submitLabel: .done)
         VStack(alignment: .leading, spacing: 8) {
-            DevFieldLabel(title: "Expires")
+            DevFieldLabel(title: String(localized: "Expires"))
             AccountSegmented(options: APIKeyExpiryPreset.allCases, selection: $expiry) { $0.short }
         }
         APIKeyScopeChecklist(scopes: $scopes)
@@ -221,7 +221,7 @@ struct CreateAPIKeySheet: View {
         }
         DevPrivateTeamsField(value: $privateTeams)
         FormError(text: error)
-        Button(action: submit) { ButtonLabel(title: "Create key", busy: busy) }
+        Button(action: submit) { ButtonLabel(title: String(localized: "Create key"), busy: busy) }
             .buttonStyle(InkButtonStyle())
             .disabled(busy)
     }
@@ -263,9 +263,9 @@ struct APIKeyBotPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DevFieldLabel(title: "Speaks as")
+            DevFieldLabel(title: String(localized: "Speaks as"))
             Panel {
-                AccountChoiceRow(symbol: "chevron.left.forwardslash.chevron.right", title: "No bot: it writes as the API", chosen: selection == nil) { selection = nil }
+                AccountChoiceRow(symbol: "chevron.left.forwardslash.chevron.right", title: String(localized: "No bot: it writes as the API"), chosen: selection == nil) { selection = nil }
                 ForEach(directory.bots) { bot in
                     Hairline(inset: 56)
                     Button {
@@ -320,11 +320,11 @@ struct APIKeyScopesSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Permissions for \(key.name)", subtitle: "Choose what this key can do. Taking a permission away applies at once.", closeLabel: "Cancel") { dismiss() }
+                AccountSheetHeader(title: String(localized: "Permissions for \(key.name)"), subtitle: String(localized: "Choose what this key can do. Taking a permission away applies at once."), closeLabel: "Cancel") { dismiss() }
                 APIKeyScopeChecklist(scopes: $scopes)
                 if !added.isEmpty || !removed.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        DevFieldLabel(title: "Changes")
+                        DevFieldLabel(title: String(localized: "Changes"))
                         FlowLayout(spacing: 4) {
                             ForEach(added, id: \.self) { DevMonoChip(text: "+ \($0)", tone: .amber) }
                             ForEach(removed, id: \.self) { DevMonoChip(text: "− \($0)", struck: true) }
@@ -338,7 +338,7 @@ struct APIKeyScopesSheet: View {
                         .foregroundStyle(Theme.fg3)
                 }
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: "Save permissions", busy: busy) }
+                Button(action: save) { ButtonLabel(title: String(localized: "Save permissions"), busy: busy) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(busy || (added.isEmpty && removed.isEmpty))
             }
@@ -433,18 +433,18 @@ struct APIKeyExpirySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 AccountSheetHeader(
-                    title: "Expiry of \(key.name)",
-                    subtitle: key.expiresAt.map { "Now expires \(Format.fullDate($0))." } ?? "Now never expires.",
+                    title: String(localized: "Expiry of \(key.name)"),
+                    subtitle: key.expiresAt.map { "Now expires \(Format.fullDate($0))." } ?? String(localized: "Now never expires."),
                     closeLabel: "Cancel"
                 ) { dismiss() }
                 Panel {
-                    AccountChoiceRow(title: "Never", chosen: choice == .never) { choice = .never }
+                    AccountChoiceRow(title: String(localized: "Never"), chosen: choice == .never) { choice = .never }
                     ForEach([APIKeyExpiryPreset.days30, .days90, .days365]) { preset in
                         Hairline(inset: 14)
                         AccountChoiceRow(title: preset.title, subtitle: preset.date(from: now).map { Format.shortDate($0) }, chosen: choice == .preset(preset)) { choice = .preset(preset) }
                     }
                     Hairline(inset: 14)
-                    AccountChoiceRow(title: "On a date", chosen: choice == .date) { choice = .date }
+                    AccountChoiceRow(title: String(localized: "On a date"), chosen: choice == .date) { choice = .date }
                 }
                 if choice == .date {
                     VStack(alignment: .leading, spacing: 6) {
@@ -453,7 +453,7 @@ struct APIKeyExpirySheet: View {
                             .tint(Theme.fg)
                             .padding(.horizontal, 8)
                             .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-                        if next == .invalid { FormError(text: "Pick a day after today.") }
+                        if next == .invalid { FormError(text: String(localized: "Pick a day after today.")) }
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -463,7 +463,7 @@ struct APIKeyExpirySheet: View {
                         .foregroundStyle(Theme.fg3)
                 }
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: "Save expiry", busy: busy) }
+                Button(action: save) { ButtonLabel(title: String(localized: "Save expiry"), busy: busy) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(busy || unchanged)
             }
@@ -534,7 +534,7 @@ struct APIKeyBotSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Bot for \(key.name)", closeLabel: "Cancel") { dismiss() }
+                AccountSheetHeader(title: String(localized: "Bot for \(key.name)"), closeLabel: "Cancel") { dismiss() }
                 APIKeyBotPicker(selection: $bot)
                 Button("Save") { save() }
                     .buttonStyle(InkButtonStyle())
@@ -560,7 +560,7 @@ struct APIKeyBotSheet: View {
                 try await APIKeysStore.shared.optimistic(key.id, ["bot_id": chosen.map(JSONValue.string) ?? .null]) { $0.botID = chosen }
                 Haptics.success()
             } catch {
-                env.toasts.show("Couldn't change the key's bot", kind: .error)
+                env.toasts.show(String(localized: "Couldn't change the key's bot"), kind: .error)
             }
         }
     }
@@ -577,8 +577,8 @@ struct APIKeyRenameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            AccountSheetHeader(title: "Rename", closeLabel: "Cancel") { dismiss() }
-            ODTextField(label: "Key name", text: Binding(get: { name }, set: { name = String($0.prefix(80)) }), submitLabel: .done) { save() }
+            AccountSheetHeader(title: String(localized: "Rename"), closeLabel: "Cancel") { dismiss() }
+            ODTextField(label: String(localized: "Key name"), text: Binding(get: { name }, set: { name = String($0.prefix(80)) }), submitLabel: .done) { save() }
             Button("Save") { save() }
                 .buttonStyle(InkButtonStyle())
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -598,7 +598,7 @@ struct APIKeyRenameSheet: View {
             do {
                 try await APIKeysStore.shared.optimistic(key.id, ["name": .string(trimmed)]) { $0.name = trimmed }
             } catch {
-                env.toasts.show("Couldn't rename the key", kind: .error)
+                env.toasts.show(String(localized: "Couldn't rename the key"), kind: .error)
             }
         }
     }

@@ -1,0 +1,59 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HeyKefu connects to a development or self-hosted server on your local network."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HeyKefu 需要连接本地网络中的开发或自托管服务器。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HeyKefu se conecta a un servidor de desarrollo o autohospedado en tu red local."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HeyKefu se connecte à un serveur de développement ou auto-hébergé sur votre réseau local."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HeyKefu verbindet sich mit einem Entwicklungsserver oder einem selbst gehosteten Server in deinem lokalen Netzwerk."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O HeyKefu se conecta a um servidor de desenvolvimento ou auto-hospedado na sua rede local."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HeyKefu はローカルネットワーク上の開発用サーバーやセルフホスト型サーバーに接続します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HeyKefu는 로컬 네트워크의 개발 서버 또는 자체 호스팅 서버에 연결합니다."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

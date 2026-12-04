@@ -69,7 +69,7 @@ struct NewTicketSheet: View {
                     VStack(spacing: 0) {
                         ZStack(alignment: .topLeading) {
                             if store.body.isEmpty {
-                                Text(store.kind == .reply ? "Write your message" : "Describe the issue")
+                                Text(store.kind == .reply ? String(localized: "Write your message") : String(localized: "Describe the issue"))
                                     .font(ODFont.sans(15.5))
                                     .foregroundStyle(Theme.fg4)
                                     .padding(.horizontal, 14)
@@ -105,7 +105,7 @@ struct NewTicketSheet: View {
                             .foregroundStyle(Theme.fg3)
                     }
                     if store.cannotSend {
-                        Notice(text: "This address can't send email yet. Pick another, or ask an admin to connect a way to send.", tone: .amber, symbol: "exclamationmark.triangle")
+                        Notice(text: String(localized: "This address can't send email yet. Pick another, or ask an admin to connect a way to send."), tone: .amber, symbol: "exclamationmark.triangle")
                     }
                     FormError(text: store.error)
                 }
@@ -122,7 +122,7 @@ struct NewTicketSheet: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    SheetButton(.confirm, store.kind == .reply ? "Create and send" : "Create ticket", busy: store.creating) { Task { await create() } }
+                    SheetButton(.confirm, store.kind == .reply ? String(localized: "Create and send") : String(localized: "Create ticket"), busy: store.creating) { Task { await create() } }
                         .fontWeight(.semibold)
                     .disabled(store.creating)
                 }
@@ -323,7 +323,7 @@ struct NewTicketSheet: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(store.mailbox?.label ?? "Pick an address")
+                    Text(store.mailbox?.label ?? String(localized: "Pick an address"))
                         .font(ODFont.sans(15))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
@@ -344,7 +344,7 @@ struct NewTicketSheet: View {
             } label: {
                 if let member = env.directory.member(store.assigneeID) {
                     Avatar(name: member.user.name, url: member.user.avatarURL, seed: member.id, size: 18)
-                    Text(member.id == env.session.user?.id ? "Me" : member.user.name).lineLimit(1)
+                    Text(member.id == env.session.user?.id ? String(localized: "Me") : member.user.name).lineLimit(1)
                 } else {
                     Image(systemName: "person.crop.circle.dashed").font(.system(size: 14))
                     Text("Unassigned")
@@ -547,7 +547,7 @@ struct NewTicketSheet: View {
         Haptics.success()
         env.inbox.place(ticket)
         env.directory.scheduleCounts()
-        env.toasts.show("Ticket #\(ticket.number) created", kind: .success)
+        env.toasts.show(String(localized: "Ticket #\(ticket.number) created"), kind: .success)
         dismiss()
         onCreated(ticket)
     }

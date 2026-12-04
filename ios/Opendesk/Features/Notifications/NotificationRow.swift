@@ -89,7 +89,7 @@ struct NotificationRow: View {
         if let context = NotificationStyle.context(of: notification) { parts.append(context) }
         if let preview { parts.append(preview) }
         parts.append(Format.relLong(notification.createdAt))
-        if unread { parts.insert("Unread", at: 0) }
+        if unread { parts.insert(String(localized: "Unread"), at: 0) }
         return parts.joined(separator: ", ")
     }
 }

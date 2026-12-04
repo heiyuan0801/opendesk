@@ -29,15 +29,15 @@ struct AreaPlaceholder: View {
 
     var body: some View {
         switch env.router.shownArea {
-        case .tickets: ColumnPlaceholder(symbol: "tray", title: "Pick a ticket", message: "Its conversation opens here, beside the list.")
-        case .mail: ColumnPlaceholder(symbol: "envelope", title: "Pick a conversation", message: "It opens here, beside your mail.")
-        case .contacts: ColumnPlaceholder(symbol: "person.2", title: "Pick a contact", message: "Their details and tickets open here.")
-        case .companies: ColumnPlaceholder(symbol: "building.2", title: "Pick a company", message: "Its people and tickets open here.")
-        case .kb: ColumnPlaceholder(symbol: "book.closed", title: "Pick an article", message: "It opens here to read or edit.")
-        case .wiki: ColumnPlaceholder(symbol: "book.pages", title: "Pick a page", message: "It opens here to read or edit.")
-        case .pages: ColumnPlaceholder(symbol: "doc.richtext", title: "Pick a page", message: "Pages, databases and canvases open here.")
-        case .reports: ColumnPlaceholder(symbol: "chart.bar.xaxis", title: "Reports", message: "Pick a report in the list.")
-        case .everywhere: ColumnPlaceholder(symbol: "globe", title: "Pick a row", message: "This workspace's open here. Another workspace's open in that workspace.")
+        case .tickets: ColumnPlaceholder(symbol: "tray", title: String(localized: "Pick a ticket"), message: String(localized: "Its conversation opens here, beside the list."))
+        case .mail: ColumnPlaceholder(symbol: "envelope", title: String(localized: "Pick a conversation"), message: String(localized: "It opens here, beside your mail."))
+        case .contacts: ColumnPlaceholder(symbol: "person.2", title: String(localized: "Pick a contact"), message: String(localized: "Their details and tickets open here."))
+        case .companies: ColumnPlaceholder(symbol: "building.2", title: String(localized: "Pick a company"), message: String(localized: "Its people and tickets open here."))
+        case .kb: ColumnPlaceholder(symbol: "book.closed", title: String(localized: "Pick an article"), message: String(localized: "It opens here to read or edit."))
+        case .wiki: ColumnPlaceholder(symbol: "book.pages", title: String(localized: "Pick a page"), message: String(localized: "It opens here to read or edit."))
+        case .pages: ColumnPlaceholder(symbol: "doc.richtext", title: String(localized: "Pick a page"), message: String(localized: "Pages, databases and canvases open here."))
+        case .reports: ColumnPlaceholder(symbol: "chart.bar.xaxis", title: String(localized: "Reports"), message: String(localized: "Pick a report in the list."))
+        case .everywhere: ColumnPlaceholder(symbol: "globe", title: String(localized: "Pick a row"), message: String(localized: "This workspace's open here. Another workspace's open in that workspace."))
         }
     }
 }

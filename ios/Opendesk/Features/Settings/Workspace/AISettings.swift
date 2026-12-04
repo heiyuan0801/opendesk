@@ -11,7 +11,7 @@ struct AISettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "AI") {
+        AccountPage(title: String(localized: "AI")) {
             if let config = store.config {
                 if !admin { SettingsReadOnlyNote() }
                 if !store.configured { notConfigured }
@@ -61,17 +61,17 @@ struct AISettings: View {
     }
 
     private func master(_ config: WSAIConfig) -> some View {
-        AccountSection(footer: "Turn it off to hide every AI feature for the whole workspace, including \(config.assistantName).") {
-            AccountToggleRow(symbol: "sparkles", tone: .violet, title: "Use AI in this workspace", isOn: $store.draft.enabled, disabled: !admin)
+        AccountSection(footer: String(localized: "Turn it off to hide every AI feature for the whole workspace, including \(config.assistantName).")) {
+            AccountToggleRow(symbol: "sparkles", tone: .violet, title: String(localized: "Use AI in this workspace"), isOn: $store.draft.enabled, disabled: !admin)
         }
     }
 
     private func assistant(_ config: WSAIConfig) -> some View {
         let name = config.assistantName
-        return AccountSection(title: name, footer: "\(name) always asks before any other change, and never sends a reply to a customer on its own.") {
-            AccountToggleRow(title: "\(name) the assistant", subtitle: "Teammates can ask \(name) about tickets, customers and the knowledge base, and have it make changes for them.", isOn: $store.draft.assistant, disabled: !admin)
+        return AccountSection(title: name, footer: String(localized: "\(name) always asks before any other change, and never sends a reply to a customer on its own.")) {
+            AccountToggleRow(title: String(localized: "\(name) the assistant"), subtitle: String(localized: "Teammates can ask \(name) about tickets, customers and the knowledge base, and have it make changes for them."), isOn: $store.draft.assistant, disabled: !admin)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Ask a teammate's \(name)", subtitle: "\(name) can ask a teammate's \(name) what they know about a ticket or customer, within what that teammate may see.", isOn: $store.draft.assistantPeer, disabled: !admin || !store.draft.assistant)
+            AccountToggleRow(title: String(localized: "Ask a teammate's \(name)"), subtitle: String(localized: "\(name) can ask a teammate's \(name) what they know about a ticket or customer, within what that teammate may see."), isOn: $store.draft.assistantPeer, disabled: !admin || !store.draft.assistant)
             if store.draft.assistant {
                 AccountDivider(tiles: false)
                 VStack(alignment: .leading, spacing: 4) {
@@ -92,18 +92,18 @@ struct AISettings: View {
     }
 
     private var automatic: some View {
-        AccountSection(title: "Automatic", footer: "These run on their own as tickets arrive and use the workspace's AI balance.") {
-            AccountToggleRow(title: "Triage new tickets", subtitle: "Suggest a priority, labels, team and sentiment for each new ticket.", isOn: $store.draft.autoTriage, disabled: !admin)
+        AccountSection(title: String(localized: "Automatic"), footer: String(localized: "These run on their own as tickets arrive and use the workspace's AI balance.")) {
+            AccountToggleRow(title: String(localized: "Triage new tickets"), subtitle: String(localized: "Suggest a priority, labels, team and sentiment for each new ticket."), isOn: $store.draft.autoTriage, disabled: !admin)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Summarize long tickets", subtitle: "Keep a short summary at the top of tickets with long threads.", isOn: $store.draft.autoSummarize, disabled: !admin)
+            AccountToggleRow(title: String(localized: "Summarize long tickets"), subtitle: String(localized: "Keep a short summary at the top of tickets with long threads."), isOn: $store.draft.autoSummarize, disabled: !admin)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Answer in the chat widget", subtitle: "Answer visitors from published articles, and hand over to the team when it can't.", isOn: $store.draft.widgetAnswers, disabled: !admin)
+            AccountToggleRow(title: String(localized: "Answer in the chat widget"), subtitle: String(localized: "Answer visitors from published articles, and hand over to the team when it can't."), isOn: $store.draft.widgetAnswers, disabled: !admin)
         }
     }
 
     private var writing: some View {
         let custom = !WSAIValues.presetTones.contains(store.draft.tone)
-        return AccountSection(title: "Writing", footer: "Used for drafts, rewrites and answers.") {
+        return AccountSection(title: String(localized: "Writing"), footer: String(localized: "Used for drafts, rewrites and answers.")) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Tone").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                 AccountSegmented(
@@ -122,7 +122,7 @@ struct AISettings: View {
             .padding(14)
             if custom {
                 AccountDivider(tiles: false)
-                WSPanelField(label: "Describe the tone", text: $store.draft.tone, prompt: "Warm and plain, like a helpful colleague", disabled: !admin, counter: WSAIValues.toneMax)
+                WSPanelField(label: String(localized: "Describe the tone"), text: $store.draft.tone, prompt: String(localized: "Warm and plain, like a helpful colleague"), disabled: !admin, counter: WSAIValues.toneMax)
             }
             AccountDivider(tiles: false)
             VStack(alignment: .leading, spacing: 8) {
@@ -135,43 +135,43 @@ struct AISettings: View {
             }
             .padding(14)
             AccountDivider(tiles: false)
-            WSPanelField(label: "Instructions", text: $store.draft.instructions, prompt: "Always sign off with the team name. Never promise refunds.", axis: .vertical, disabled: !admin, counter: WSAIValues.instructionsMax)
+            WSPanelField(label: String(localized: "Instructions"), text: $store.draft.instructions, prompt: String(localized: "Always sign off with the team name. Never promise refunds."), axis: .vertical, disabled: !admin, counter: WSAIValues.instructionsMax)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Look things up for drafts", subtitle: "Drafts can read from connected tools that run without approval, such as an order lookup.", isOn: $store.draft.draftTools, disabled: !admin)
+            AccountToggleRow(title: String(localized: "Look things up for drafts"), subtitle: String(localized: "Drafts can read from connected tools that run without approval, such as an order lookup."), isOn: $store.draft.draftTools, disabled: !admin)
         }
     }
 
     private func providerSection(_ provider: WSProvider) -> some View {
-        AccountSection(title: "Provider", footer: provider.key != nil
-            ? "AI runs on this workspace's own key. Its use is billed by the provider, not counted in the workspace's AI balance."
-            : "Bring your own OpenRouter, Anthropic or OpenAI-compatible key to run the workspace's AI on it.") {
+        AccountSection(title: String(localized: "Provider"), footer: provider.key != nil
+            ? String(localized: "AI runs on this workspace's own key. Its use is billed by the provider, not counted in the workspace's AI balance.")
+            : String(localized: "Bring your own OpenRouter, Anthropic or OpenAI-compatible key to run the workspace's AI on it.")) {
             if let key = provider.key {
                 AccountRow(
                     symbol: "key", tone: key.status == "ok" ? .green : .amber,
-                    title: "\(WSProviderKey.providerName(key.kind)) key ending \(key.last4)",
+                    title: String(localized: "\(WSProviderKey.providerName(key.kind)) key ending \(key.last4)"),
                     subtitle: keyLine(key)
                 ) {
                     if key.status != "ok" { TonePill(text: Self.keyStatus(key.status), tone: .amber) }
                 }
                 AccountDivider()
                 Button { editingKey = true } label: {
-                    AccountRow(symbol: "arrow.triangle.2.circlepath", tone: .blue, title: "Replace key")
+                    AccountRow(symbol: "arrow.triangle.2.circlepath", tone: .blue, title: String(localized: "Replace key"))
                 }
                 .buttonStyle(RowPressStyle())
                 AccountDivider()
                 Button { askRemoveKey() } label: {
-                    AccountRow(symbol: "trash", tone: .red, title: "Remove key", subtitle: provider.instanceProvider.isEmpty ? "AI stops until a key is added again." : "AI goes back to the instance's provider.", titleColor: Tone.red.text)
+                    AccountRow(symbol: "trash", tone: .red, title: String(localized: "Remove key"), subtitle: provider.instanceProvider.isEmpty ? String(localized: "AI stops until a key is added again.") : String(localized: "AI goes back to the instance's provider."), titleColor: Tone.red.text)
                 }
                 .buttonStyle(RowPressStyle())
             } else {
                 AccountRow(
                     symbol: "server.rack", tone: .gray,
-                    title: provider.instanceProvider.isEmpty ? "No provider" : "The instance's provider",
+                    title: provider.instanceProvider.isEmpty ? String(localized: "No provider") : String(localized: "The instance's provider"),
                     subtitle: provider.instanceProvider.isEmpty ? nil : WSProviderKey.providerName(provider.instanceProvider)
                 )
                 AccountDivider()
                 Button { editingKey = true } label: {
-                    AccountRow(symbol: "key", tone: .violet, title: "Use your own key") { AccountDisclosure() }
+                    AccountRow(symbol: "key", tone: .violet, title: String(localized: "Use your own key")) { AccountDisclosure() }
                 }
                 .buttonStyle(RowPressStyle())
             }
@@ -199,24 +199,24 @@ struct AISettings: View {
     private func models(_ config: WSAIConfig) -> some View {
         if let list = store.models, !list.data.isEmpty {
             let options = [""] + list.data.map(\.id)
-            AccountSection(title: "Models", footer: "The fast model handles rewrites, translations and triage.") {
+            AccountSection(title: String(localized: "Models"), footer: String(localized: "The fast model handles rewrites, translations and triage.")) {
                 WSMenuRow(
-                    title: "Model", subtitle: "Drafts, answers and \(config.assistantName).",
+                    title: String(localized: "Model"), subtitle: String(localized: "Drafts, answers and \(config.assistantName)."),
                     options: options, selection: $store.draft.model,
                     label: { $0.isEmpty ? "Default (\(list.name(list.defaultID)))" : list.name($0) },
                     disabled: !admin
                 )
                 AccountDivider(tiles: false)
                 WSMenuRow(
-                    title: "Fast model",
+                    title: String(localized: "Fast model"),
                     options: options, selection: $store.draft.fastModel,
                     label: { $0.isEmpty ? "Default (\(list.name(list.fastID)))" : list.name($0) },
                     disabled: !admin
                 )
                 AccountDivider(tiles: false)
-                AccountRow(title: "Search", subtitle: config.embeddings
-                    ? "Articles and tickets are found by meaning as well as by words."
-                    : "Articles and tickets are found by their words. Search by meaning needs an embeddings provider.") {
+                AccountRow(title: String(localized: "Search"), subtitle: config.embeddings
+                    ? String(localized: "Articles and tickets are found by meaning as well as by words.")
+                    : String(localized: "Articles and tickets are found by their words. Search by meaning needs an embeddings provider.")) {
                     TonePill(text: config.embeddings ? "By meaning" : "By words", tone: config.embeddings ? .green : .gray)
                 }
             }
@@ -225,9 +225,9 @@ struct AISettings: View {
 
     private func costs(_ config: WSAIConfig) -> some View {
         let keys = WSFeatureNames.costOrder.filter { config.costs[$0] != nil } + config.costs.keys.filter { !WSFeatureNames.costOrder.contains($0) }.sorted()
-        return AccountSection(title: "What each action costs", footer: config.ownKey
-            ? "Billed by your provider on your own key."
-            : "Taken from the workspace's AI balance. Prices follow the model in use.") {
+        return AccountSection(title: String(localized: "What each action costs"), footer: config.ownKey
+            ? String(localized: "Billed by your provider on your own key.")
+            : String(localized: "Taken from the workspace's AI balance. Prices follow the model in use.")) {
             ForEach(Array(keys.enumerated()), id: \.element) { index, key in
                 if index > 0 { AccountDivider(tiles: false) }
                 AccountRow(title: WSFeatureNames.action(key)) {
@@ -247,7 +247,7 @@ struct AISettings: View {
             do {
                 try await store.save()
                 Haptics.success()
-                env.toasts.show("AI settings saved", kind: .success)
+                env.toasts.show(String(localized: "AI settings saved"), kind: .success)
             } catch {
                 Haptics.error()
                 env.toasts.error(error)
@@ -267,13 +267,13 @@ struct AISettings: View {
 
     private func askRemoveKey() {
         confirm = AccountConfirm(
-            title: "Remove the key?",
-            message: "The workspace's AI stops using this key right away.",
-            confirmTitle: "Remove key"
+            title: String(localized: "Remove the key?"),
+            message: String(localized: "The workspace's AI stops using this key right away."),
+            confirmTitle: String(localized: "Remove key")
         ) {
             do {
                 try await store.removeKey()
-                env.toasts.show("Key removed", kind: .success)
+                env.toasts.show(String(localized: "Key removed"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -426,18 +426,18 @@ struct WSProviderKeySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 AccountSheetHeader(
-                    title: current == nil ? "Use your own key" : "Replace key",
-                    subtitle: "The key is stored encrypted and never shown again. Test it before saving."
+                    title: current == nil ? String(localized: "Use your own key") : String(localized: "Replace key"),
+                    subtitle: String(localized: "The key is stored encrypted and never shown again. Test it before saving.")
                 ) { dismiss() }
                 AccountSegmented(options: ["openrouter", "anthropic", "openai"], selection: $kind) {
                     $0 == "openai" ? "OpenAI-compatible" : WSProviderKey.providerName($0)
                 }
-                ODTextField(label: "API key", text: $key, prompt: "Paste the key", secure: true, submitLabel: .done)
+                ODTextField(label: String(localized: "API key"), text: $key, prompt: String(localized: "Paste the key"), secure: true, submitLabel: .done)
                 if kind == "openai" {
-                    ODTextField(label: "Base URL", text: $baseURL, prompt: "https://api.openai.com/v1", contentType: .URL, keyboard: .URL, submitLabel: .next)
+                    ODTextField(label: String(localized: "Base URL"), text: $baseURL, prompt: "https://api.openai.com/v1", contentType: .URL, keyboard: .URL, submitLabel: .next)
                 }
-                ODTextField(label: kind == "openai" ? "Model" : "Model (optional)", text: $model, prompt: kind == "anthropic" ? "claude-sonnet" : "gpt-5", submitLabel: .next)
-                ODTextField(label: "Fast model (optional)", text: $fastModel, prompt: "Uses the model when empty", submitLabel: .done)
+                ODTextField(label: kind == "openai" ? String(localized: "Model") : String(localized: "Model (optional)"), text: $model, prompt: kind == "anthropic" ? String(localized: "claude-sonnet") : String(localized: "gpt-5"), submitLabel: .next)
+                ODTextField(label: String(localized: "Fast model (optional)"), text: $fastModel, prompt: String(localized: "Uses the model when empty"), submitLabel: .done)
                 if let result {
                     Notice(
                         text: result.ok
@@ -449,10 +449,10 @@ struct WSProviderKeySheet: View {
                 }
                 FormError(text: error)
                 HStack(spacing: 10) {
-                    Button(action: test) { ButtonLabel(title: "Test", busy: testing) }
+                    Button(action: test) { ButtonLabel(title: String(localized: "Test"), busy: testing) }
                         .buttonStyle(OutlineButtonStyle())
                         .disabled(!ready || testing || saving)
-                    Button(action: save) { ButtonLabel(title: "Save key", busy: saving) }
+                    Button(action: save) { ButtonLabel(title: String(localized: "Save key"), busy: saving) }
                         .buttonStyle(InkButtonStyle())
                         .disabled(!ready || testing || saving)
                 }
@@ -494,7 +494,7 @@ struct WSProviderKeySheet: View {
                 let _: EmptyBody = try await env.session.api.send(APIRequest(method: "PUT", path: "v1/ai/provider", body: try JSONEncoder().encode(JSONValue.object(body_))))
                 key = ""
                 Haptics.success()
-                env.toasts.show("Key saved", kind: .success)
+                env.toasts.show(String(localized: "Key saved"), kind: .success)
                 await saved()
                 dismiss()
             } catch {

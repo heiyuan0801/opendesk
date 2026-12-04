@@ -68,10 +68,10 @@ struct KBArticleScreen: View {
             } else if let article {
                 reader(article)
             } else if missing {
-                EmptyState(symbol: "doc.questionmark", title: "This article isn't here any more", message: "It may have been deleted. Articles you can open are in the knowledge base.", actionTitle: "Back to the knowledge base") { dismiss() }
+                EmptyState(symbol: "doc.questionmark", title: String(localized: "This article isn't here any more"), message: String(localized: "It may have been deleted. Articles you can open are in the knowledge base."), actionTitle: String(localized: "Back to the knowledge base")) { dismiss() }
                     .frame(maxHeight: .infinity)
             } else if let loadError {
-                ErrorState(title: "Couldn't load the article", message: loadError) { Task { await load() } }
+                ErrorState(title: String(localized: "Couldn't load the article"), message: loadError) { Task { await load() } }
                     .frame(maxHeight: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -112,7 +112,7 @@ struct KBArticleScreen: View {
         .confirmationDialog("Delete this article?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete article", role: .destructive) { Task { await delete() } }
         } message: {
-            Text(article?.status == .published ? "It comes off the help center right away. This can't be undone." : "This can't be undone.")
+            Text(article?.status == .published ? String(localized: "It comes off the help center right away. This can't be undone.") : String(localized: "This can't be undone."))
         }
         .confirmationDialog("Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard changes", role: .destructive) { discard() }
@@ -165,7 +165,7 @@ struct KBArticleScreen: View {
                     .padding(.top, 16)
 
                 if article.status == .draft {
-                    Notice(text: "Draft. Only your team can see it until it's published.", tone: .amber, symbol: "pencil.line")
+                    Notice(text: String(localized: "Draft. Only your team can see it until it's published."), tone: .amber, symbol: "pencil.line")
                         .padding(.top, 16)
                 }
 
@@ -199,7 +199,7 @@ struct KBArticleScreen: View {
                 Avatar(name: author.name, url: author.avatarURL, seed: author.id, size: 26)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(article.author?.name ?? "Unknown author")
+                Text(article.author?.name ?? String(localized: "Unknown author"))
                     .font(ODFont.sans(13.5, weight: .medium))
                     .foregroundStyle(Theme.fg)
                 Text(updatedLine(article))
@@ -212,7 +212,7 @@ struct KBArticleScreen: View {
                     Text(article.views.formatted())
                         .font(ODFont.mono(15, weight: .medium))
                         .foregroundStyle(Theme.fg)
-                    Text(article.views == 1 ? "view" : "views")
+                    Text(article.views == 1 ? String(localized: "view") : String(localized: "views"))
                         .font(ODFont.sans(11.5))
                         .foregroundStyle(Theme.fg3)
                 }
@@ -223,9 +223,12 @@ struct KBArticleScreen: View {
 
     private func updatedLine(_ article: KBArticle) -> String {
         if article.status == .published, let published = article.publishedAt, abs(published.timeIntervalSince(article.updatedAt)) > 3600 * 6 {
-            return "Published \(Format.shortDate(published)) · updated \(Format.relLong(article.updatedAt))"
+            return String(localized: "Published \(Format.shortDate(published)) · updated \(Format.relLong(article.updatedAt))")
         }
-        return (article.status == .published ? "Published " : "Updated ") + Format.relLong(article.status == .published ? (article.publishedAt ?? article.updatedAt) : article.updatedAt)
+        if article.status == .published {
+            return String(localized: "Published \(Format.relLong(article.publishedAt ?? article.updatedAt))")
+        }
+        return String(localized: "Updated \(Format.relLong(article.updatedAt))")
     }
 
     private func helpCenterCard(_ url: URL) -> some View {
@@ -290,7 +293,7 @@ struct KBArticleScreen: View {
                 }
 
                 KBBodyEditor(form: $form, preview: $preview, focused: $bodyFocused) {
-                    env.toasts.show("This HTML can't be shown as text without losing something.", kind: .info)
+                    env.toasts.show(String(localized: "This HTML can't be shown as text without losing something."), kind: .info)
                 }
             }
             .padding(.horizontal, 16)
@@ -376,7 +379,7 @@ struct KBArticleScreen: View {
                 Button {
                     Task { await save(.draft) }
                 } label: {
-                    ButtonLabel(title: published ? "Unpublish" : "Save draft", busy: saving == .draft)
+                    ButtonLabel(title: published ? String(localized: "Unpublish") : String(localized: "Save draft"), busy: saving == .draft)
                         .font(ODFont.sans(15.5, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .frame(maxWidth: .infinity)
@@ -390,7 +393,7 @@ struct KBArticleScreen: View {
                 Button {
                     Task { await save(.published) }
                 } label: {
-                    ButtonLabel(title: published ? "Update" : "Publish", busy: saving == .published, symbol: published ? nil : "paperplane.fill")
+                    ButtonLabel(title: published ? String(localized: "Update") : String(localized: "Publish"), busy: saving == .published, symbol: published ? nil : "paperplane.fill")
                         .font(ODFont.sans(15.5, weight: .semibold))
                         .foregroundStyle(Theme.inverseFg)
                         .frame(maxWidth: .infinity)
@@ -416,7 +419,7 @@ struct KBArticleScreen: View {
                 Button("Cancel") { cancel() }
             }
             ToolbarItem(placement: .principal) {
-                Text(isNew ? "New article" : "Edit article")
+                Text(isNew ? String(localized: "New article") : String(localized: "Edit article"))
                     .font(ODFont.sans(15.5, weight: .semibold))
                     .foregroundStyle(Theme.fg)
             }
@@ -455,7 +458,7 @@ struct KBArticleScreen: View {
                 Menu {
                     if env.session.canWrite {
                         Button { Task { await setStatus(article.status == .published ? .draft : .published) } } label: {
-                            Label(article.status == .published ? "Unpublish" : "Publish", systemImage: article.status == .published ? "eye.slash" : "paperplane")
+                            Label(article.status == .published ? String(localized: "Unpublish") : String(localized: "Publish"), systemImage: article.status == .published ? "eye.slash" : "paperplane")
                         }
                         if canDraft {
                             Button {
@@ -469,7 +472,7 @@ struct KBArticleScreen: View {
                         Link(destination: url) { Label("Open in help center", systemImage: "arrow.up.right.square") }
                         Button {
                             UIPasteboard.general.url = url
-                            env.toasts.show("Link copied", kind: .success)
+                            env.toasts.show(String(localized: "Link copied"), kind: .success)
                         } label: { Label("Copy link", systemImage: "link") }
                         ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
                     }
@@ -557,7 +560,7 @@ struct KBArticleScreen: View {
     private func switchToText() {
         if !form.useText() {
             Haptics.warning()
-            env.toasts.show("This HTML can't be shown as text without losing something.", kind: .info)
+            env.toasts.show(String(localized: "This HTML can't be shown as text without losing something."), kind: .info)
         }
     }
 
@@ -565,7 +568,7 @@ struct KBArticleScreen: View {
         let title = form.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else {
             Haptics.warning()
-            env.toasts.show("Give the article a title first.", kind: .error)
+            env.toasts.show(String(localized: "Give the article a title first."), kind: .error)
             titleFocused = true
             return
         }
@@ -592,10 +595,10 @@ struct KBArticleScreen: View {
             Haptics.success()
             withAnimation(reduceMotion ? nil : Motion.fade) { editing = false }
             let message = switch (wasPublished, status) {
-            case (false, .published): "Published"
-            case (true, .draft): "Moved to drafts"
-            case (true, .published): "Article updated"
-            default: "Draft saved"
+            case (false, .published): String(localized: "Published")
+            case (true, .draft): String(localized: "Moved to drafts")
+            case (true, .published): String(localized: "Article updated")
+            default: String(localized: "Draft saved")
             }
             env.toasts.show(message, kind: .success)
         } catch {
@@ -610,7 +613,7 @@ struct KBArticleScreen: View {
         do {
             self.article = try await store.save(input, id: article.id)
             Haptics.success()
-            env.toasts.show(status == .published ? "Published" : "Moved to drafts", kind: .success)
+            env.toasts.show(status == .published ? String(localized: "Published") : String(localized: "Moved to drafts"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -624,7 +627,7 @@ struct KBArticleScreen: View {
         do {
             try await store.delete(article)
             Haptics.success()
-            env.toasts.show("Article deleted", kind: .success)
+            env.toasts.show(String(localized: "Article deleted"), kind: .success)
             dismiss()
         } catch {
             env.toasts.error(error)
@@ -645,7 +648,7 @@ struct KBArticleScreen: View {
             preview = false
         }
         Haptics.success()
-        env.toasts.show("Ollie drafted the article. Read it through before publishing.", kind: .success)
+        env.toasts.show(String(localized: "Ollie drafted the article. Read it through before publishing."), kind: .success)
     }
 
     #if DEBUG

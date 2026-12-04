@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_media_photos_videos">"Fotos y vídeos"</string>
+    <string name="ticket_media_files">"Archivos"</string>
+    <string name="ticket_media_photo">"Foto"</string>
+    <string name="ticket_media_video">"Vídeo"</string>
+    <string name="ticket_media_upload_failed">"Error al subir el archivo"</string>
+    <string name="ticket_media_limit">"Puedes adjuntar hasta %1$d archivos."</string>
+    <string name="ticket_media_preview_unavailable">"No se pudo previsualizar el adjunto."</string>
+    <string name="ticket_media_remove">"Eliminar %1$s"</string>
+    <string name="ticket_media_count">"Archivos adjuntos (%1$d)"</string>
+    <string name="ticket_media_translate_reply">"Traducir respuesta"</string>
+    <string name="ticket_media_customer_language">"Idioma del cliente"</string>
+    <string name="ticket_media_choose_reply_language">"Elige el idioma de la respuesta."</string>
+    <string name="ticket_media_translation_unavailable">"La traducción no está disponible en este espacio de trabajo."</string>
+</resources>

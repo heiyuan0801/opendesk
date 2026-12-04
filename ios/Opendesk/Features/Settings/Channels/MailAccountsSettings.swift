@@ -10,14 +10,14 @@ struct MailAccountsSettings: View {
     @State private var web: String?
 
     var body: some View {
-        AccountPage(title: "Mail accounts") {
+        AccountPage(title: String(localized: "Mail accounts")) {
             Text("Your own mail accounts, read and answered in opendesk like a mail client. Each change happens at your provider too.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
                 .padding(.horizontal, 4)
             ChannelLoading(loaded: store.loaded, error: store.accounts.isEmpty ? store.error : nil, retry: reload) {
                 if !store.status.enabled {
-                    EmptyState(symbol: "at", title: "Collab is not on this plan", message: store.status.reason == "disabled" ? "Collab is turned off on this instance." : "Connect your own mail accounts on the Pro or Premium plan.")
+                    EmptyState(symbol: "at", title: String(localized: "Collab is not on this plan"), message: store.status.reason == "disabled" ? String(localized: "Collab is turned off on this instance.") : String(localized: "Connect your own mail accounts on the Pro or Premium plan."))
                         .padding(.top, 30)
                 } else if store.accounts.isEmpty {
                     empty
@@ -53,15 +53,15 @@ struct MailAccountsSettings: View {
         VStack(spacing: 16) {
             EmptyState(
                 symbol: "at",
-                title: "No mail accounts yet",
-                message: "Connect a Google, Microsoft or IMAP account to read and answer its mail here.",
-                actionTitle: env.session.canWrite ? "Connect an account" : nil,
+                title: String(localized: "No mail accounts yet"),
+                message: String(localized: "Connect a Google, Microsoft or IMAP account to read and answer its mail here."),
+                actionTitle: env.session.canWrite ? String(localized: "Connect an account") : nil,
                 action: env.session.canWrite ? { connecting = true } : nil
             )
             AccountSection {
-                AccountRow(symbol: "lock", tone: .gray, title: "Private: only you see it")
+                AccountRow(symbol: "lock", tone: .gray, title: String(localized: "Private: only you see it"))
                 AccountDivider()
-                AccountRow(symbol: "person.2", tone: .blue, title: "Shared: your team helps answer")
+                AccountRow(symbol: "person.2", tone: .blue, title: String(localized: "Shared: your team helps answer"))
             }
         }
         .padding(.top, 20)
@@ -170,12 +170,12 @@ struct MailAccountConnectSheet: View {
     @State private var error: String?
 
     var body: some View {
-        ChannelSheet(title: provider == "imap" ? "Other (IMAP)" : "Connect a mail account") {
+        ChannelSheet(title: provider == "imap" ? String(localized: "Other (IMAP)") : String(localized: "Connect a mail account")) {
             if provider == nil {
                 providerChoices
             } else {
                 MailVisibilityPicker(shared: $shared, audience: $audience, canBePrivate: true)
-                ChannelMenuField(label: "Older mail", value: MailAccountsStore.historyLabel(history), hint: "The last 30 days arrive first. Older mail follows in the background, and you can change this in the account's settings.") {
+                ChannelMenuField(label: String(localized: "Older mail"), value: MailAccountsStore.historyLabel(history), hint: String(localized: "The last 30 days arrive first. Older mail follows in the background, and you can change this in the account's settings.")) {
                     ForEach(["none", "1y", "2y", "5y", "all"], id: \.self) { value in Button(MailAccountsStore.historyLabel(value)) { history = value } }
                 }
                 if provider == "imap" {
@@ -191,7 +191,7 @@ struct MailAccountConnectSheet: View {
                 }
                 FormError(text: error)
                 Button("Back") { provider = nil }.buttonStyle(OutlineButtonStyle())
-                ChannelHint("opendesk never deletes mail at your provider.")
+                ChannelHint(String(localized: "opendesk never deletes mail at your provider."))
             }
         }
     }
@@ -219,13 +219,13 @@ struct MailAccountConnectSheet: View {
 
     @ViewBuilder
     private var imap: some View {
-        ODTextField(label: "Email address", text: Binding(get: { form.email }, set: { form.setEmail($0) }), prompt: "name@company.com", contentType: .emailAddress, keyboard: .emailAddress)
-        if let preset = form.preset { ChannelHint("Settings for \(preset) filled in") }
-        ODTextField(label: "Name in the sidebar", text: $form.name, prompt: "Work, Sales, Personal")
-        ODTextField(label: form.appPassword ? "App password" : "Password", text: $form.password, prompt: "", secure: true, contentType: .password)
-        if form.appPassword, let preset = form.preset { ChannelHint("\(preset) needs an app password, made in its account settings.") }
+        ODTextField(label: String(localized: "Email address"), text: Binding(get: { form.email }, set: { form.setEmail($0) }), prompt: "name@company.com", contentType: .emailAddress, keyboard: .emailAddress)
+        if let preset = form.preset { ChannelHint(String(localized: "Settings for \(preset) filled in")) }
+        ODTextField(label: String(localized: "Name in the sidebar"), text: $form.name, prompt: String(localized: "Work, Sales, Personal"))
+        ODTextField(label: form.appPassword ? String(localized: "App password") : String(localized: "Password"), text: $form.password, prompt: "", secure: true, contentType: .password)
+        if form.appPassword, let preset = form.preset { ChannelHint(String(localized: "\(preset) needs an app password, made in its account settings.")) }
         MailImapServerFields(form: $form)
-        Button(action: submit) { ButtonLabel(title: saving ? "Signing in to both servers" : "Connect account", busy: saving) }
+        Button(action: submit) { ButtonLabel(title: saving ? String(localized: "Signing in to both servers") : String(localized: "Connect account"), busy: saving) }
             .buttonStyle(InkButtonStyle())
             .disabled(saving || !form.valid(passwordRequired: true) || (shared && audience.isEmpty))
     }
@@ -241,7 +241,7 @@ struct MailAccountConnectSheet: View {
                 if let since = MailAccountsStore.historySince(history) { body["history"] = .object(["since": since]) }
                 let account = try await store.connectIMAP(body)
                 Haptics.success()
-                env.toasts.show("\(account.account.email) is connected. Its mail is syncing.", kind: .success)
+                env.toasts.show(String(localized: "\(account.account.email) is connected. Its mail is syncing."), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()
@@ -267,11 +267,11 @@ struct MailVisibilityPicker: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Who sees it?").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
             VStack(spacing: 0) {
-                AccountChoiceRow(symbol: "lock", title: "Private", subtitle: "Only you. Admins cannot see it either.", chosen: !shared) { shared = false }
+                AccountChoiceRow(symbol: "lock", title: String(localized: "Private"), subtitle: String(localized: "Only you. Admins cannot see it either."), chosen: !shared) { shared = false }
                     .disabled(!canBePrivate || disabled)
                     .opacity(canBePrivate ? 1 : 0.5)
                 Hairline(inset: 56)
-                AccountChoiceRow(symbol: "person.2", tone: .blue, title: "Shared", subtitle: "Teammates you choose read and answer it with you.", chosen: shared) {
+                AccountChoiceRow(symbol: "person.2", tone: .blue, title: String(localized: "Shared"), subtitle: String(localized: "Teammates you choose read and answer it with you."), chosen: shared) {
                     shared = true
                     if audience.isEmpty { audience = MailAudience(everyone: true) }
                 }
@@ -289,7 +289,7 @@ struct MailVisibilityPicker: View {
                     pickList(env.directory.teams.map { ($0.id, $0.name) }, selected: $audience.teamIDs)
                     Text("People").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                     pickList(env.directory.members.filter { $0.id != (exclude ?? env.session.user?.id) }.map { ($0.id, $0.user.name) }, selected: $audience.userIDs)
-                    if audience.isEmpty { FormError(text: "Pick at least one team or person, or share with everyone") }
+                    if audience.isEmpty { FormError(text: String(localized: "Pick at least one team or person, or share with everyone")) }
                 }
             }
         }
@@ -394,14 +394,14 @@ struct MailImapServerFields: View {
     @State private var advanced = false
 
     var body: some View {
-        ChannelServerFields(title: "IMAP server", host: $form.settings.imapHost, port: $form.settings.imapPort, security: $form.settings.imapTLS, hostPrompt: "imap.example.com", tlsPort: 993, starttlsPort: 143)
-        ChannelServerFields(title: "SMTP server", host: $form.settings.smtpHost, port: $form.settings.smtpPort, security: $form.settings.smtpTLS, hostPrompt: "smtp.example.com", tlsPort: 465, starttlsPort: 587)
+        ChannelServerFields(title: String(localized: "IMAP server"), host: $form.settings.imapHost, port: $form.settings.imapPort, security: $form.settings.imapTLS, hostPrompt: "imap.example.com", tlsPort: 993, starttlsPort: 143)
+        ChannelServerFields(title: String(localized: "SMTP server"), host: $form.settings.smtpHost, port: $form.settings.smtpPort, security: $form.settings.smtpTLS, hostPrompt: "smtp.example.com", tlsPort: 465, starttlsPort: 587)
         DisclosureGroup(isExpanded: $advanced) {
             VStack(alignment: .leading, spacing: 12) {
-                ODTextField(label: "IMAP username", text: $form.settings.imapUsername, prompt: form.email, keyboard: .emailAddress)
-                ODTextField(label: "SMTP username", text: $form.settings.smtpUsername, prompt: form.settings.imapUsername.isEmpty ? form.email : form.settings.imapUsername, keyboard: .emailAddress)
-                ODTextField(label: "SMTP password", text: $form.smtpPassword, prompt: "", secure: true)
-                ChannelHint("Only when it differs from the IMAP password")
+                ODTextField(label: String(localized: "IMAP username"), text: $form.settings.imapUsername, prompt: form.email, keyboard: .emailAddress)
+                ODTextField(label: String(localized: "SMTP username"), text: $form.settings.smtpUsername, prompt: form.settings.imapUsername.isEmpty ? form.email : form.settings.imapUsername, keyboard: .emailAddress)
+                ODTextField(label: String(localized: "SMTP password"), text: $form.smtpPassword, prompt: "", secure: true)
+                ChannelHint(String(localized: "Only when it differs from the IMAP password"))
             }
             .padding(.top, 10)
         } label: {

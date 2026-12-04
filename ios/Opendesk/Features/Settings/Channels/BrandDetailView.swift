@@ -20,16 +20,16 @@ struct BrandDetailView: View {
     private var brand: SettingsBrand? { store.brand(brandID) }
 
     var body: some View {
-        AccountPage(title: brand?.name ?? "Brand") {
+        AccountPage(title: brand?.name ?? String(localized: "Brand")) {
             if !env.session.isAdmin {
-                EmptyState(symbol: "lock", title: "Only admins can see brands", message: "Ask a workspace admin to change brands, chat widgets and help centers.")
+                EmptyState(symbol: "lock", title: String(localized: "Only admins can see brands"), message: String(localized: "Ask a workspace admin to change brands, chat widgets and help centers."))
                     .padding(.top, 20)
             } else {
                 ChannelLoading(loaded: store.loaded, error: brand == nil ? store.error : nil, retry: reload) {
                     if let brand, let draft = Binding($draft) {
                         content(brand, draft)
                     } else if store.loaded {
-                        EmptyState(symbol: "building.2", title: "This brand is gone", message: "It was deleted, or the link is wrong.")
+                        EmptyState(symbol: "building.2", title: String(localized: "This brand is gone"), message: String(localized: "It was deleted, or the link is wrong."))
                             .padding(.top, 30)
                     }
                 }
@@ -105,44 +105,44 @@ struct BrandDetailView: View {
 
     @ViewBuilder
     private func overview(_ brand: SettingsBrand, _ draft: Binding<BrandDraft>, addresses: [SettingsMailbox], widgets: [ChatWidget]) -> some View {
-        AccountSection(title: "Brand", footer: "How the brand looks to customers.") {
+        AccountSection(title: String(localized: "Brand"), footer: String(localized: "How the brand looks to customers.")) {
             VStack(alignment: .leading, spacing: 14) {
-                ODTextField(label: "Name", text: Binding(get: { draft.wrappedValue.name }, set: { draft.wrappedValue.name = String($0.prefix(60)) }))
-                if draft.wrappedValue.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: "Give the brand a name.") }
-                ChannelColorField(label: "Colour", hex: draft.color, hint: "Used by its widgets, help center and emails unless they set their own.", fallback: env.session.workspace?.workspace.settings?.brandColor)
-                ChannelMenuField(label: "Language", value: BrandsStore.locales.first { $0.0 == draft.wrappedValue.locale }?.1 ?? "Workspace default", hint: "For its widgets, help center and customer emails.") {
+                ODTextField(label: String(localized: "Name"), text: Binding(get: { draft.wrappedValue.name }, set: { draft.wrappedValue.name = String($0.prefix(60)) }))
+                if draft.wrappedValue.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: String(localized: "Give the brand a name.")) }
+                ChannelColorField(label: String(localized: "Colour"), hex: draft.color, hint: String(localized: "Used by its widgets, help center and emails unless they set their own."), fallback: env.session.workspace?.workspace.settings?.brandColor)
+                ChannelMenuField(label: String(localized: "Language"), value: BrandsStore.locales.first { $0.0 == draft.wrappedValue.locale }?.1 ?? "Workspace default", hint: String(localized: "For its widgets, help center and customer emails.")) {
                     Button("Workspace default") { draft.wrappedValue.locale = "" }
                     ForEach(BrandsStore.locales, id: \.0) { locale in Button(locale.1) { draft.wrappedValue.locale = locale.0 } }
                 }
             }
             .padding(14)
             AccountDivider(tiles: false)
-            ChannelWebRow(symbol: "photo", title: "Logo", subtitle: brand.logo == nil ? "Shown in emails, the widget and brand chips. Upload it in the web app." : "Shown in emails, the widget and brand chips. Change it in the web app.", path: "/settings/brands/\(brand.id)") { reload() }
+            ChannelWebRow(symbol: "photo", title: String(localized: "Logo"), subtitle: brand.logo == nil ? String(localized: "Shown in emails, the widget and brand chips. Upload it in the web app.") : String(localized: "Shown in emails, the widget and brand chips. Change it in the web app."), path: "/settings/brands/\(brand.id)") { reload() }
         }
 
-        AccountSection(title: "Default brand") {
+        AccountSection(title: String(localized: "Default brand")) {
             if brand.isDefault {
-                AccountRow(title: "This is the default brand", subtitle: "New addresses and tickets without one belong to it. The default brand can't be deleted.")
+                AccountRow(title: String(localized: "This is the default brand"), subtitle: String(localized: "New addresses and tickets without one belong to it. The default brand can't be deleted."))
             } else {
-                ChannelActionRow(title: "Make \(brand.name) the default", subtitle: "New addresses and tickets without a brand belong to the default brand.", button: "Make default") {
-                    confirm = AccountConfirm(title: "Make \(brand.name) the default", message: "\(brand.name) becomes the default brand. Its first widget answers the old widget settings and key.", confirmTitle: "Make default", destructive: false) {
+                ChannelActionRow(title: String(localized: "Make \(brand.name) the default"), subtitle: String(localized: "New addresses and tickets without a brand belong to the default brand."), button: "Make default") {
+                    confirm = AccountConfirm(title: String(localized: "Make \(brand.name) the default"), message: String(localized: "\(brand.name) becomes the default brand. Its first widget answers the old widget settings and key."), confirmTitle: String(localized: "Make default"), destructive: false) {
                         do {
                             try await store.makeDefault(brand.id)
-                            env.toasts.show("\(brand.name) is the default brand", kind: .success)
+                            env.toasts.show(String(localized: "\(brand.name) is the default brand"), kind: .success)
                         } catch { env.toasts.error(error) }
                     }
                 }
                 AccountDivider(tiles: false)
-                ChannelActionRow(title: "Delete \(brand.name)", subtitle: addresses.isEmpty ? "Its widgets are deleted with it and stop loading on your sites." : (addresses.count == 1 ? "Move or remove its 1 address first." : "Move or remove its \(addresses.count) addresses first."), button: "Delete brand", buttonTone: .red, disabled: !addresses.isEmpty) {
+                ChannelActionRow(title: String(localized: "Delete \(brand.name)"), subtitle: addresses.isEmpty ? String(localized: "Its widgets are deleted with it and stop loading on your sites.") : (addresses.count == 1 ? "Move or remove its 1 address first." : "Move or remove its \(addresses.count) addresses first."), button: "Delete brand", buttonTone: .red, disabled: !addresses.isEmpty) {
                     typed = ChannelTypedConfirm(
-                        title: "Delete \(brand.name)",
-                        message: widgets.count == 1 ? "\(brand.name) and its 1 chat widget are deleted. The widget stops loading on your site." : "\(brand.name) and its \(widgets.count) chat widgets are deleted. They stop loading on your sites.",
+                        title: String(localized: "Delete \(brand.name)"),
+                        message: widgets.count == 1 ? String(localized: "\(brand.name) and its 1 chat widget are deleted. The widget stops loading on your site.") : String(localized: "\(brand.name) and its \(widgets.count) chat widgets are deleted. They stop loading on your sites."),
                         name: brand.name,
-                        confirmTitle: "Delete brand"
+                        confirmTitle: String(localized: "Delete brand")
                     ) {
                         do {
                             try await store.deleteBrand(brand.id)
-                            env.toasts.show("\(brand.name) deleted", kind: .success)
+                            env.toasts.show(String(localized: "\(brand.name) deleted"), kind: .success)
                             env.router.accountPath.removeLast()
                         } catch { env.toasts.error(error) }
                     }
@@ -158,10 +158,10 @@ struct BrandDetailView: View {
 
     @ViewBuilder
     private func addressesSection(_ brand: SettingsBrand, _ list: [SettingsMailbox]) -> some View {
-        AccountSection(title: "Addresses", footer: "Mailboxes that belong to \(brand.name). Replies to its tickets go out from them.") {
+        AccountSection(title: String(localized: "Addresses"), footer: String(localized: "Mailboxes that belong to \(brand.name). Replies to its tickets go out from them.")) {
             if list.isEmpty {
                 VStack(spacing: 12) {
-                    EmptyState(symbol: "tray", title: "No addresses yet", message: "Connect an address like support@ for \(brand.name), and email to it opens tickets under this brand.", actionTitle: "Add an address") {
+                    EmptyState(symbol: "tray", title: String(localized: "No addresses yet"), message: String(localized: "Connect an address like support@ for \(brand.name), and email to it opens tickets under this brand."), actionTitle: String(localized: "Add an address")) {
                         env.router.openSetting(.mailboxes, id: "new/\(brand.id)")
                     }
                     Label("Each address can send its email to a team.", systemImage: "tray").font(ODFont.sans(12.5)).foregroundStyle(Theme.fg3)
@@ -191,7 +191,7 @@ struct BrandDetailView: View {
                     }
                 }
                 AccountDivider(tiles: false)
-                ChannelRowButton(title: "Add an address") { env.router.openSetting(.mailboxes, id: "new/\(brand.id)") }
+                ChannelRowButton(title: String(localized: "Add an address")) { env.router.openSetting(.mailboxes, id: "new/\(brand.id)") }
             }
         }
     }
@@ -200,10 +200,10 @@ struct BrandDetailView: View {
 
     @ViewBuilder
     private func widgetsSection(_ brand: SettingsBrand, _ list: [ChatWidget]) -> some View {
-        AccountSection(title: "Chat widgets", footer: "Each website gets its own widget, with its own look, topics and team.") {
+        AccountSection(title: String(localized: "Chat widgets"), footer: String(localized: "Each website gets its own widget, with its own look, topics and team.")) {
             if list.isEmpty {
                 VStack(spacing: 12) {
-                    EmptyState(symbol: "bubble.left.and.bubble.right", title: "No chat widget yet", message: "Add a widget for each website where customers should be able to chat with you.", actionTitle: "Add a widget") {
+                    EmptyState(symbol: "bubble.left.and.bubble.right", title: String(localized: "No chat widget yet"), message: String(localized: "Add a widget for each website where customers should be able to chat with you."), actionTitle: String(localized: "Add a widget")) {
                         addingWidget = true
                     }
                     Label("Topics let visitors pick what they need, and route to the right team.", systemImage: "bubble.left").font(ODFont.sans(12.5)).foregroundStyle(Theme.fg3)
@@ -241,7 +241,7 @@ struct BrandDetailView: View {
                     }
                 }
                 AccountDivider(tiles: false)
-                ChannelRowButton(title: "Add a widget") { addingWidget = true }
+                ChannelRowButton(title: String(localized: "Add a widget")) { addingWidget = true }
             }
         }
     }
@@ -264,10 +264,10 @@ struct BrandDetailView: View {
                 self.draft = BrandDraft(saved)
                 self.base = self.draft
                 Haptics.success()
-                env.toasts.show("Brand saved", kind: .success)
+                env.toasts.show(String(localized: "Brand saved"), kind: .success)
             } catch {
                 Haptics.error()
-                env.toasts.show("Couldn't save the brand. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Couldn't save the brand. \(error.userMessage)"), kind: .error)
             }
             saving = false
         }
@@ -307,28 +307,28 @@ private struct BrandHelpCenter: View {
     var body: some View {
         let slugBad = !ChannelValidate.slug(draft.slug)
         let onDomain = brand.domain?.status == "active"
-        AccountSection(title: "Help center", footer: "\(brand.name)'s public knowledge base.") {
-            AccountToggleRow(title: "Published", subtitle: draft.helpEnabled ? "Anyone with the link can read it." : "Off: the link shows nothing.", isOn: $draft.helpEnabled)
+        AccountSection(title: String(localized: "Help center"), footer: String(localized: "\(brand.name)'s public knowledge base.")) {
+            AccountToggleRow(title: String(localized: "Published"), subtitle: draft.helpEnabled ? String(localized: "Anyone with the link can read it.") : String(localized: "Off: the link shows nothing."), isOn: $draft.helpEnabled)
             AccountDivider(tiles: false)
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    ODTextField(label: "Title", text: Binding(get: { draft.helpTitle }, set: { draft.helpTitle = String($0.prefix(70)) }), prompt: "\(brand.name) help")
-                    if draft.helpTitle.trimmingCharacters(in: .whitespaces).count > 60 { FormError(text: "Up to 60 characters") } else { ChannelHint("Shown at the top and in search results.") }
+                    ODTextField(label: String(localized: "Title"), text: Binding(get: { draft.helpTitle }, set: { draft.helpTitle = String($0.prefix(70)) }), prompt: String(localized: "\(brand.name) help"))
+                    if draft.helpTitle.trimmingCharacters(in: .whitespaces).count > 60 { FormError(text: String(localized: "Up to 60 characters")) } else { ChannelHint(String(localized: "Shown at the top and in search results.")) }
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    ChannelCopyField(label: "Public link", text: BrandsStore.bare(brand.helpURL), copiedMessage: "Link copied")
-                    ChannelHint(!brand.helpEnabled ? "Live once the help center is published." : onDomain ? "On your custom domain. The default address redirects here." : "Share it, or link it from your site and widget.")
+                    ChannelCopyField(label: String(localized: "Public link"), text: BrandsStore.bare(brand.helpURL), copiedMessage: "Link copied")
+                    ChannelHint(!brand.helpEnabled ? "Live once the help center is published." : onDomain ? String(localized: "On your custom domain. The default address redirects here.") : String(localized: "Share it, or link it from your site and widget."))
                     if brand.helpEnabled, let url = URL(string: brand.helpURL) {
                         Button { openURL(url) } label: { Label("Open the help center", systemImage: "arrow.up.right.square") }
                             .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 34))
                     }
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    ODTextField(label: "Default address", text: Binding(get: { draft.slug }, set: { draft.slug = String($0.lowercased().prefix(40)) }), prompt: brand.slug)
+                    ODTextField(label: String(localized: "Default address"), text: Binding(get: { draft.slug }, set: { draft.slug = String($0.lowercased().prefix(40)) }), prompt: brand.slug)
                     Text(BrandsStore.slugIsSubdomain(brand) ? "\(draft.slug).\(BrandsStore.bare(brand.helpDefaultURL).split(separator: ".", maxSplits: 1).last ?? "")" : "/help/\(draft.slug)")
                         .font(ODFont.mono(12)).foregroundStyle(Theme.fg3)
                     if slugBad {
-                        FormError(text: "Use 3 to 40 lowercase letters, numbers and dashes.")
+                        FormError(text: String(localized: "Use 3 to 40 lowercase letters, numbers and dashes."))
                     } else if draft.slug != base.slug {
                         Notice(
                             text: onDomain
@@ -338,7 +338,7 @@ private struct BrandHelpCenter: View {
                             symbol: "exclamationmark.triangle"
                         )
                     } else {
-                        ChannelHint("Names this brand in the address every help center gets, even with a custom domain.")
+                        ChannelHint(String(localized: "Names this brand in the address every help center gets, even with a custom domain."))
                     }
                 }
             }
@@ -347,13 +347,13 @@ private struct BrandHelpCenter: View {
 
         BrandHelpDomainSection(store: store, brand: brand)
 
-        AccountSection(title: "Look", footer: "Pictures for the help center only. Empty uses the brand logo.") {
-            ChannelWebRow(symbol: "photo.on.rectangle", title: "Logo and favicon", subtitle: "Upload them in the web app.", path: "/settings/brands/\(brand.id)?tab=help") {}
+        AccountSection(title: String(localized: "Look"), footer: String(localized: "Pictures for the help center only. Empty uses the brand logo.")) {
+            ChannelWebRow(symbol: "photo.on.rectangle", title: String(localized: "Logo and favicon"), subtitle: String(localized: "Upload them in the web app."), path: "/settings/brands/\(brand.id)?tab=help") {}
             AccountDivider(tiles: false)
             Button {
                 env.router.show(.kb, [])
             } label: {
-                AccountRow(symbol: "book", title: "Articles", subtitle: "Write and publish articles in the knowledge base.") { Chevron() }
+                AccountRow(symbol: "book", title: String(localized: "Articles"), subtitle: String(localized: "Write and publish articles in the knowledge base.")) { Chevron() }
             }
             .buttonStyle(RowPressStyle())
         }
@@ -375,18 +375,18 @@ private struct BrandHelpDomainSection: View {
     @State private var confirm: AccountConfirm?
 
     var body: some View {
-        AccountSection(title: "Custom domain", footer: "Serve the help center from an address of your own, like help.acme.com.") {
+        AccountSection(title: String(localized: "Custom domain"), footer: String(localized: "Serve the help center from an address of your own, like help.acme.com.")) {
             if let domain = brand.domain {
                 card(domain)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    ODTextField(label: "Domain", text: $hostname, prompt: "help.acme.com", keyboard: .URL, submitLabel: .go, onSubmit: connect)
-                    ChannelHint("A subdomain you control. You add two DNS records, and HTTPS is set up for you.")
+                    ODTextField(label: String(localized: "Domain"), text: $hostname, prompt: "help.acme.com", keyboard: .URL, submitLabel: .go, onSubmit: connect)
+                    ChannelHint(String(localized: "A subdomain you control. You add two DNS records, and HTTPS is set up for you."))
                     FormError(text: error)
-                    Button(action: connect) { ButtonLabel(title: busy ? "Checking" : "Connect", busy: busy) }
+                    Button(action: connect) { ButtonLabel(title: busy ? String(localized: "Checking") : String(localized: "Connect"), busy: busy) }
                         .buttonStyle(InkButtonStyle())
                         .disabled(busy || hostname.trimmingCharacters(in: .whitespaces).isEmpty)
-                    if busy { ChannelHint("Looking up its DNS records. This takes a few seconds.") }
+                    if busy { ChannelHint(String(localized: "Looking up its DNS records. This takes a few seconds.")) }
                 }
                 .padding(14)
             }
@@ -423,7 +423,7 @@ private struct BrandHelpDomainSection: View {
                 Notice(text: "The help center is not published, so this domain shows nothing until you turn it on.", tone: .amber)
             }
             if domain.status != "active" || domain.records.contains(where: { !$0.ok }) {
-                SectionLabel("DNS records")
+                SectionLabel(String(localized: "DNS records"))
                 ForEach(Array(domain.records.enumerated()), id: \.offset) { _, record in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -431,25 +431,25 @@ private struct BrandHelpDomainSection: View {
                             Spacer()
                             TonePill(text: record.ok ? "Found" : "Not found", tone: record.ok ? .green : .gray)
                         }
-                        ChannelCopyField(label: "Name", text: record.name, copiedMessage: "Name copied")
-                        ChannelCopyField(label: "Value", text: record.value, copiedMessage: "Value copied")
+                        ChannelCopyField(label: String(localized: "Name"), text: record.name, copiedMessage: "Name copied")
+                        ChannelCopyField(label: String(localized: "Value"), text: record.value, copiedMessage: "Value copied")
                     }
                     .padding(10)
                     .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                 }
                 let zone = domain.hostname.split(separator: ".").suffix(2).joined(separator: ".")
-                ChannelHint("Add these at the company where you manage \(zone)'s DNS. DNS changes can take a few minutes, sometimes a few hours. Checks keep running, so you can leave this page.")
+                ChannelHint(String(localized: "Add these at the company where you manage \(zone)'s DNS. DNS changes can take a few minutes, sometimes a few hours. Checks keep running, so you can leave this page."))
             }
             HStack(spacing: 8) {
-                Button { check(domain) } label: { ButtonLabel(title: "Check now", busy: busy) }
+                Button { check(domain) } label: { ButtonLabel(title: String(localized: "Check now"), busy: busy) }
                     .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 34))
                     .disabled(busy)
                 Spacer()
                 Button("Remove domain") {
-                    confirm = AccountConfirm(title: "Remove \(domain.hostname)?", message: "The help center stops answering on \(domain.hostname) and is only at \(fallback) again. You can delete the DNS records afterwards.", confirmTitle: "Remove domain") {
+                    confirm = AccountConfirm(title: String(localized: "Remove \(domain.hostname)?"), message: String(localized: "The help center stops answering on \(domain.hostname) and is only at \(fallback) again. You can delete the DNS records afterwards."), confirmTitle: String(localized: "Remove domain")) {
                         do {
                             try await store.removeDomain(brand.id)
-                            env.toasts.show("\(domain.hostname) removed", kind: .success)
+                            env.toasts.show(String(localized: "\(domain.hostname) removed"), kind: .success)
                         } catch { env.toasts.error(error) }
                     }
                 }
@@ -513,12 +513,12 @@ private struct BrandHelpDomainSection: View {
             do {
                 let next = try await store.checkDomain(brand.id).domain
                 if next?.status == "active", domain.status != "active" {
-                    env.toasts.show("\(domain.hostname) is live", kind: .success)
+                    env.toasts.show(String(localized: "\(domain.hostname) is live"), kind: .success)
                 } else if let next, next.status == domain.status, next.problem == domain.problem {
-                    env.toasts.show("Checked. Nothing changed yet.")
+                    env.toasts.show(String(localized: "Checked. Nothing changed yet."))
                 }
             } catch let failure as APIError where failure.status == 429 {
-                env.toasts.show("That was a lot of checks in a short time. Try again in a minute.")
+                env.toasts.show(String(localized: "That was a lot of checks in a short time. Try again in a minute."))
             } catch { env.toasts.error(error) }
             busy = false
         }
@@ -542,7 +542,7 @@ struct WidgetNewSheet: View {
 
     var body: some View {
         if let created {
-            ChannelSheet(title: "\(created.name) is ready") {
+            ChannelSheet(title: String(localized: "\(created.name) is ready")) {
                 if created.secretAvailable, let secret = created.secret, !secret.isEmpty {
                     Text("This is its identity verification secret. Copy it now: it is shown once.").font(ODFont.callout).foregroundStyle(Theme.fg2)
                     ChannelCopyField(text: secret, copiedMessage: "Secret copied")
@@ -555,14 +555,14 @@ struct WidgetNewSheet: View {
             }
             .interactiveDismissDisabled()
         } else {
-            ChannelSheet(title: "Add a widget", subtitle: "One widget per website. It uses \(brand.name)'s colour and logo until you change them.") {
+            ChannelSheet(title: String(localized: "Add a widget"), subtitle: String(localized: "One widget per website. It uses \(brand.name)'s colour and logo until you change them.")) {
                 VStack(alignment: .leading, spacing: 6) {
-                    ODTextField(label: "Name", text: Binding(get: { name }, set: { name = String($0.prefix(60)) }), prompt: "Marketing site")
-                    ChannelHint("Usually the website, like Marketing site.")
+                    ODTextField(label: String(localized: "Name"), text: Binding(get: { name }, set: { name = String($0.prefix(60)) }), prompt: String(localized: "Marketing site"))
+                    ChannelHint(String(localized: "Usually the website, like Marketing site."))
                 }
-                ChannelTeamMenu(label: "Team", teamID: $teamID, none: "No team", hint: "New conversations go to this team, unless a topic or rule says otherwise.")
+                ChannelTeamMenu(label: String(localized: "Team"), teamID: $teamID, none: "No team", hint: String(localized: "New conversations go to this team, unless a topic or rule says otherwise."))
                 FormError(text: error)
-                Button(action: create) { ButtonLabel(title: "Create widget", busy: saving) }
+                Button(action: create) { ButtonLabel(title: String(localized: "Create widget"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(saving)
             }

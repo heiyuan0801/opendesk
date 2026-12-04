@@ -247,7 +247,7 @@ struct AgentChatView: View {
             }
             .buttonStyle(TapScaleStyle(scale: 0.9))
             .disabled(!chat.busy && AgentText.trimmed(text).isEmpty)
-            .accessibilityLabel(chat.busy ? "Stop" : "Send")
+            .accessibilityLabel(chat.busy ? String(localized: "Stop") : String(localized: "Send"))
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)

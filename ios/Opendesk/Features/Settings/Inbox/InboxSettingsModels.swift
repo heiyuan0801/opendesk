@@ -12,9 +12,9 @@ enum LabelScope: String, CaseIterable, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .tickets: "Tickets"
-        case .contacts: "Contacts"
-        case .companies: "Companies"
+        case .tickets: String(localized: "Tickets")
+        case .contacts: String(localized: "Contacts")
+        case .companies: String(localized: "Companies")
         }
     }
 
@@ -160,9 +160,9 @@ enum FieldEntity: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .ticket: "Ticket"
-        case .contact: "Contact"
-        case .company: "Company"
+        case .ticket: String(localized: "Ticket")
+        case .contact: String(localized: "Contact")
+        case .company: String(localized: "Company")
         }
     }
 
@@ -195,17 +195,17 @@ enum AutoAssignMode: String, LenientEnum, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .none: "Off"
-        case .roundRobin: "Round robin"
-        case .loadBalanced: "Load balanced"
+        case .none: String(localized: "Off")
+        case .roundRobin: String(localized: "Round robin")
+        case .loadBalanced: String(localized: "Load balanced")
         }
     }
 
     var hint: String {
         switch self {
-        case .none: "Tickets wait in Unassigned until someone takes them."
-        case .roundRobin: "Teammates take turns, so the next ticket goes to the next person."
-        case .loadBalanced: "The next ticket goes to whoever has the fewest open tickets."
+        case .none: String(localized: "Tickets wait in Unassigned until someone takes them.")
+        case .roundRobin: String(localized: "Teammates take turns, so the next ticket goes to the next person.")
+        case .loadBalanced: String(localized: "The next ticket goes to whoever has the fewest open tickets.")
         }
     }
 
@@ -234,19 +234,19 @@ enum UnassignedNotify: String, LenientEnum, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .auto: "Automatic"
-        case .everyone: "Everyone on the team"
-        case .leads: "Leads and admins only"
-        case .off: "Off"
+        case .auto: String(localized: "Automatic")
+        case .everyone: String(localized: "Everyone on the team")
+        case .leads: String(localized: "Leads and admins only")
+        case .off: String(localized: "Off")
         }
     }
 
     var hint: String {
         switch self {
-        case .auto: "Everyone on small teams, only leads when more than 5 people would be notified."
-        case .everyone: "Everyone on the ticket's team, or everyone in the workspace when it has no team."
-        case .leads: "The team's leads, or the owners and admins when it has no team or no lead."
-        case .off: "Nobody is notified. New tickets wait in Unassigned."
+        case .auto: String(localized: "Everyone on small teams, only leads when more than 5 people would be notified.")
+        case .everyone: String(localized: "Everyone on the ticket's team, or everyone in the workspace when it has no team.")
+        case .leads: String(localized: "The team's leads, or the owners and admins when it has no team or no lead.")
+        case .off: String(localized: "Nobody is notified. New tickets wait in Unassigned.")
         }
     }
 
@@ -434,19 +434,19 @@ enum TriageField: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .priority: "Priority"
-        case .severity: "Severity"
-        case .labels: "Labels"
-        case .team: "Team"
+        case .priority: String(localized: "Priority")
+        case .severity: String(localized: "Severity")
+        case .labels: String(localized: "Labels")
+        case .team: String(localized: "Team")
         }
     }
 
     var hint: String {
         switch self {
-        case .priority: "Raise the priority when a ticket looks urgent. It never lowers it."
-        case .severity: "Set Sev 1 to Sev 4 from the business impact. It only ever raises a severity."
-        case .labels: "Add labels that match what the ticket is about."
-        case .team: "Route a ticket with no team to the team that fits it best."
+        case .priority: String(localized: "Raise the priority when a ticket looks urgent. It never lowers it.")
+        case .severity: String(localized: "Set Sev 1 to Sev 4 from the business impact. It only ever raises a severity.")
+        case .labels: String(localized: "Add labels that match what the ticket is about.")
+        case .team: String(localized: "Route a ticket with no team to the team that fits it best.")
         }
     }
 
@@ -519,13 +519,13 @@ enum HoursDay: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .mon: "Monday"
-        case .tue: "Tuesday"
-        case .wed: "Wednesday"
-        case .thu: "Thursday"
-        case .fri: "Friday"
-        case .sat: "Saturday"
-        case .sun: "Sunday"
+        case .mon: String(localized: "Monday")
+        case .tue: String(localized: "Tuesday")
+        case .wed: String(localized: "Wednesday")
+        case .thu: String(localized: "Thursday")
+        case .fri: String(localized: "Friday")
+        case .sat: String(localized: "Saturday")
+        case .sun: String(localized: "Sunday")
         }
     }
 

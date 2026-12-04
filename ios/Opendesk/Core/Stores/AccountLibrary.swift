@@ -29,9 +29,9 @@ extension AccountStore {
         var shortcutProblem: String? {
             let value = cleanShortcut
             guard !value.isEmpty else { return nil }
-            if value.count > 32 { return "Keep the shortcut to 32 characters." }
+            if value.count > 32 { return String(localized: "Keep the shortcut to 32 characters.") }
             if value.contains(where: { !($0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_")) }) {
-                return "Use letters, numbers, dashes and underscores."
+                return String(localized: "Use letters, numbers, dashes and underscores.")
             }
             return nil
         }

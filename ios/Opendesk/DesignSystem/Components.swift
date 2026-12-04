@@ -60,7 +60,7 @@ struct PresenceStack: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(viewers.map { "\($0.name) is \($0.state == .replying ? "replying" : "viewing")" }.joined(separator: ", "))
+        .accessibilityLabel(viewers.map(\.activityLabel).formatted(.list(type: .and)))
     }
 }
 
@@ -206,7 +206,7 @@ struct ErrorState: View {
     let retry: () -> Void
 
     var body: some View {
-        EmptyState(symbol: "wifi.exclamationmark", title: title, message: message, actionTitle: "Try again", action: retry)
+        EmptyState(symbol: "wifi.exclamationmark", title: title, message: message, actionTitle: String(localized: "Try again"), action: retry)
     }
 }
 
@@ -304,7 +304,7 @@ struct ODTextField: View {
                         Image(systemName: revealed ? "eye.slash" : "eye").font(.system(size: 14)).foregroundStyle(Theme.fg3)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(revealed ? "Hide password" : "Show password")
+                    .accessibilityLabel(revealed ? String(localized: "Hide password") : String(localized: "Show password"))
                 }
             }
             .padding(.horizontal, 13)

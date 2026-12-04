@@ -71,10 +71,10 @@ struct AutomationsSettings: View {
         let paused = store.automations.count - active
         let runs = store.automations.reduce(0) { $0 + $1.runCount }
         return [
-            .init(label: "Automations", value: "\(store.automations.count)"),
-            .init(label: "Active", value: "\(active)", tone: .green),
-            .init(label: "Paused", value: "\(paused)", tone: paused > 0 ? .amber : nil),
-            .init(label: "Runs", value: InboxText.compact(runs)),
+            .init(label: String(localized: "Automations"), value: "\(store.automations.count)"),
+            .init(label: String(localized: "Active"), value: "\(active)", tone: .green),
+            .init(label: String(localized: "Paused"), value: "\(paused)", tone: paused > 0 ? .amber : nil),
+            .init(label: String(localized: "Runs"), value: InboxText.compact(runs)),
         ]
     }
 
@@ -93,9 +93,9 @@ struct AutomationsSettings: View {
         let create: (() -> Void)? = canEdit ? { env.router.openSetting(.automations, id: "new") } : nil
         return EmptyState(
             symbol: "bolt",
-            title: "No automations yet",
-            message: "Route billing mail to the billing team, label urgent words, or close spam without lifting a finger.",
-            actionTitle: canEdit ? "New automation" : nil,
+            title: String(localized: "No automations yet"),
+            message: String(localized: "Route billing mail to the billing team, label urgent words, or close spam without lifting a finger."),
+            actionTitle: canEdit ? String(localized: "New automation") : nil,
             action: create
         )
         .listRowBackground(Theme.surface)
@@ -131,9 +131,9 @@ struct AutomationsSettings: View {
 
     private func askDelete(_ rule: AutomationRule) {
         confirm = AccountConfirm(
-            title: "Delete this automation?",
-            message: "\(rule.name) stops running. Tickets it already changed stay as they are.",
-            confirmTitle: "Delete"
+            title: String(localized: "Delete this automation?"),
+            message: String(localized: "\(rule.name) stops running. Tickets it already changed stay as they are."),
+            confirmTitle: String(localized: "Delete")
         ) {
             do {
                 try await store.delete(rule)
@@ -271,7 +271,7 @@ private struct AutomationEditor: View {
             if let draft {
                 editor(draft)
             } else {
-                EmptyState(symbol: "bolt.slash", title: "Automation not found", message: "It may have been deleted.", actionTitle: "Back to automations") {
+                EmptyState(symbol: "bolt.slash", title: String(localized: "Automation not found"), message: String(localized: "It may have been deleted."), actionTitle: String(localized: "Back to automations")) {
                     if !env.router.accountPath.isEmpty { env.router.accountPath.removeLast() }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -290,7 +290,7 @@ private struct AutomationEditor: View {
                         .foregroundStyle(Theme.fg3)
                     if !canEdit { SettingsReadOnlyNote() }
                     HStack(alignment: .bottom, spacing: 10) {
-                        ODTextField(label: "Name", text: binding.name, prompt: "Route billing mail to the billing team", submitLabel: .done)
+                        ODTextField(label: String(localized: "Name"), text: binding.name, prompt: String(localized: "Route billing mail to the billing team"), submitLabel: .done)
                         HStack(spacing: 8) {
                             Circle().fill(draft.enabled ? Tone.green.solid : Theme.fg4).frame(width: 6, height: 6)
                             Text(draft.enabled ? "On" : "Off").font(ODFont.sans(13, weight: .medium)).foregroundStyle(draft.enabled ? Tone.green.text : Theme.fg3)
@@ -300,7 +300,7 @@ private struct AutomationEditor: View {
                         .frame(height: 44)
                         .background(draft.enabled ? Tone.green.solid.opacity(0.1) : Theme.hover, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                     }
-                    if showErrors && draft.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: "Name the automation.") }
+                    if showErrors && draft.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: String(localized: "Name the automation.")) }
                 }
 
                 step(1, "When", tone: .blue) {
@@ -328,7 +328,7 @@ private struct AutomationEditor: View {
                     }
                 }
 
-                step(2, draft.conditions.isEmpty ? "For every ticket" : "If all of these match", hint: draft.conditions.isEmpty ? "No conditions: the actions run every time." : nil, tone: .amber) {
+                step(2, draft.conditions.isEmpty ? "For every ticket" : "If all of these match", hint: draft.conditions.isEmpty ? String(localized: "No conditions: the actions run every time.") : nil, tone: .amber) {
                     Panel {
                         ForEach(Array(draft.conditions.enumerated()), id: \.offset) { index, condition in
                             if index > 0 { Hairline() }
@@ -402,7 +402,7 @@ private struct AutomationEditor: View {
 
                 if canEdit {
                     VStack(spacing: 10) {
-                        Button(action: save) { ButtonLabel(title: isNew ? "Create automation" : "Save", busy: saving) }
+                        Button(action: save) { ButtonLabel(title: isNew ? String(localized: "Create automation") : String(localized: "Save"), busy: saving) }
                             .buttonStyle(InkButtonStyle())
                             .disabled(saving || (!isNew && !dirty))
                         if let existing {
@@ -524,7 +524,7 @@ private struct AutomationEditor: View {
             do {
                 let saved = try await store.save(draft, existing: existing)
                 Haptics.success()
-                env.toasts.show(isNew ? "Automation created" : "Automation saved", kind: .success)
+                env.toasts.show(isNew ? String(localized: "Automation created") : String(localized: "Automation saved"), kind: .success)
                 let fresh = AutomationsStore.Draft(saved)
                 self.draft = fresh
                 initial = fresh
@@ -542,14 +542,14 @@ private struct AutomationEditor: View {
 
     private func askDelete(_ rule: AutomationRule) {
         confirm = AccountConfirm(
-            title: "Delete this automation?",
-            message: "\(rule.name) stops running. Tickets it already changed stay as they are.",
-            confirmTitle: "Delete"
+            title: String(localized: "Delete this automation?"),
+            message: String(localized: "\(rule.name) stops running. Tickets it already changed stay as they are."),
+            confirmTitle: String(localized: "Delete")
         ) {
             do {
                 try await store.delete(rule)
                 Haptics.success()
-                env.toasts.show("Automation deleted", kind: .success)
+                env.toasts.show(String(localized: "Automation deleted"), kind: .success)
                 initial = draft
                 if let index = env.router.accountPath.lastIndex(of: .detail(.automations, rule.id)) {
                     env.router.accountPath.remove(at: index)

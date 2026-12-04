@@ -166,7 +166,7 @@ final class SpacesStore {
     /// Replaces the whole list, shown at once and put back if the server refuses.
     @discardableResult
     func save(_ next: [Space]) async -> String? {
-        guard let api else { return "Sign in again to save your Spaces." }
+        guard let api else { return String(localized: "Sign in again to save your Spaces.") }
         let previous = spaces
         spaces = next
         saving = true
@@ -320,7 +320,7 @@ final class SpacesStore {
     /// Publishes `space` as `workspace`'s starter Space (admins). The server sets every row's
     /// workspace to `workspace`.
     func saveStarter(_ space: Space, in workspace: String) async -> String? {
-        guard let api else { return "Sign in again to save the starter Space." }
+        guard let api else { return String(localized: "Sign in again to save the starter Space.") }
         do {
             var request = APIRequest(method: "PUT", path: "v1/sidebar/starter", body: try APICoding.encoder.encode(space))
             request.workspace = .id(workspace)
@@ -334,7 +334,7 @@ final class SpacesStore {
 
     /// Takes `workspace`'s starter Space away. Spaces people already made from it stay theirs.
     func removeStarter(in workspace: String) async -> String? {
-        guard let api else { return "Sign in again to remove the starter Space." }
+        guard let api else { return String(localized: "Sign in again to remove the starter Space.") }
         do {
             try await api.delete("v1/sidebar/starter", workspace: .id(workspace))
             starters[workspace] = .some(nil)
@@ -358,7 +358,7 @@ final class SpacesStore {
             return
         }
         guard let membership = env.session.memberships.first(where: { $0.id == workspace }) else {
-            env.toasts.show("You're not a member of that workspace any more.")
+            env.toasts.show(String(localized: "You're not a member of that workspace any more."))
             return
         }
         pending = (workspace, destination)

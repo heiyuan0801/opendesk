@@ -370,7 +370,7 @@ private struct MarkdownCodeBlock: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(copied ? "Copied" : "Copy code")
+                .accessibilityLabel(copied ? String(localized: "Copied") : String(localized: "Copy code"))
             }
             .padding(.leading, 12)
             .padding(.trailing, 4)

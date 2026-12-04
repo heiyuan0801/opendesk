@@ -28,7 +28,7 @@ struct MailboxNewView: View {
                 .foregroundStyle(Theme.fg3)
                 .padding(.horizontal, 4)
             if !env.session.isAdmin {
-                SettingsReadOnlyNote(text: "Only admins can add a mailbox.")
+                SettingsReadOnlyNote(text: String(localized: "Only admins can add a mailbox."))
             } else {
                 address
                 if detected {
@@ -38,7 +38,7 @@ struct MailboxNewView: View {
                         addressing
                         FormError(text: error)
                         Button(action: submit) {
-                            ButtonLabel(title: saving ? "Checking the sign-in" : "Add mailbox", busy: saving)
+                            ButtonLabel(title: saving ? String(localized: "Checking the sign-in") : String(localized: "Add mailbox"), busy: saving)
                         }
                         .buttonStyle(InkButtonStyle())
                         .disabled(!form.valid || saving)
@@ -61,12 +61,12 @@ struct MailboxNewView: View {
     // MARK: Address
 
     private var address: some View {
-        ChannelForm(title: "Address") {
-            ODTextField(label: "Name", text: $form.name, prompt: "Support")
-            ChannelHint("Shown to your team, like Support or Billing.")
-            ODTextField(label: "Email address", text: $form.email, prompt: "support@company.com", contentType: .emailAddress, keyboard: .emailAddress, submitLabel: .continue, onSubmit: lookUp)
-            ChannelHint("The address customers write to.")
-            if !form.email.isEmpty, !ChannelValidate.email(form.email) { FormError(text: "That doesn't look like an email address.") }
+        ChannelForm(title: String(localized: "Address")) {
+            ODTextField(label: String(localized: "Name"), text: $form.name, prompt: String(localized: "Support"))
+            ChannelHint(String(localized: "Shown to your team, like Support or Billing."))
+            ODTextField(label: String(localized: "Email address"), text: $form.email, prompt: "support@company.com", contentType: .emailAddress, keyboard: .emailAddress, submitLabel: .continue, onSubmit: lookUp)
+            ChannelHint(String(localized: "The address customers write to."))
+            if !form.email.isEmpty, !ChannelValidate.email(form.email) { FormError(text: String(localized: "That doesn't look like an email address.")) }
             if detecting {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
@@ -152,9 +152,9 @@ struct MailboxNewView: View {
     private var methods: some View {
         let all = available
         let shown = allMethods || all.count <= 3 ? all : Array(all.prefix(2)) + (form.method.map { all.prefix(2).contains($0) ? [] : [$0] } ?? [])
-        return AccountSection(title: "How should mail reach opendesk?", footer: provider == "microsoft" && !all.contains(.microsoft) ? "Microsoft turned off password sign-in over IMAP, so without Microsoft sign-in this mailbox receives by forwarding." : nil) {
+        return AccountSection(title: String(localized: "How should mail reach opendesk?"), footer: provider == "microsoft" && !all.contains(.microsoft) ? String(localized: "Microsoft turned off password sign-in over IMAP, so without Microsoft sign-in this mailbox receives by forwarding.") : nil) {
             if all == [.forwarding] {
-                AccountRow(symbol: "arrowshape.turn.up.right", tone: .teal, title: "Mail arrives by forwarding", subtitle: "You forward \(form.email) to a private address opendesk gives you. Works with any provider, and opendesk never reads the mailbox.")
+                AccountRow(symbol: "arrowshape.turn.up.right", tone: .teal, title: String(localized: "Mail arrives by forwarding"), subtitle: String(localized: "You forward \(form.email) to a private address opendesk gives you. Works with any provider, and opendesk never reads the mailbox."))
             } else {
                 ForEach(Array(shown.enumerated()), id: \.element) { index, method in
                     if index > 0 { AccountDivider() }
@@ -186,7 +186,7 @@ struct MailboxNewView: View {
         switch method {
         case .google, .microsoft, .googleAPI, .microsoftAPI:
             let name = method.provider == "google" ? "Google" : "Microsoft"
-            ChannelForm(title: "Connect") {
+            ChannelForm(title: String(localized: "Connect")) {
                 if method.direct {
                     Notice(text: "opendesk reads new mail in the inbox through \(name) and replies from your address. New emails become tickets on their own. No forwarding to set up.")
                 }
@@ -196,13 +196,13 @@ struct MailboxNewView: View {
         case .forwarding:
             forwarding
         case .appPassword, .password:
-            ChannelForm(title: "Connect") {
+            ChannelForm(title: String(localized: "Connect")) {
                 if method == .appPassword, let url = detection.flatMap({ URL(string: $0.appPasswordURL) }), !(detection?.appPasswordURL ?? "").isEmpty {
                     Link(destination: url) {
                         Label("Create an app password in \(hostLabel)", systemImage: "arrow.up.right.square").font(ODFont.sans(14, weight: .medium))
                     }
                 }
-                ODTextField(label: method == .appPassword ? "App password" : "Password", text: $form.password, prompt: method == .appPassword ? "Paste the app password" : "The mailbox's password", secure: true, contentType: .password)
+                ODTextField(label: method == .appPassword ? String(localized: "App password") : String(localized: "Password"), text: $form.password, prompt: method == .appPassword ? String(localized: "Paste the app password") : String(localized: "The mailbox's password"), secure: true, contentType: .password)
                 if MailboxKinds.isGoogle(detection?.host ?? ""), method == .appPassword, !form.password.isEmpty, form.password.filter({ !$0.isWhitespace }).count != 16 {
                     Notice(text: "Google's app passwords are 16 letters. Check you copied all of it.", tone: .amber, symbol: "exclamationmark.triangle")
                 }
@@ -210,16 +210,16 @@ struct MailboxNewView: View {
                 startWith
             }
         case .imap:
-            ChannelForm(title: "Incoming mail (IMAP)") {
-                ChannelServerFields(title: "Server", host: $form.imapHost, port: $form.imapPort, security: $form.imapTLS, hostPrompt: "imap.company.com", tlsPort: 993, starttlsPort: 143)
-                ODTextField(label: "Username", text: $form.imapUser, prompt: form.email, keyboard: .emailAddress)
-                ChannelHint("Usually your full email address.")
-                ODTextField(label: "Password", text: $form.imapPassword, prompt: "", secure: true, contentType: .password)
-                ChannelHint("An app password if your provider requires one.")
+            ChannelForm(title: String(localized: "Incoming mail (IMAP)")) {
+                ChannelServerFields(title: String(localized: "Server"), host: $form.imapHost, port: $form.imapPort, security: $form.imapTLS, hostPrompt: "imap.company.com", tlsPort: 993, starttlsPort: 143)
+                ODTextField(label: String(localized: "Username"), text: $form.imapUser, prompt: form.email, keyboard: .emailAddress)
+                ChannelHint(String(localized: "Usually your full email address."))
+                ODTextField(label: String(localized: "Password"), text: $form.imapPassword, prompt: "", secure: true, contentType: .password)
+                ChannelHint(String(localized: "An app password if your provider requires one."))
                 startWith
             }
-            ChannelForm(title: "Outgoing mail (SMTP)") {
-                ChannelServerFields(title: "Server", host: $form.smtpHost, port: $form.smtpPort, security: $form.smtpTLS, hostPrompt: "smtp.company.com", tlsPort: 465, starttlsPort: 587)
+            ChannelForm(title: String(localized: "Outgoing mail (SMTP)")) {
+                ChannelServerFields(title: String(localized: "Server"), host: $form.smtpHost, port: $form.smtpPort, security: $form.smtpTLS, hostPrompt: "smtp.company.com", tlsPort: 465, starttlsPort: 587)
                 Toggle("Use the same username and password as IMAP", isOn: $form.sameCredentials).font(ODFont.sans(15)).tint(Tone.green.solid)
                 if !form.sameCredentials { smtpCredentials }
             }
@@ -243,13 +243,13 @@ struct MailboxNewView: View {
             Text("Start with").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
             AccountSegmented(options: ["recent", "new"], selection: $form.syncStart) { $0 == "recent" ? "The last 7 days" : "Only new email" }
             ChannelHint(form.syncStart == "recent"
-                ? "Email from the last 7 days becomes tickets, up to 200, then new email as it arrives."
-                : "Only email that arrives from now on becomes a ticket. Choose this when your history came over with an import.")
+                ? String(localized: "Email from the last 7 days becomes tickets, up to 200, then new email as it arrives.")
+                : String(localized: "Only email that arrives from now on becomes a ticket. Choose this when your history came over with an import."))
         }
     }
 
     private var forwarding: some View {
-        ChannelForm(title: "How replies are sent") {
+        ChannelForm(title: String(localized: "How replies are sent")) {
             Notice(text: "You get a private address to forward this mailbox's mail to. opendesk sees only the mail you forward.")
             VStack(spacing: 0) {
                 ForEach(outboundChoices, id: \.self) { choice in
@@ -264,7 +264,7 @@ struct MailboxNewView: View {
                 Button("Continue in the web app") { openWeb() }.buttonStyle(InkButtonStyle())
             } else if form.outbound == "smtp" {
                 smtpPresets
-                ChannelServerFields(title: "SMTP server", host: $form.smtpHost, port: $form.smtpPort, security: $form.smtpTLS, hostPrompt: "smtp.company.com", tlsPort: 465, starttlsPort: 587)
+                ChannelServerFields(title: String(localized: "SMTP server"), host: $form.smtpHost, port: $form.smtpPort, security: $form.smtpTLS, hostPrompt: "smtp.company.com", tlsPort: 465, starttlsPort: 587)
                 smtpCredentials
                 if MailboxKinds.isMicrosoft(detection?.host ?? "") {
                     Notice(text: "Microsoft is phasing out password sign-in for SMTP AUTH in Exchange Online, and many admins already have it off. If the sign-in is refused, send with Microsoft or through a sending service instead.", tone: .amber, symbol: "exclamationmark.triangle")
@@ -275,9 +275,9 @@ struct MailboxNewView: View {
 
     private var smtpCredentials: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ODTextField(label: "Username", text: $form.smtpUser, prompt: form.email, keyboard: .emailAddress)
-            ODTextField(label: "Password", text: $form.smtpPassword, prompt: "", secure: true, contentType: .password)
-            ChannelHint("An app password if your provider requires one.")
+            ODTextField(label: String(localized: "Username"), text: $form.smtpUser, prompt: form.email, keyboard: .emailAddress)
+            ODTextField(label: String(localized: "Password"), text: $form.smtpPassword, prompt: "", secure: true, contentType: .password)
+            ChannelHint(String(localized: "An app password if your provider requires one."))
         }
     }
 
@@ -314,33 +314,33 @@ struct MailboxNewView: View {
 
     private func outboundTitle(_ choice: String) -> String {
         switch choice {
-        case "provider": form.outboundProvider == "microsoft" ? "Connect Microsoft" : "Connect Google"
-        case "system": "Through opendesk"
-        default: "Your SMTP server"
+        case "provider": form.outboundProvider == "microsoft" ? String(localized: "Connect Microsoft") : String(localized: "Connect Google")
+        case "system": String(localized: "Through opendesk")
+        default: String(localized: "Your SMTP server")
         }
     }
 
     private func outboundBody(_ choice: String) -> String {
         switch choice {
-        case "provider": "Replies go out from \(form.email) itself. This only lets opendesk send as the address. It does not read the mailbox."
-        case "system": "From \(store.options.systemSender.isEmpty ? "opendesk" : store.options.systemSender) with your mailbox's name. Customers' answers come back to \(form.email)."
-        default: "Replies go out from \(form.email) through your mail server, or a sending service such as Resend or Postmark."
+        case "provider": String(localized: "Replies go out from \(form.email) itself. This only lets opendesk send as the address. It does not read the mailbox.")
+        case "system": String(localized: "From \(store.options.systemSender.isEmpty ? "opendesk" : store.options.systemSender) with your mailbox's name. Customers' answers come back to \(form.email).")
+        default: String(localized: "Replies go out from \(form.email) through your mail server, or a sending service such as Resend or Postmark.")
         }
     }
 
     // MARK: Addressing
 
     private var addressing: some View {
-        ChannelForm(title: "Team, brand and From name", footer: "Optional. You can change these later.") {
-            ODTextField(label: "Sender name", text: $form.displayName, prompt: "Company Support")
-            ChannelHint("Fills {mailbox} in the From name. Empty uses the name.")
-            ChannelTeamMenu(label: "New tickets to this address go to", teamID: $form.teamID)
+        ChannelForm(title: String(localized: "Team, brand and From name"), footer: String(localized: "Optional. You can change these later.")) {
+            ODTextField(label: String(localized: "Sender name"), text: $form.displayName, prompt: String(localized: "Company Support"))
+            ChannelHint(String(localized: "Fills {mailbox} in the From name. Empty uses the name."))
+            ChannelTeamMenu(label: String(localized: "New tickets to this address go to"), teamID: $form.teamID)
             if store.brands.count > 1 {
-                ChannelMenuField(label: "Brand", value: store.brands.first { $0.id == form.brandID }?.name ?? store.brands.first(where: \.isDefault)?.name ?? "Default brand") {
+                ChannelMenuField(label: String(localized: "Brand"), value: store.brands.first { $0.id == form.brandID }?.name ?? store.brands.first(where: \.isDefault)?.name ?? "Default brand") {
                     ForEach(store.brands) { brand in Button(brand.name) { form.brandID = brand.id } }
                 }
             }
-            ChannelChipEditor(label: "Aliases", items: $form.aliases, placeholder: "help@company.com", empty: "No aliases") { text, _ in
+            ChannelChipEditor(label: String(localized: "Aliases"), items: $form.aliases, placeholder: "help@company.com", empty: "No aliases") { text, _ in
                 let clean = text.lowercased()
                 guard ChannelValidate.email(clean) else { return .failure(ChannelChipProblem("That doesn't look like an email address.")) }
                 guard clean != form.email.lowercased() else { return .failure(ChannelChipProblem("That's this mailbox's own address.")) }
@@ -361,7 +361,7 @@ struct MailboxNewView: View {
         Task {
             await store.load()
             if let added = store.mailboxes.first(where: { !before.contains($0.id) }) {
-                env.toasts.show("Mailbox connected", kind: .success)
+                env.toasts.show(String(localized: "Mailbox connected"), kind: .success)
                 replace(with: added.id)
             }
         }
@@ -381,7 +381,7 @@ struct MailboxNewView: View {
             do {
                 let mailbox = try await store.create(form.body(method: method, host: detection?.host ?? ""))
                 Haptics.success()
-                env.toasts.show(mailbox.inboundKind == "forwarding" ? "\(mailbox.label) is ready. Forward its mail to the address on its page to start receiving." : "\(mailbox.label) is connected", kind: .success)
+                env.toasts.show(mailbox.inboundKind == "forwarding" ? String(localized: "\(mailbox.label) is ready. Forward its mail to the address on its page to start receiving.") : String(localized: "\(mailbox.label) is connected"), kind: .success)
                 replace(with: mailbox.id)
             } catch {
                 Haptics.error()
@@ -421,24 +421,24 @@ enum MailboxMethod: String, Hashable {
 
     func title(host: String) -> String {
         switch self {
-        case .googleAPI, .microsoftAPI: "Read the inbox directly"
-        case .google, .microsoft: "Receive by syncing the mailbox (IMAP)"
-        case .forwarding: "Forward mail to opendesk"
-        case .appPassword: "App password"
-        case .password: "Email password"
-        case .imap: "Other IMAP and SMTP"
+        case .googleAPI, .microsoftAPI: String(localized: "Read the inbox directly")
+        case .google, .microsoft: String(localized: "Receive by syncing the mailbox (IMAP)")
+        case .forwarding: String(localized: "Forward mail to opendesk")
+        case .appPassword: String(localized: "App password")
+        case .password: String(localized: "Email password")
+        case .imap: String(localized: "Other IMAP and SMTP")
         }
     }
 
     func body(host: String) -> String {
         let name = provider == "microsoft" ? "Microsoft" : "Google"
         switch self {
-        case .googleAPI, .microsoftAPI: return "Sign in with \(name). New emails become tickets on their own. No forwarding to set up."
-        case .google, .microsoft: return "Sign in with \(name). opendesk fetches new mail over IMAP and replies from your address."
-        case .forwarding: return "Forward mail to an address opendesk gives you. Works with any provider, and opendesk never reads the mailbox."
-        case .appPassword: return "Create an app password in \(host) and paste it here. The servers are set for you."
-        case .password: return "Sign in with the mailbox's password. The servers are set for you."
-        case .imap: return "Enter the server settings yourself."
+        case .googleAPI, .microsoftAPI: return String(localized: "Sign in with \(name). New emails become tickets on their own. No forwarding to set up.")
+        case .google, .microsoft: return String(localized: "Sign in with \(name). opendesk fetches new mail over IMAP and replies from your address.")
+        case .forwarding: return String(localized: "Forward mail to an address opendesk gives you. Works with any provider, and opendesk never reads the mailbox.")
+        case .appPassword: return String(localized: "Create an app password in \(host) and paste it here. The servers are set for you.")
+        case .password: return String(localized: "Sign in with the mailbox's password. The servers are set for you.")
+        case .imap: return String(localized: "Enter the server settings yourself.")
         }
     }
 }
@@ -451,12 +451,12 @@ struct MailboxSMTPPreset {
     var hint: String
 
     static let all = [
-        MailboxSMTPPreset(name: "Resend", host: "smtp.resend.com", port: 465, username: "resend", hint: "The password is a Resend API key. Verify your domain in Resend first."),
-        MailboxSMTPPreset(name: "Postmark", host: "smtp.postmarkapp.com", port: 587, hint: "The username and the password are both your Postmark server API token. Verify your domain in Postmark first."),
-        MailboxSMTPPreset(name: "SendGrid", host: "smtp.sendgrid.net", port: 587, username: "apikey", hint: "The password is a SendGrid API key with Mail Send access. Verify your domain in SendGrid first."),
-        MailboxSMTPPreset(name: "Mailgun", host: "smtp.mailgun.org", port: 587, hint: "Use the SMTP username and password from your domain in Mailgun. Domains in the EU region use smtp.eu.mailgun.org."),
-        MailboxSMTPPreset(name: "Brevo", host: "smtp-relay.brevo.com", port: 587, hint: "Use the SMTP login and an SMTP key from Brevo's SMTP and API settings. Verify your domain in Brevo first."),
-        MailboxSMTPPreset(name: "Amazon SES", host: "email-smtp.us-east-1.amazonaws.com", port: 587, hint: "Use SMTP credentials from the Amazon SES console, and put your region in the server name. Verify your domain in SES first."),
+        MailboxSMTPPreset(name: "Resend", host: "smtp.resend.com", port: 465, username: "resend", hint: String(localized: "The password is a Resend API key. Verify your domain in Resend first.")),
+        MailboxSMTPPreset(name: "Postmark", host: "smtp.postmarkapp.com", port: 587, hint: String(localized: "The username and the password are both your Postmark server API token. Verify your domain in Postmark first.")),
+        MailboxSMTPPreset(name: "SendGrid", host: "smtp.sendgrid.net", port: 587, username: "apikey", hint: String(localized: "The password is a SendGrid API key with Mail Send access. Verify your domain in SendGrid first.")),
+        MailboxSMTPPreset(name: "Mailgun", host: "smtp.mailgun.org", port: 587, hint: String(localized: "Use the SMTP username and password from your domain in Mailgun. Domains in the EU region use smtp.eu.mailgun.org.")),
+        MailboxSMTPPreset(name: "Brevo", host: "smtp-relay.brevo.com", port: 587, hint: String(localized: "Use the SMTP login and an SMTP key from Brevo's SMTP and API settings. Verify your domain in Brevo first.")),
+        MailboxSMTPPreset(name: "Amazon SES", host: "email-smtp.us-east-1.amazonaws.com", port: 587, hint: String(localized: "Use SMTP credentials from the Amazon SES console, and put your region in the server name. Verify your domain in SES first.")),
     ]
 }
 

@@ -32,7 +32,7 @@ struct WikiCanvasBoard: View {
         GeometryReader { proxy in
             ZStack(alignment: .bottomTrailing) {
                 if canvas.nodes.isEmpty {
-                    EmptyState(symbol: "square.on.square.dashed", title: "This canvas is empty", message: "Add cards and connections on the web.")
+                    EmptyState(symbol: "square.on.square.dashed", title: String(localized: "This canvas is empty"), message: String(localized: "Add cards and connections on the web."))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView([.horizontal, .vertical], showsIndicators: false) {
@@ -78,11 +78,11 @@ struct WikiCanvasBoard: View {
 
     private func controls(fit: CGFloat) -> some View {
         HStack(spacing: 2) {
-            control("minus.magnifyingglass", label: "Zoom out") { scale = max(0.15, scale / 1.25) }
-            control("plus.magnifyingglass", label: "Zoom in") { scale = min(2.5, scale * 1.25) }
-            control("arrow.down.right.and.arrow.up.left", label: "Fit the canvas") { scale = fit }
+            control("minus.magnifyingglass", label: String(localized: "Zoom out")) { scale = max(0.15, scale / 1.25) }
+            control("plus.magnifyingglass", label: String(localized: "Zoom in")) { scale = min(2.5, scale * 1.25) }
+            control("arrow.down.right.and.arrow.up.left", label: String(localized: "Fit the canvas")) { scale = fit }
             if let onFullScreen {
-                control("arrow.up.left.and.arrow.down.right", label: "Open full screen", action: onFullScreen)
+                control("arrow.up.left.and.arrow.down.right", label: String(localized: "Open full screen"), action: onFullScreen)
             }
         }
         .padding(3)
@@ -142,12 +142,12 @@ struct WikiCanvasBoard: View {
                     let page = node.pageID.flatMap { store.node($0) }
                     HStack(spacing: 6) {
                         WikiPageIcon(icon: page?.icon ?? "", size: 15, database: page?.isDatabase ?? false)
-                        Text(page?.displayTitle ?? "A page you can't see")
+                        Text(page?.displayTitle ?? String(localized: "A page you can't see"))
                             .font(ODFont.sans(15, weight: .semibold))
                             .foregroundStyle(page == nil ? Theme.fg3 : Theme.fg)
                     }
                 case "link":
-                    Label(node.title.flatMap { $0.isEmpty ? nil : $0 } ?? "Link", systemImage: "link")
+                    Label(node.title.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Link"), systemImage: "link")
                         .font(ODFont.sans(14.5, weight: .semibold))
                         .foregroundStyle(Theme.fg)
                     if let about = node.description, !about.isEmpty {
@@ -157,7 +157,7 @@ struct WikiCanvasBoard: View {
                         Text(url).font(ODFont.sans(11.5)).foregroundStyle(Theme.fg3).lineLimit(1)
                     }
                 case "file":
-                    Label(node.name.flatMap { $0.isEmpty ? nil : $0 } ?? "File", systemImage: "paperclip")
+                    Label(node.name.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "File"), systemImage: "paperclip")
                         .font(ODFont.sans(14.5, weight: .medium))
                         .foregroundStyle(Theme.fg)
                 default:
@@ -267,7 +267,7 @@ struct WikiCanvasBoard: View {
         case "page":
             guard let id = node.pageID else { return }
             if store.node(id) == nil {
-                env.toasts.show("You can't see that page.", kind: .info)
+                env.toasts.show(String(localized: "You can't see that page."), kind: .info)
                 return
             }
             env.router.push(.wikiPage(id))

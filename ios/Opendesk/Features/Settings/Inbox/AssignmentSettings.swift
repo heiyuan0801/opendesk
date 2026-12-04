@@ -19,16 +19,16 @@ struct AssignmentSettings: View {
         }
         .accountTitle(SettingsPage.assignment.title)
         .sheet(isPresented: $addingRule) {
-            InboxOptionSheet(title: "Add rule", options: ruleTargets, prompt: "Find a team or mailbox", emptyText: "Every team and mailbox has a rule") { picked in
+            InboxOptionSheet(title: String(localized: "Add rule"), options: ruleTargets, prompt: String(localized: "Find a team or mailbox"), emptyText: "Every team and mailbox has a rule") { picked in
                 if let value = picked.first { addRule(value) }
             }
             .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $addingSkill) {
             InboxOptionSheet(
-                title: "Add skill",
+                title: String(localized: "Add skill"),
                 options: [],
-                prompt: "Skill name",
+                prompt: String(localized: "Skill name"),
                 emptyText: "Enter a name to create this skill.",
                 createTitle: { "Create skill \u{201C}\($0)\u{201D}" },
                 onCreate: createSkill
@@ -37,11 +37,11 @@ struct AssignmentSettings: View {
         }
         .sheet(item: $skillMembers) { skill in
             InboxOptionSheet(
-                title: "Assign teammates",
+                title: String(localized: "Assign teammates"),
                 options: store.assignable.map { InboxOption(value: $0.id, label: $0.user.name, hint: $0.user.email, keywords: [$0.user.email ?? ""]) },
                 multiple: true,
                 selected: Set(skill.memberIDs),
-                prompt: "Search"
+                prompt: String(localized: "Search")
             ) { ids in run { try await store.setSkillMembers(skill, ids) } }
             .presentationDetents([.medium, .large])
         }
@@ -90,11 +90,11 @@ struct AssignmentSettings: View {
             let eligible = people.filter(\.eligible).count
             let atCap = people.filter(\.atCap).count
             InboxStatStrip(items: [
-                .init(label: "Can take tickets", value: "\(eligible)", tone: eligible > 0 ? .green : .red),
-                .init(label: "Online", value: "\(people.filter { $0.presence == .online }.count)", tone: .green),
-                .init(label: "Away", value: "\(people.filter { $0.presence == .away }.count)", tone: .amber),
-                .init(label: "Offline", value: "\(people.filter { $0.presence == .offline }.count)"),
-                .init(label: "At their cap", value: "\(atCap)", tone: atCap > 0 ? .orange : nil),
+                .init(label: String(localized: "Can take tickets"), value: "\(eligible)", tone: eligible > 0 ? .green : .red),
+                .init(label: String(localized: "Online"), value: "\(people.filter { $0.presence == .online }.count)", tone: .green),
+                .init(label: String(localized: "Away"), value: "\(people.filter { $0.presence == .away }.count)", tone: .amber),
+                .init(label: String(localized: "Offline"), value: "\(people.filter { $0.presence == .offline }.count)"),
+                .init(label: String(localized: "At their cap"), value: "\(atCap)", tone: atCap > 0 ? .orange : nil),
             ])
         }
     }
@@ -102,7 +102,7 @@ struct AssignmentSettings: View {
     // MARK: Mode
 
     private func modeSection(_ config: AutoAssignConfig) -> some View {
-        AccountSection(title: "Default mode", footer: "Used for every ticket unless its team or mailbox has its own rule.") {
+        AccountSection(title: String(localized: "Default mode"), footer: String(localized: "Used for every ticket unless its team or mailbox has its own rule.")) {
             ForEach(Array(AutoAssignMode.allCases.enumerated()), id: \.element) { index, mode in
                 if index > 0 { AccountDivider() }
                 AccountChoiceRow(symbol: mode.symbol, tone: config.mode == mode ? mode.tone : .gray, title: mode.title, subtitle: mode.hint, chosen: config.mode == mode) {
@@ -117,7 +117,7 @@ struct AssignmentSettings: View {
 
     private var precedence: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Which method applies").padding(.horizontal, 4)
+            SectionLabel(String(localized: "Which method applies")).padding(.horizontal, 4)
             Panel {
                 let steps: [(String, Tone, String, String)] = [
                     ("person.3", .teal, "The ticket's team", "Set on the team's page, or in the rules below."),
@@ -153,7 +153,7 @@ struct AssignmentSettings: View {
     private var skillsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Routing skills")
+                SectionLabel(String(localized: "Routing skills"))
                 Spacer()
                 Button { addingSkill = true } label: { Label("Add skill", systemImage: "plus").font(ODFont.sans(13, weight: .medium)) }
                     .foregroundStyle(Theme.fg2)
@@ -161,7 +161,7 @@ struct AssignmentSettings: View {
             .padding(.horizontal, 4)
             Panel {
                 if store.skills.isEmpty {
-                    EmptyState(symbol: "sparkles", title: "No skills yet", message: "Add skills such as Billing or Technical support.")
+                    EmptyState(symbol: "sparkles", title: String(localized: "No skills yet"), message: String(localized: "Add skills such as Billing or Technical support."))
                         .padding(.vertical, 12)
                 } else {
                     ForEach(Array(store.skills.enumerated()), id: \.element.id) { index, skill in
@@ -217,7 +217,7 @@ struct AssignmentSettings: View {
             do {
                 let skill = try await store.createSkill(name)
                 Haptics.success()
-                env.toasts.show("Created \(skill.name)", kind: .success)
+                env.toasts.show(String(localized: "Created \(skill.name)"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -255,7 +255,7 @@ struct AssignmentSettings: View {
         let sorted = config.rules.sorted { ($0.targetType == .team ? 0 : 1) < ($1.targetType == .team ? 0 : 1) }
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Rules")
+                SectionLabel(String(localized: "Rules"))
                 Spacer()
                 if canEdit && !config.rules.isEmpty {
                     Button { addingRule = true } label: { Label("Add rule", systemImage: "plus").font(ODFont.sans(13, weight: .medium)) }
@@ -268,9 +268,9 @@ struct AssignmentSettings: View {
                 if sorted.isEmpty {
                     EmptyState(
                         symbol: "arrow.triangle.branch",
-                        title: "No rules yet",
-                        message: "Every ticket uses the default mode. Add a rule when one team or mailbox should share work differently, like load balancing billing.",
-                        actionTitle: canEdit && !ruleTargets.isEmpty ? "Add rule" : nil,
+                        title: String(localized: "No rules yet"),
+                        message: String(localized: "Every ticket uses the default mode. Add a rule when one team or mailbox should share work differently, like load balancing billing."),
+                        actionTitle: canEdit && !ruleTargets.isEmpty ? String(localized: "Add rule") : nil,
                         action: canEdit ? { addingRule = true } : nil
                     )
                     .padding(.vertical, 12)
@@ -341,7 +341,7 @@ struct AssignmentSettings: View {
         Task {
             do {
                 try await store.setRules(rules.filter { $0.key != rule.key })
-                env.toasts.show(Toast(message: "Rule for \(name) removed", actionTitle: "Undo", action: { [store] in
+                env.toasts.show(Toast(message: String(localized: "Rule for \(name) removed"), actionTitle: String(localized: "Undo"), action: { [store] in
                     Task { try? await store.setRules(rules) }
                 }), seconds: 5)
             } catch {
@@ -353,8 +353,8 @@ struct AssignmentSettings: View {
     // MARK: Notify and away
 
     private func notifySection(_ config: AutoAssignConfig) -> some View {
-        AccountSection(title: "New unassigned tickets", footer: "Who hears when a ticket comes in and nobody is assigned to it. While Ollie answers a chat or an email itself, people hear when it hands over. Each person picks where it reaches them in their notification settings.") {
-            AccountRow(symbol: config.newTicketNotify.symbol, title: "Notify about new unassigned tickets", subtitle: config.newTicketNotify.hint) {
+        AccountSection(title: String(localized: "New unassigned tickets"), footer: String(localized: "Who hears when a ticket comes in and nobody is assigned to it. While Ollie answers a chat or an email itself, people hear when it hands over. Each person picks where it reaches them in their notification settings.")) {
+            AccountRow(symbol: config.newTicketNotify.symbol, title: String(localized: "Notify about new unassigned tickets"), subtitle: config.newTicketNotify.hint) {
                 Menu {
                     Picker("Notify about new unassigned tickets", selection: Binding(get: { config.newTicketNotify }, set: { value in run { try await store.setNotify(value) } })) {
                         ForEach(UnassignedNotify.allCases) { option in Label(option.title, systemImage: option.symbol).tag(option) }
@@ -368,12 +368,12 @@ struct AssignmentSettings: View {
     }
 
     private func followUpSection(_ config: AutoAssignConfig) -> some View {
-        AccountSection(title: "Follow-ups of closed tickets", footer: "An email that answers a closed ticket opens a new ticket, linked to the closed one.") {
+        AccountSection(title: String(localized: "Follow-ups of closed tickets"), footer: String(localized: "An email that answers a closed ticket opens a new ticket, linked to the closed one.")) {
             AccountToggleRow(
                 symbol: "arrow.uturn.backward",
                 tone: config.followUpKeepsAssignee ? .blue : .gray,
-                title: "Give follow-ups to the closed ticket\u{2019}s assignee",
-                subtitle: config.followUpKeepsAssignee ? "The follow-up goes to whoever had the closed ticket, if they can still take tickets and, when it goes to a private team, are on that team" : "Follow-ups arrive unassigned, like any new ticket",
+                title: String(localized: "Give follow-ups to the closed ticket\u{2019}s assignee"),
+                subtitle: config.followUpKeepsAssignee ? String(localized: "The follow-up goes to whoever had the closed ticket, if they can still take tickets and, when it goes to a private team, are on that team") : String(localized: "Follow-ups arrive unassigned, like any new ticket"),
                 isOn: Binding(get: { config.followUpKeepsAssignee }, set: { value in run { try await store.setFollowUp(value) } }),
                 disabled: !canEdit
             )
@@ -382,22 +382,22 @@ struct AssignmentSettings: View {
 
     private func awaySection(_ config: AutoAssignConfig) -> some View {
         let on = config.autoAwayMinutes > 0
-        return AccountSection(title: "Away", footer: "Teammates who step away stop getting new tickets until they are back.") {
+        return AccountSection(title: String(localized: "Away"), footer: String(localized: "Teammates who step away stop getting new tickets until they are back.")) {
             AccountToggleRow(
                 symbol: "moon",
                 tone: on ? .amber : .gray,
-                title: "Mark idle teammates away",
-                subtitle: on ? (config.autoAwayMinutes == 1 ? "After 1 minute without activity" : "After \(config.autoAwayMinutes) minutes without activity") : "Teammates stay online until they change it themselves",
+                title: String(localized: "Mark idle teammates away"),
+                subtitle: on ? (config.autoAwayMinutes == 1 ? "After 1 minute without activity" : "After \(config.autoAwayMinutes) minutes without activity") : String(localized: "Teammates stay online until they change it themselves"),
                 isOn: Binding(get: { on }, set: { value in run { try await store.setAway(value ? max(10, awayDraft) : 0) } }),
                 disabled: !canEdit
             )
             if on {
                 AccountDivider()
-                AccountRow(title: "Idle for", subtitle: "Between 10 minutes and 24 hours.") {
+                AccountRow(title: String(localized: "Idle for"), subtitle: String(localized: "Between 10 minutes and 24 hours.")) {
                     InboxStepper(value: Binding(get: { awayDraft }, set: { value in
                         awayDraft = value
                         run { try await store.setAway(value) }
-                    }), range: 10...1440, step: 5, suffix: "min", disabled: !canEdit, label: "Idle for")
+                    }), range: 10...1440, step: 5, suffix: "min", disabled: !canEdit, label: String(localized: "Idle for"))
                 }
             }
         }
@@ -408,20 +408,20 @@ struct AssignmentSettings: View {
     private func availabilitySection(_ config: AutoAssignConfig) -> some View {
         let people = store.assignable
         return VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Team availability").padding(.horizontal, 4)
+            SectionLabel(String(localized: "Team availability")).padding(.horizontal, 4)
             if !store.teams.isEmpty && !people.isEmpty {
                 AccountSegmented(options: [true, false], selection: $byTeam) { $0 ? "By team" : "Everyone" }
             }
             if people.isEmpty {
                 Panel {
-                    EmptyState(symbol: "person.2", title: "Nobody to assign yet", message: "Invite agents or admins so new tickets have someone to go to.", actionTitle: canEdit ? "Invite people" : nil, action: canEdit ? { env.router.accountPath.append(.setting(.members)) } : nil)
+                    EmptyState(symbol: "person.2", title: String(localized: "Nobody to assign yet"), message: String(localized: "Invite agents or admins so new tickets have someone to go to."), actionTitle: canEdit ? String(localized: "Invite people") : nil, action: canEdit ? { env.router.accountPath.append(.setting(.members)) } : nil)
                         .padding(.vertical, 12)
                 }
             } else if byTeam && !store.teams.isEmpty {
                 ForEach(store.teams) { team in teamGroup(team, people: people, mode: config.mode) }
                 let loose = people.filter { member in !store.teams.contains { $0.assigns(member.id) } }
                 if !loose.isEmpty {
-                    groupHeader(title: "Not on a team", count: loose.count, tone: nil, trailing: nil)
+                    groupHeader(title: String(localized: "Not on a team"), count: loose.count, tone: nil, trailing: nil)
                     Panel { memberRows(loose) }
                 }
             } else {
@@ -614,18 +614,18 @@ private struct AssignmentCapSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             AccountSheetHeader(
-                title: "Open ticket cap",
-                subtitle: "\(member.user.name.split(separator: " ").first.map(String.init) ?? member.user.name) stops getting new tickets at this many open and pending tickets."
+                title: String(localized: "Open ticket cap"),
+                subtitle: String(localized: "\(member.user.name.split(separator: " ").first.map(String.init) ?? member.user.name) stops getting new tickets at this many open and pending tickets.")
             ) { dismiss() }
-            InboxSwitchBox(title: "Limit open tickets", isOn: $limited)
+            InboxSwitchBox(title: String(localized: "Limit open tickets"), isOn: $limited)
             if limited {
-                InboxStepper(value: $cap, range: 1...500, suffix: "tickets", label: "Open ticket cap")
+                InboxStepper(value: $cap, range: 1...500, suffix: "tickets", label: String(localized: "Open ticket cap"))
             }
             Spacer(minLength: 0)
             Button {
                 save(limited ? cap : nil)
                 dismiss()
-            } label: { ButtonLabel(title: "Save", busy: false) }
+            } label: { ButtonLabel(title: String(localized: "Save"), busy: false) }
                 .buttonStyle(InkButtonStyle())
         }
         .padding(22)

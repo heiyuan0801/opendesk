@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_media_photos_videos">"Photos and videos"</string>
+    <string name="ticket_media_files">"Files"</string>
+    <string name="ticket_media_photo">"Photo"</string>
+    <string name="ticket_media_video">"Video"</string>
+    <string name="ticket_media_upload_failed">"Upload failed"</string>
+    <string name="ticket_media_limit">"You can attach up to %1$d files."</string>
+    <string name="ticket_media_preview_unavailable">"This attachment couldn’t be previewed."</string>
+    <string name="ticket_media_remove">"Remove %1$s"</string>
+    <string name="ticket_media_count">"Attachments (%1$d)"</string>
+    <string name="ticket_media_translate_reply">"Translate reply"</string>
+    <string name="ticket_media_customer_language">"Customer’s language"</string>
+    <string name="ticket_media_choose_reply_language">"Choose the reply language."</string>
+    <string name="ticket_media_translation_unavailable">"Translation is unavailable for this workspace."</string>
+</resources>

@@ -110,14 +110,14 @@ enum KBFormat: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .heading: "Heading"
-        case .bold: "Bold"
-        case .italic: "Italic"
-        case .bullets: "Bulleted list"
-        case .numbers: "Numbered list"
-        case .link: "Link"
-        case .code: "Code"
-        case .quote: "Quote"
+        case .heading: String(localized: "Heading")
+        case .bold: String(localized: "Bold")
+        case .italic: String(localized: "Italic")
+        case .bullets: String(localized: "Bulleted list")
+        case .numbers: String(localized: "Numbered list")
+        case .link: String(localized: "Link")
+        case .code: String(localized: "Code")
+        case .quote: String(localized: "Quote")
         }
     }
 
@@ -127,8 +127,8 @@ enum KBFormat: String, CaseIterable, Identifiable {
         let lower = max(0, min(range.lowerBound, chars.count))
         let upper = max(lower, min(range.upperBound, chars.count))
         switch self {
-        case .bold: return Self.wrap(&chars, lower ..< upper, "**", "**", placeholder: "bold text")
-        case .italic: return Self.wrap(&chars, lower ..< upper, "*", "*", placeholder: "italic text")
+        case .bold: return Self.wrap(&chars, lower ..< upper, "**", "**", placeholder: String(localized: "bold text"))
+        case .italic: return Self.wrap(&chars, lower ..< upper, "*", "*", placeholder: String(localized: "italic text"))
         case .link:
             if lower == upper {
                 let insert = Array("[link text](https://)")
@@ -147,7 +147,7 @@ enum KBFormat: String, CaseIterable, Identifiable {
                 chars.replaceSubrange(lower ..< upper, with: block)
                 return (String(chars), (lower + 4) ..< (lower + 4 + body.count))
             }
-            return Self.wrap(&chars, lower ..< upper, "`", "`", placeholder: "code")
+            return Self.wrap(&chars, lower ..< upper, "`", "`", placeholder: String(localized: "code"))
         case .heading, .bullets, .numbers, .quote:
             return lines(&chars, lower ..< upper)
         }

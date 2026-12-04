@@ -16,12 +16,12 @@ extension Folder {
     /// The folder's name inside one ticket inbox, as its sidebar section names it.
     var mailboxTitle: String {
         switch self {
-        case .unassigned: "Unassigned"
-        case .mine: "Mine"
-        case .open: "Open"
-        case .pending: "Pending"
-        case .solved: "Solved"
-        case .spam: "Spam"
+        case .unassigned: String(localized: "Unassigned")
+        case .mine: String(localized: "Mine")
+        case .open: TicketStatus.open.title
+        case .pending: String(localized: "Pending")
+        case .solved: String(localized: "Solved")
+        case .spam: String(localized: "Spam")
         }
     }
 }
@@ -105,8 +105,8 @@ struct InboxSwitcherBar: View {
         let current = env.directory.mailbox(scope.mailboxID)
         HStack(spacing: 8) {
             Menu {
-                Section("Ticket inbox") {
-                    Button { pick(nil) } label: { choice("All inboxes", selected: scope.mailboxID == nil) }
+                Section(String(localized: "Ticket inbox")) {
+                    Button { pick(nil) } label: { choice(String(localized: "All inboxes"), selected: scope.mailboxID == nil) }
                     ForEach(env.directory.mailboxes) { mailbox in
                         Button { pick(mailbox.id) } label: { choice(mailbox.title, selected: mailbox.id == scope.mailboxID) }
                     }
@@ -127,7 +127,7 @@ struct InboxSwitcherBar: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "tray.2").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.fg3)
-                    Text(current.map(env.directory.inboxTitle) ?? (scope.mailboxID == nil ? "All inboxes" : "Ticket inbox"))
+                    Text(current.map(env.directory.inboxTitle) ?? (scope.mailboxID == nil ? String(localized: "All inboxes") : String(localized: "Ticket inbox")))
                         .font(ODFont.sans(13, weight: .medium))
                         .foregroundStyle(current == nil ? Theme.fg2 : Theme.fg)
                         .lineLimit(1)
@@ -139,14 +139,14 @@ struct InboxSwitcherBar: View {
                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(current == nil ? Theme.line : Theme.fg4, lineWidth: 1))
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel("Ticket inbox")
-            .accessibilityValue(current?.title ?? "All inboxes")
+            .accessibilityLabel(String(localized: "Ticket inbox"))
+            .accessibilityValue(current?.title ?? String(localized: "All inboxes"))
             if let id = scope.mailboxID {
                 let inSection = env.directory.isInboxSection(id)
                 Button { toggleSection(id, !inSection) } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "sidebar.left").font(.system(size: 11.5, weight: .medium))
-                        Text(inSection ? "Back into Tickets" : "Show as its own section").font(ODFont.sans(12.5, weight: .medium))
+                        Text(inSection ? String(localized: "Back into Tickets") : String(localized: "Show as its own section")).font(ODFont.sans(12.5, weight: .medium))
                     }
                     .foregroundStyle(Theme.fg3)
                     .padding(.horizontal, 6)
@@ -167,7 +167,7 @@ struct InboxSwitcherBar: View {
                 .presentationCornerRadius(Theme.Radius.sheet)
         }
         .alert("Rename its section", isPresented: $renaming) {
-            TextField(current?.title ?? "Name", text: $renameText)
+            TextField(current?.title ?? String(localized: "Name"), text: $renameText)
             Button("Save") {
                 guard let current else { return }
                 let text = renameText
@@ -197,10 +197,10 @@ struct InboxSwitcherBar: View {
         Task {
             do {
                 try await env.directory.setInboxSection(id, on)
-                let name = env.directory.mailbox(id).map(env.directory.inboxTitle) ?? "The inbox"
-                env.toasts.show(on ? "\(name) has its own section" : "\(name) is back in Tickets", kind: .success)
+                let name = env.directory.mailbox(id).map(env.directory.inboxTitle) ?? String(localized: "The inbox")
+                env.toasts.show(on ? String(localized: "\(name) has its own section") : String(localized: "\(name) is back in Tickets"), kind: .success)
             } catch {
-                env.toasts.show("The menu could not be saved", kind: .error)
+                env.toasts.show(String(localized: "The menu could not be saved"), kind: .error)
             }
             saving = false
         }

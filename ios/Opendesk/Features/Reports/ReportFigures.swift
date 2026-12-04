@@ -82,24 +82,24 @@ struct ReportFigures {
         let created = o.byDay.map { Double($0.created) }
         let solved = o.byDay.map { Double($0.solved) }
         return [
-            ReportKPI(id: "created", title: "Created", symbol: "tray.and.arrow.down", tone: .blue, value: o.created.formatted(),
+            ReportKPI(id: "created", title: String(localized: "Created"), symbol: "tray.and.arrow.down", tone: .blue, value: o.created.formatted(),
                       change: pct(Double(o.created), p.map { Double($0.created) }), upIsGood: nil, series: created),
-            ReportKPI(id: "solved", title: "Solved", symbol: "checkmark.circle", tone: .green, value: o.solved.formatted(),
+            ReportKPI(id: "solved", title: String(localized: "Solved"), symbol: "checkmark.circle", tone: .green, value: o.solved.formatted(),
                       change: pct(Double(o.solved), p.map { Double($0.solved) }), upIsGood: true, series: solved),
-            ReportKPI(id: "first", title: "First response", symbol: "bolt", tone: .violet, value: o.firstResponseP50.map(Format.minutes) ?? "None",
-                      change: pct(o.firstResponseP50, p?.firstResponseP50), upIsGood: false, note: "median"),
-            ReportKPI(id: "resolution", title: "Resolution", symbol: "timer", tone: .teal, value: o.resolutionP50.map(Format.minutes) ?? "None",
-                      change: pct(o.resolutionP50, p?.resolutionP50), upIsGood: false, note: "median"),
-            ReportKPI(id: "csat", title: "CSAT", symbol: "star", tone: .amber, value: o.csatAvg.map { String(format: "%.1f", $0) } ?? "None",
+            ReportKPI(id: "first", title: String(localized: "First response"), symbol: "bolt", tone: .violet, value: o.firstResponseP50.map(Format.minutes) ?? String(localized: "None"),
+                      change: pct(o.firstResponseP50, p?.firstResponseP50), upIsGood: false, note: String(localized: "median")),
+            ReportKPI(id: "resolution", title: String(localized: "Resolution"), symbol: "timer", tone: .teal, value: o.resolutionP50.map(Format.minutes) ?? String(localized: "None"),
+                      change: pct(o.resolutionP50, p?.resolutionP50), upIsGood: false, note: String(localized: "median")),
+            ReportKPI(id: "csat", title: String(localized: "CSAT"), symbol: "star", tone: .amber, value: o.csatAvg.map { String(format: "%.1f", $0) } ?? String(localized: "None"),
                       change: (o.csatAvg != nil && p?.csatAvg != nil) ? .points(o.csatAvg! - p!.csatAvg!) : nil, upIsGood: true,
                       note: o.csatCount > 0 ? Format.plural(o.csatCount, "rating") : nil),
-            ReportKPI(id: "sla", title: "SLA breached", symbol: "exclamationmark.triangle", tone: .red, value: o.slaBreached.formatted(),
+            ReportKPI(id: "sla", title: String(localized: "SLA breached"), symbol: "exclamationmark.triangle", tone: .red, value: o.slaBreached.formatted(),
                       change: pct(Double(o.slaBreached), p.map { Double($0.slaBreached) }), upIsGood: false),
-            ReportKPI(id: "open", title: "Open now", symbol: "circle.dashed", tone: .orange, value: o.openNow.formatted(), note: "right now"),
-            ReportKPI(id: "rate", title: "Solve rate", symbol: "percent", tone: .indigo,
-                      value: o.solveRate.map { "\(Int(($0 * 100).rounded()))%" } ?? "None",
+            ReportKPI(id: "open", title: String(localized: "Open now"), symbol: "circle.dashed", tone: .orange, value: o.openNow.formatted(), note: String(localized: "right now")),
+            ReportKPI(id: "rate", title: String(localized: "Solve rate"), symbol: "percent", tone: .indigo,
+                      value: o.solveRate.map { "\(Int(($0 * 100).rounded()))%" } ?? String(localized: "None"),
                       change: (o.solveRate != nil && p?.solveRate != nil) ? .percent(o.solveRate! - p!.solveRate!) : nil, upIsGood: true,
-                      note: "solved per created"),
+                      note: String(localized: "solved per created")),
         ]
     }
 
@@ -118,7 +118,7 @@ struct ReportFigures {
         let rows: [ReportSlice] = Severity.allCases.map { severity in
             ReportSlice(id: severity.rawValue, label: severity.title, value: Double(by[severity.rawValue] ?? 0), tone: severity.tone)
         }
-        return rows + [ReportSlice(id: "none", label: "No severity", value: Double(by["none"] ?? 0), tone: .gray)]
+        return rows + [ReportSlice(id: "none", label: String(localized: "No severity"), value: Double(by["none"] ?? 0), tone: .gray)]
     }
 
     var priorities: [ReportSlice] {
@@ -152,8 +152,8 @@ struct ReportFigures {
     }
 
     func teamName(_ id: String?) -> String {
-        guard let id else { return "No team" }
-        return directory.team(id)?.name ?? "Team"
+        guard let id else { return String(localized: "No team") }
+        return directory.team(id)?.name ?? String(localized: "Team")
     }
 
     var teamResponse: [ReportSlice] {

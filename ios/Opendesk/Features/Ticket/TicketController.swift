@@ -123,7 +123,7 @@ final class TicketController {
                 if let toast {
                     Haptics.success()
                     if let undo {
-                        env.toasts.show(Toast(message: toast, kind: .success, actionTitle: "Undo", action: { [self] in self.apply(undo) }), seconds: 5)
+                        env.toasts.show(Toast(message: toast, kind: .success, actionTitle: String(localized: "Undo"), action: { [self] in self.apply(undo) }), seconds: 5)
                     } else {
                         env.toasts.show(toast, kind: .success)
                     }
@@ -155,7 +155,7 @@ final class TicketController {
     func assignToMe() {
         guard let me else { return }
         assign(me.id)
-        env.toasts.show("Assigned to you", kind: .success)
+        env.toasts.show(String(localized: "Assigned to you"), kind: .success)
     }
 
     func setTeam(_ id: String?) {
@@ -184,7 +184,7 @@ final class TicketController {
         guard alias != (ticket?.alias ?? "") else { return }
         var change = TicketPatch()
         change.alias = alias.isEmpty ? .clear : .set(alias)
-        apply(change, toast: alias.isEmpty ? "Reference removed" : "Reference saved")
+        apply(change, toast: alias.isEmpty ? String(localized: "Reference removed") : String(localized: "Reference saved"))
     }
 
     func setField(_ key: String, _ value: JSONValue?) {
@@ -232,7 +232,7 @@ final class TicketController {
                 let inbox = env.inbox
                 let members = members
                 let me = me
-                env.toasts.show(Toast(message: message, kind: .success, actionTitle: "Undo", action: {
+                env.toasts.show(Toast(message: message, kind: .success, actionTitle: String(localized: "Undo"), action: {
                     var revert = TicketPatch()
                     revert.status = before
                     Task {
@@ -332,7 +332,7 @@ final class TicketController {
         guard let url = env.session.instance.webURL(path: path) else { return }
         UIPasteboard.general.url = url
         Haptics.success()
-        env.toasts.show("Link copied", kind: .success)
+        env.toasts.show(String(localized: "Link copied"), kind: .success)
     }
 
     func deleteTicket() {
@@ -342,7 +342,7 @@ final class TicketController {
                 try await store.delete()
                 env.inbox.remove(store.resolvedID)
                 Haptics.success()
-                env.toasts.show("Deleted #\(number)", kind: .success)
+                env.toasts.show(String(localized: "Deleted #\(number)"), kind: .success)
                 onClose()
             } catch {
                 env.toasts.error(error)
@@ -356,7 +356,7 @@ final class TicketController {
             let into = try await store.merge(into: target)
             env.inbox.remove(store.resolvedID)
             Haptics.success()
-            env.toasts.show("Merged #\(number) into #\(into.number)", kind: .success)
+            env.toasts.show(String(localized: "Merged #\(number) into #\(into.number)"), kind: .success)
             go(to: into)
             return true
         } catch {
@@ -398,7 +398,7 @@ final class TicketController {
         case .copy:
             UIPasteboard.general.string = message.bodyText.isEmpty ? HTMLText.plain(from: message.bodyHTML) : message.bodyText
             Haptics.success()
-            env.toasts.show("Copied", kind: .success)
+            env.toasts.show(String(localized: "Copied"), kind: .success)
         case .translate:
             Task {
                 do {
@@ -426,7 +426,7 @@ final class TicketController {
             Task {
                 do {
                     try await store.retract(message)
-                    env.toasts.show("Turned into an internal note", kind: .success)
+                    env.toasts.show(String(localized: "Turned into an internal note"), kind: .success)
                 } catch { env.toasts.error(error) }
             }
         case .delete:
@@ -450,7 +450,7 @@ final class TicketController {
             do {
                 try await store.deleteMessage(message)
                 Haptics.success()
-                env.toasts.show(message.isNote ? "Note deleted" : "Message deleted", kind: .success)
+                env.toasts.show(message.isNote ? String(localized: "Note deleted") : String(localized: "Message deleted"), kind: .success)
             } catch { env.toasts.error(error) }
         }
     }
@@ -602,7 +602,7 @@ final class TicketController {
         let composer = composer
         let router = env.router
         let ticket = advance.from
-        env.toasts.show(Toast(message: "Sending your reply on #\(ticket.number)", kind: .success, actionTitle: "Undo", action: {
+        env.toasts.show(Toast(message: String(localized: "Sending your reply on #\(ticket.number)"), kind: .success, actionTitle: String(localized: "Undo"), action: {
             guard composer.held != nil else { return }
             composer.undo()
             if case let .ticket(route)? = router.inboxPath.last, route.id == ticket.id { return }
@@ -635,7 +635,7 @@ final class TicketController {
                 let thread = try await store.startThread(to: to, cc: [], subject: subject, html: html, includeHistory: history, attachmentIDs: ids)
                 Haptics.success()
                 composer.sideThreadID = thread.id
-                env.toasts.show(Toast(message: "Side conversation started", kind: .success, actionTitle: "Open", action: { [self] in self.sheet = .thread(thread.id) }))
+                env.toasts.show(Toast(message: String(localized: "Side conversation started"), kind: .success, actionTitle: String(localized: "Open"), action: { [self] in self.sheet = .thread(thread.id) }))
             } catch {
                 composer.restore(draft)
                 env.toasts.error(error)
@@ -721,7 +721,7 @@ final class TicketController {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             guard let data = try? Data(contentsOf: url) else {
-                env.toasts.show("Couldn't read \(url.lastPathComponent)", kind: .error)
+                env.toasts.show(String(localized: "Couldn't read \(url.lastPathComponent)"), kind: .error)
                 continue
             }
             let type = UTType(filenameExtension: url.pathExtension) ?? .data
@@ -810,7 +810,7 @@ final class TicketController {
             await store.triage(apply: false)
             if let message = store.aiError { env.toasts.show(message, kind: .error) } else {
                 ollieExpanded = true
-                env.toasts.show(store.suggestions.isEmpty ? "Ollie has nothing to change" : "Ollie has suggestions", kind: .success)
+                env.toasts.show(store.suggestions.isEmpty ? String(localized: "Ollie has nothing to change") : String(localized: "Ollie has suggestions"), kind: .success)
             }
         }
     }
@@ -831,7 +831,7 @@ final class TicketController {
                 try await store.acceptAll(members: members, me: me)
                 if let ticket = store.ticket { env.inbox.place(ticket) }
                 Haptics.success()
-                env.toasts.show("Applied Ollie's suggestions", kind: .success)
+                env.toasts.show(String(localized: "Applied Ollie's suggestions"), kind: .success)
             } catch { failed(error) }
         }
     }
@@ -866,7 +866,7 @@ final class TicketController {
         Task {
             do {
                 try await store.discardSuggestedReply()
-                env.toasts.show("Suggestion discarded")
+                env.toasts.show(String(localized: "Suggestion discarded"))
             } catch { env.toasts.error(error) }
         }
     }

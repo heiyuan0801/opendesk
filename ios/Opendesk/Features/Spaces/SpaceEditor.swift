@@ -85,13 +85,13 @@ struct SpaceEditorSheet: View {
             .scrollContentBackground(.hidden)
             .background(Theme.chrome.ignoresSafeArea())
             .environment(\.editMode, .constant(.active))
-            .navigationTitle(starterOf != nil ? "Starter Space" : isNew ? "New Space" : "Edit Space")
+            .navigationTitle(starterOf != nil ? String(localized: "Starter Space") : isNew ? String(localized: "New Space") : String(localized: "Edit Space"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     SheetButton(.cancel, "Cancel") {
                         if space == original || isNew && space.items.isEmpty { dismiss() } else {
-                            confirmDiscard = AccountConfirm(title: "Discard your changes?", message: "What you changed in this Space is not saved.", confirmTitle: "Discard") { dismiss() }
+                            confirmDiscard = AccountConfirm(title: String(localized: "Discard your changes?"), message: String(localized: "What you changed in this Space is not saved."), confirmTitle: String(localized: "Discard")) { dismiss() }
                         }
                     }
                 }
@@ -137,7 +137,7 @@ struct SpaceEditorSheet: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Icon").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
-                    iconChoice("", label: "First letter") {
+                    iconChoice("", label: String(localized: "First letter")) {
                         Text(String(SpaceRules.clean(space.name).prefix(1)).uppercased().isEmpty ? "A" : String(SpaceRules.clean(space.name).prefix(1)).uppercased())
                             .font(ODFont.sans(14, weight: .semibold))
                     }
@@ -223,13 +223,13 @@ struct SpaceEditorSheet: View {
         } header: {
             HStack(spacing: 8) {
                 if let icon = section.icon { Text(icon).font(.system(size: 14)) }
-                TextField("Section title", text: titleBinding(section.id), prompt: Text(index == 0 ? "No title" : "Section title").foregroundStyle(Theme.fg4))
+                TextField(String(localized: "Section title"), text: titleBinding(section.id), prompt: Text(index == 0 ? String(localized: "No title") : String(localized: "Section title")).foregroundStyle(Theme.fg4))
                     .font(ODFont.sans(13, weight: .semibold))
                     .foregroundStyle(Theme.fg2)
                     .textCase(nil)
                 Menu {
                     Button {
-                        iconFor = IconTarget(section: section.id, item: nil, title: section.title.isEmpty ? "this section" : section.title)
+                        iconFor = IconTarget(section: section.id, item: nil, title: section.title.isEmpty ? String(localized: "this section") : section.title)
                     } label: { Label("Change icon", systemImage: "face.smiling") }
                     if index > 0 {
                         Button { moveSection(section.id, by: -1) } label: { Label("Move up", systemImage: "arrow.up") }
@@ -270,10 +270,10 @@ struct SpaceEditorSheet: View {
                 Button {
                     update(item.id) { $0.badge = $0.hidesNumber ? nil : "none" }
                 } label: {
-                    Label(item.hidesNumber ? "Show its number" : "Hide its number", systemImage: item.hidesNumber ? "number" : "eye.slash")
+                    Label(item.hidesNumber ? String(localized: "Show its number") : String(localized: "Hide its number"), systemImage: item.hidesNumber ? "number" : "eye.slash")
                 }
                 if space.sections.count > 1 {
-                    Menu("Move to section") {
+                    Menu(String(localized: "Move to section")) {
                         ForEach(space.sections.filter { $0.id != section.id }) { target in
                             Button(target.title.isEmpty ? "Untitled section" : target.title) { moveItem(item.id, to: target.id) }
                         }
@@ -286,25 +286,25 @@ struct SpaceEditorSheet: View {
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.fg3).frame(width: 32, height: 32)
             }
-            .accessibilityLabel("Options for \(described.title)")
+            .accessibilityLabel(String(localized: "Options for \(described.title)"))
         }
     }
 
     private func rowCaption(_ item: SpaceItem, workspace: Workspace?) -> String {
         let kind: String = switch item.kind {
-        case .section: "Whole section"
-        case .ticketFolder: "Inbox folder"
-        case .team: "Team"
-        case .view: "View"
-        case .box: "Mail box"
-        case .account: "Mail account"
-        case .folder: "Mail folder"
-        case .page: "Page"
-        case .wikiPage: "Page"
-        case .wikiSpace: "Teamspace"
-        case .mailbox: "Ticket inbox"
-        case .everywhere: "Every workspace"
-        default: "Row"
+        case .section: String(localized: "Whole section")
+        case .ticketFolder: String(localized: "Inbox folder")
+        case .team: String(localized: "Team")
+        case .view: String(localized: "View")
+        case .box: String(localized: "Mail box")
+        case .account: String(localized: "Mail account")
+        case .folder: String(localized: "Mail folder")
+        case .page: String(localized: "Page")
+        case .wikiPage: String(localized: "Page")
+        case .wikiSpace: String(localized: "Teamspace")
+        case .mailbox: String(localized: "Ticket inbox")
+        case .everywhere: String(localized: "Every workspace")
+        default: String(localized: "Row")
         }
         var parts = [kind]
         if let workspace { parts.append(workspace.name) }
@@ -314,8 +314,8 @@ struct SpaceEditorSheet: View {
 
     private func renameSheet(_ ref: RowRef) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            AccountSheetHeader(title: "Rename in this Space", subtitle: "Only this Space shows the name. Leave it empty for the usual one.") { renaming = nil }
-            ODTextField(label: "Name", text: $renameText, prompt: "Its usual name", submitLabel: .done) { commitRename(ref) }
+            AccountSheetHeader(title: String(localized: "Rename in this Space"), subtitle: String(localized: "Only this Space shows the name. Leave it empty for the usual one.")) { renaming = nil }
+            ODTextField(label: String(localized: "Name"), text: $renameText, prompt: String(localized: "Its usual name"), submitLabel: .done) { commitRename(ref) }
             Button("Save") { commitRename(ref) }
                 .buttonStyle(InkButtonStyle())
         }
@@ -494,7 +494,7 @@ struct SpaceAddRowsSheet: View {
     private var tabs: [Tab] {
         if only != nil { return [] }
         return env.session.memberships.map { Tab(id: $0.id, title: $0.workspace.name, workspace: $0.workspace) }
-            + [Tab(id: Self.everywhereTab, title: "Every workspace", workspace: nil)]
+            + [Tab(id: Self.everywhereTab, title: String(localized: "Every workspace"), workspace: nil)]
     }
 
     private static let everywhereTab = "everywhere"
@@ -528,7 +528,7 @@ struct SpaceAddRowsSheet: View {
     private func catalog(_ builder: SpaceRowBuilder) -> [CatalogGroup] {
         let w = tab
         if w == Self.everywhereTab {
-            return [CatalogGroup(title: "Across every workspace", items: EverywhereList.allCases.map { SpaceItem(workspaceID: "", kind: .everywhere, itemID: $0.rawValue) })]
+            return [CatalogGroup(title: String(localized: "Across every workspace"), items: EverywhereList.allCases.map { SpaceItem(workspaceID: "", kind: .everywhere, itemID: $0.rawValue) })]
         }
         guard builder.membership(w) != nil else { return [] }
         let tickets = builder.ticketsOn(w)
@@ -543,33 +543,33 @@ struct SpaceAddRowsSheet: View {
             default: true
             }
         }
-        if !rowsOnly { groups.append(CatalogGroup(title: "Whole sections, kept up to date", items: sections.map { item(.section, $0) })) }
+        if !rowsOnly { groups.append(CatalogGroup(title: String(localized: "Whole sections, kept up to date"), items: sections.map { item(.section, $0) })) }
         if tickets {
-            groups.append(CatalogGroup(title: "Inbox folders", items: Folder.allCases.map { item(.ticketFolder, $0.rawValue) }))
+            groups.append(CatalogGroup(title: String(localized: "Inbox folders"), items: Folder.allCases.map { item(.ticketFolder, $0.rawValue) }))
             let teams = builder.teams(w)
-            if !teams.isEmpty { groups.append(CatalogGroup(title: "Teams", items: teams.map { item(.team, $0.id) })) }
+            if !teams.isEmpty { groups.append(CatalogGroup(title: String(localized: "Teams"), items: teams.map { item(.team, $0.id) })) }
             let views = builder.views(w)
-            if !views.isEmpty { groups.append(CatalogGroup(title: "Views", items: views.map { item(.view, $0.id) })) }
+            if !views.isEmpty { groups.append(CatalogGroup(title: String(localized: "Views"), items: views.map { item(.view, $0.id) })) }
             let mailboxes = builder.mailboxes(w)
-            if !mailboxes.isEmpty { groups.append(CatalogGroup(title: "Ticket inboxes", items: mailboxes.map { item(.mailbox, $0.id) })) }
+            if !mailboxes.isEmpty { groups.append(CatalogGroup(title: String(localized: "Ticket inboxes"), items: mailboxes.map { item(.mailbox, $0.id) })) }
         }
         if collab {
             let data = store.data[w]
             var mail = ["inbox", "shared", "assigned"].map { item(.box, $0) }
             mail += (data?.accounts ?? []).map { item(.account, $0.id) }
-            groups.append(CatalogGroup(title: "Mail", items: mail))
+            groups.append(CatalogGroup(title: String(localized: "Mail"), items: mail))
             let folders = (data?.allFolders ?? []).filter { $0.role == nil }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            if !folders.isEmpty { groups.append(CatalogGroup(title: "Mail folders and labels", items: folders.map { item(.folder, $0.id) })) }
+            if !folders.isEmpty { groups.append(CatalogGroup(title: String(localized: "Mail folders and labels"), items: folders.map { item(.folder, $0.id) })) }
         }
         let teamspaces = builder.teams(w).filter { builder.teamspace($0.id, in: w) != nil }
-        if !teamspaces.isEmpty { groups.append(CatalogGroup(title: "Teamspaces", items: teamspaces.map { item(.wikiSpace, $0.id) })) }
+        if !teamspaces.isEmpty { groups.append(CatalogGroup(title: String(localized: "Teamspaces"), items: teamspaces.map { item(.wikiSpace, $0.id) })) }
         let pages = builder.pages(w)
         let inPages = pages.filter { $0.area == "pages" }
-        if !inPages.isEmpty { groups.append(CatalogGroup(title: "In Pages", items: inPages.map { item(.wikiPage, $0.id) })) }
+        if !inPages.isEmpty { groups.append(CatalogGroup(title: String(localized: "In Pages"), items: inPages.map { item(.wikiPage, $0.id) })) }
         let inWiki = pages.filter { $0.area != "pages" }
-        if !inWiki.isEmpty { groups.append(CatalogGroup(title: "In the wiki", items: inWiki.map { item(.wikiPage, $0.id) })) }
+        if !inWiki.isEmpty { groups.append(CatalogGroup(title: String(localized: "In the wiki"), items: inWiki.map { item(.wikiPage, $0.id) })) }
         let areas = ["contacts", "knowledge", "wiki", "reports"].filter { $0 != "reports" || tickets }
-        groups.append(CatalogGroup(title: "Workspace", items: areas.map { item(.page, $0) }))
+        groups.append(CatalogGroup(title: String(localized: "Workspace"), items: areas.map { item(.page, $0) }))
         return groups
     }
 
@@ -600,6 +600,6 @@ struct SpaceAddRowsSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(picked ? .isSelected : [])
-        .accessibilityHint(already ? "Already in this Space" : "")
+        .accessibilityHint(already ? String(localized: "Already in this Space") : "")
     }
 }

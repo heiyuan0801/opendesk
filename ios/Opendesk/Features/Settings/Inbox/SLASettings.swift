@@ -70,10 +70,10 @@ struct SLASettings: View {
         let reply = on.map(\.firstResponseMinutes).min().map { Format.minutes(Double($0)) } ?? "\u{2013}"
         let resolve = on.map(\.resolutionMinutes).min().map { Format.minutes(Double($0)) } ?? "\u{2013}"
         return [
-            .init(label: "Policies", value: "\(store.policies.count)"),
-            .init(label: "Enabled", value: "\(on.count)", tone: .green),
-            .init(label: "Fastest reply", value: reply),
-            .init(label: "Fastest resolution", value: resolve),
+            .init(label: String(localized: "Policies"), value: "\(store.policies.count)"),
+            .init(label: String(localized: "Enabled"), value: "\(on.count)", tone: .green),
+            .init(label: String(localized: "Fastest reply"), value: reply),
+            .init(label: String(localized: "Fastest resolution"), value: resolve),
         ]
     }
 
@@ -99,9 +99,9 @@ struct SLASettings: View {
         let create: (() -> Void)? = canEdit ? { editing = PolicyEdit(policy: nil) } : nil
         return EmptyState(
             symbol: "timer",
-            title: "No SLA policies",
-            message: "Without a policy, tickets have no due times.",
-            actionTitle: canEdit ? "New policy" : nil,
+            title: String(localized: "No SLA policies"),
+            message: String(localized: "Without a policy, tickets have no due times."),
+            actionTitle: canEdit ? String(localized: "New policy") : nil,
             action: create
         )
         .listRowBackground(Theme.surface)
@@ -143,9 +143,9 @@ struct SLASettings: View {
 
     private func askDelete(_ policy: SLAPolicy) {
         confirm = AccountConfirm(
-            title: "Delete this policy?",
-            message: "Tickets under \(policy.name) keep their current due times. New tickets fall through to the next matching policy.",
-            confirmTitle: "Delete policy"
+            title: String(localized: "Delete this policy?"),
+            message: String(localized: "Tickets under \(policy.name) keep their current due times. New tickets fall through to the next matching policy."),
+            confirmTitle: String(localized: "Delete policy")
         ) {
             do {
                 try await store.delete(policy)
@@ -312,19 +312,19 @@ private struct SLAPolicyEditorSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 AccountSheetHeader(
-                    title: policy == nil ? "New SLA policy" : "Edit SLA policy",
-                    subtitle: "Targets count every minute unless the policy counts business hours only."
+                    title: policy == nil ? String(localized: "New SLA policy") : String(localized: "Edit SLA policy"),
+                    subtitle: String(localized: "Targets count every minute unless the policy counts business hours only.")
                 ) { dismiss() }
-                ODTextField(label: "Name", text: $name, prompt: "Urgent tickets", submitLabel: .done)
+                ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Urgent tickets"), submitLabel: .done)
                 HStack(spacing: 10) {
-                    InboxMenuField(label: "Applies to", value: priority.map { "\($0.title) priority" } ?? "Any priority", symbol: "flag", tone: priority?.tone) {
+                    InboxMenuField(label: String(localized: "Applies to"), value: priority.map { "\($0.title) priority" } ?? "Any priority", symbol: "flag", tone: priority?.tone) {
                         Picker("Applies to", selection: $priority) {
                             Text("Any priority").tag(Priority?.none)
                             ForEach(Priority.allCases) { value in Text("\(value.title) priority").tag(Priority?.some(value)) }
                         }
                     }
                     if !teams.isEmpty {
-                        InboxMenuField(label: "Team", value: teams.first { $0.id == teamID }?.name ?? "Any team", symbol: "person.3") {
+                        InboxMenuField(label: String(localized: "Team"), value: teams.first { $0.id == teamID }?.name ?? "Any team", symbol: "person.3") {
                             Picker("Team", selection: $teamID) {
                                 Text("Any team").tag(String?.none)
                                 ForEach(teams) { team in Text(team.name).tag(String?.some(team.id)) }
@@ -335,7 +335,7 @@ private struct SLAPolicyEditorSheet: View {
                 durationField("First response within", $reply, current: policy?.firstResponseMinutes)
                 durationField("Resolve within", $resolve, current: policy?.resolutionMinutes)
                 VStack(alignment: .leading, spacing: 6) {
-                    InboxSwitchBox(title: "Count business hours only", hint: "The clock pauses outside business hours and on holidays.", isOn: $businessHours)
+                    InboxSwitchBox(title: String(localized: "Count business hours only"), hint: String(localized: "The clock pauses outside business hours and on holidays."), isOn: $businessHours)
                     if businessHours && !store.hoursEnabled {
                         HStack(spacing: 6) {
                             Text("Business hours are off, so every minute counts until you turn them on.")
@@ -352,7 +352,7 @@ private struct SLAPolicyEditorSheet: View {
                     .foregroundStyle(Theme.fg2)
                 }
                 FormError(text: error ?? (reply.minutes != nil && resolve.minutes != nil ? problem : nil))
-                Button(action: save) { ButtonLabel(title: policy == nil ? "Create policy" : "Save policy", busy: saving) }
+                Button(action: save) { ButtonLabel(title: policy == nil ? String(localized: "Create policy") : String(localized: "Save policy"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(saving)
             }
@@ -420,7 +420,7 @@ private struct SLAPolicyEditorSheet: View {
             do {
                 try await store.save(body, existing: policy)
                 Haptics.success()
-                env.toasts.show(policy == nil ? "Policy created" : "Policy saved", kind: .success)
+                env.toasts.show(policy == nil ? String(localized: "Policy created") : String(localized: "Policy saved"), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()
@@ -437,9 +437,9 @@ struct SLADuration: Equatable {
         case m, h, d
         var title: String {
             switch self {
-            case .m: "Minutes"
-            case .h: "Hours"
-            case .d: "Days"
+            case .m: String(localized: "Minutes")
+            case .h: String(localized: "Hours")
+            case .d: String(localized: "Days")
             }
         }
         var factor: Int {

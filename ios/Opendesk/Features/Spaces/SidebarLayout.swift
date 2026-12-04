@@ -79,28 +79,28 @@ struct SidebarLayout {
 
     func usualTitle(section id: String) -> String {
         switch id {
-        case "favorites": return "Favorites"
-        case "inbox": return collab ? "Tickets" : "Inbox"
-        case "mail": return "Mail"
-        case "teams": return "Teams"
-        case "views": return "Views"
-        case "pages": return "Pages"
-        case "workspace": return "Workspace"
+        case "favorites": return String(localized: "Favorites")
+        case "inbox": return collab ? String(localized: "Tickets") : String(localized: "Inbox")
+        case "mail": return String(localized: "Mail")
+        case "teams": return String(localized: "Teams")
+        case "views": return String(localized: "Views")
+        case "pages": return String(localized: "Pages")
+        case "workspace": return String(localized: "Workspace")
         default:
-            if id.hasPrefix("custom:") { return "Untitled section" }
+            if id.hasPrefix("custom:") { return String(localized: "Untitled section") }
             if let mailbox = Self.mailboxID(id), let found = builder.mailboxes(workspace).first(where: { $0.id == mailbox }) {
                 return found.title
             }
             if let team = Self.teamID(id) {
-                return team == InboxScope.myTeams ? "My teams" : myTeams.first { $0.id == team }?.name ?? "A team"
+                return team == InboxScope.myTeams ? String(localized: "My teams") : myTeams.first { $0.id == team }?.name ?? String(localized: "A team")
             }
-            return "Section"
+            return String(localized: "Section")
         }
     }
 
     func title(section id: String) -> String {
         if id.hasPrefix("custom:"), let own = prefs.section(String(id.dropFirst(7))) {
-            return SpaceRules.clean(own.title).isEmpty ? "Untitled section" : own.title
+            return SpaceRules.clean(own.title).isEmpty ? String(localized: "Untitled section") : own.title
         }
         return prefs.name(nameKey(section: id), usualTitle(section: id))
     }

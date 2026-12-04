@@ -52,16 +52,16 @@ enum AccountRoute: Hashable {
 
     @MainActor var title: String {
         switch self {
-        case .profile: "Profile"
-        case .security: "Security"
-        case .notifications: "Notifications"
-        case .phone: "This \(AppInfo.device)"
-        case .savedReplies: "Saved replies"
-        case .views: "Views"
-        case .workspaces: "Workspaces"
-        case .appearance: "Appearance"
-        case .shortcuts: "Keyboard shortcuts"
-        case .about: "About"
+        case .profile: String(localized: "Profile")
+        case .security: String(localized: "Security")
+        case .notifications: String(localized: "Notifications")
+        case .phone: String(localized: "This \(AppInfo.device)")
+        case .savedReplies: String(localized: "Saved replies")
+        case .views: String(localized: "Views")
+        case .workspaces: String(localized: "Workspaces")
+        case .appearance: String(localized: "Appearance")
+        case .shortcuts: String(localized: "Keyboard shortcuts")
+        case .about: String(localized: "About")
         case .setting(let page), .detail(let page, _): page.title
         }
     }

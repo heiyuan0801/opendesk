@@ -115,6 +115,7 @@ extension SessionInfo {
     var deviceKind: AccountDeviceKind {
         switch client {
         case "ios": return .iPhone
+        case "android": return .phone
         case "desktop": return .desktop
         default:
             let agent = userAgent ?? ""
@@ -126,9 +127,10 @@ extension SessionInfo {
 
     /// "Chrome on Mac", "opendesk for iPhone", "opendesk desktop".
     var deviceName: String {
+        if client == "android" { return String(localized: "HeyKefu for Android") }
         switch deviceKind {
-        case .iPhone: return "opendesk for iPhone"
-        case .desktop: return "opendesk desktop app"
+        case .iPhone: return String(localized: "opendesk for iPhone")
+        case .desktop: return String(localized: "opendesk desktop app")
         default:
             let agent = userAgent ?? ""
             let browser = agent.contains("Edg/") ? "Edge" : agent.contains("Firefox/") ? "Firefox" : agent.contains("Chrome/") ? "Chrome" : agent.contains("Safari/") ? "Safari" : "A browser"
@@ -161,10 +163,10 @@ enum EmailCadence: String, LenientEnum, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .instant: "Right away"
-        case .hourly: "Hourly digest"
-        case .daily: "Daily digest"
-        case .off: "Off"
+        case .instant: String(localized: "Right away")
+        case .hourly: String(localized: "Hourly digest")
+        case .daily: String(localized: "Daily digest")
+        case .off: String(localized: "Off")
         }
     }
 

@@ -11,17 +11,17 @@ enum AssistantPrompt: String, CaseIterable, Identifiable, Sendable {
     /// The short label on a chip.
     var chip: String {
         switch self {
-        case .summarize: "Summarize this ticket"
-        case .assign: "Who should take this?"
-        case .reply: "Draft a reply"
-        case .note: "Add an internal note"
-        case .triage: "What needs attention now?"
-        case .unassigned: "Suggest assignees for old tickets"
-        case .report: "How are we doing this week?"
-        case .kb: "Draft a help article"
-        case .label: "Label this week's billing tickets"
-        case .breach: "What breaches SLA soon?"
-        case .mine: "What's waiting on me?"
+        case .summarize: String(localized: "Summarize this ticket")
+        case .assign: String(localized: "Who should take this?")
+        case .reply: String(localized: "Draft a reply")
+        case .note: String(localized: "Add an internal note")
+        case .triage: String(localized: "What needs attention now?")
+        case .unassigned: String(localized: "Suggest assignees for old tickets")
+        case .report: String(localized: "How are we doing this week?")
+        case .kb: String(localized: "Draft a help article")
+        case .label: String(localized: "Label this week's billing tickets")
+        case .breach: String(localized: "What breaches SLA soon?")
+        case .mine: String(localized: "What's waiting on me?")
         }
     }
 
@@ -45,17 +45,17 @@ enum AssistantPrompt: String, CaseIterable, Identifiable, Sendable {
     /// The line beside `/key` in the composer's list.
     var slashHint: String {
         switch self {
-        case .summarize: "Summarize the open ticket"
-        case .assign: "Find who should take it"
-        case .reply: "Draft a reply"
-        case .note: "Add an internal note"
-        case .triage: "Triage what needs attention"
-        case .unassigned: "Old unassigned tickets"
-        case .report: "How the team is doing"
-        case .kb: "Draft a help article"
-        case .label: "Label billing tickets"
-        case .breach: "What breaches SLA soon"
-        case .mine: "What's waiting on me"
+        case .summarize: String(localized: "Summarize the open ticket")
+        case .assign: String(localized: "Find who should take it")
+        case .reply: String(localized: "Draft a reply")
+        case .note: String(localized: "Add an internal note")
+        case .triage: String(localized: "Triage what needs attention")
+        case .unassigned: String(localized: "Old unassigned tickets")
+        case .report: String(localized: "How the team is doing")
+        case .kb: String(localized: "Draft a help article")
+        case .label: String(localized: "Label billing tickets")
+        case .breach: String(localized: "What breaches SLA soon")
+        case .mine: String(localized: "What's waiting on me")
         }
     }
 

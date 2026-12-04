@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_push_checking">"バックグラウンド通知を確認しています…"</string>
+    <string name="android_push_active">"このアカウントのバックグラウンド通知は有効です。"</string>
+    <string name="android_push_permission">"Android の設定で HeyKefu の通知を許可してください。"</string>
+    <string name="android_push_unavailable">"このアプリではバックグラウンド通知を利用できません。"</string>
+    <string name="android_push_failed">"端末を登録できませんでした。接続と Google Play 開発者サービスを確認してください。"</string>
+    <string name="android_push_retry">"登録を更新"</string>
+</resources>

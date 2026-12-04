@@ -178,7 +178,7 @@ struct WSTimeZonePicker: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Theme.chrome)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search time zones")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Search time zones"))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

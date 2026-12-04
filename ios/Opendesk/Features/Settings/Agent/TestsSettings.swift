@@ -17,7 +17,7 @@ struct TestsSettings: View {
         let tests = store.tests.value
         let run = store.activeRun
         let shown = tests.filter { matches($0, filter, run: run) }
-        AccountPage(title: "Tests", spacing: 20) {
+        AccountPage(title: String(localized: "Tests"), spacing: 20) {
             AgentIntro(text: "Saved conversations that check \(store.assistantName)'s answers. Run them after you change instructions, knowledge or tools.")
             if store.draft != nil {
                 Notice(text: "You have unsaved behaviour changes. Run tests against them before you save.", tone: .violet, symbol: "slider.horizontal.3")
@@ -117,7 +117,7 @@ struct TestsSettings: View {
     private func empty(_ store: AgentStore) -> some View {
         Panel {
             VStack(spacing: 16) {
-                EmptyState(symbol: "checklist", title: "No tests yet", message: "A test is a visitor's question and what \(store.assistantName)'s answer must do. Run your tests before you save new instructions, so a fix in one place doesn't break another.")
+                EmptyState(symbol: "checklist", title: String(localized: "No tests yet"), message: String(localized: "A test is a visitor's question and what \(store.assistantName)'s answer must do. Run your tests before you save new instructions, so a fix in one place doesn't break another."))
                 HStack(spacing: 8) {
                     Button { editing = AgentTestDraft() } label: { Label("New test", systemImage: "plus") }
                         .buttonStyle(InkButtonStyle(fullWidth: false, height: 38))
@@ -125,8 +125,8 @@ struct TestsSettings: View {
                         .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 38))
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    AgentTip(text: "Save any playground conversation as a test")
-                    AgentTip(text: "Improving an answer can save a test too")
+                    AgentTip(text: String(localized: "Save any playground conversation as a test"))
+                    AgentTip(text: String(localized: "Improving an answer can save a test too"))
                 }
                 .padding(.bottom, 20)
             }
@@ -139,10 +139,10 @@ struct TestsSettings: View {
         let newly = results.filter(\.newlyFailing).count
         let last = store.runs.value.first { !$0.active }
         return AgentStatGrid {
-            AgentStat(label: "Pass rate", value: results.isEmpty ? "None" : AgentText.percent(passed, of: results.count), hint: results.isEmpty ? "No results yet" : "\(passed) of \(results.count) passing", tone: results.isEmpty ? nil : passed == results.count ? .green : nil)
-            AgentStat(label: "Newly failing", value: newly.formatted(), hint: "Passed in the run before", tone: newly > 0 ? .red : nil)
-            AgentStat(label: "Last run", value: last.flatMap { $0.finishedAt ?? $0.createdAt }.map { Format.relShort($0) } ?? "Never run", hint: last.map { $0.draft ? "Against unsaved changes" : "Against saved settings" })
-            AgentStat(label: "Spent", value: last.map { AgentText.usd($0.usd) } ?? AgentText.usd(0), hint: "AI usage of the last run")
+            AgentStat(label: String(localized: "Pass rate"), value: results.isEmpty ? "None" : AgentText.percent(passed, of: results.count), hint: results.isEmpty ? String(localized: "No results yet") : String(localized: "\(passed) of \(results.count) passing"), tone: results.isEmpty ? nil : passed == results.count ? .green : nil)
+            AgentStat(label: String(localized: "Newly failing"), value: newly.formatted(), hint: String(localized: "Passed in the run before"), tone: newly > 0 ? .red : nil)
+            AgentStat(label: String(localized: "Last run"), value: last.flatMap { $0.finishedAt ?? $0.createdAt }.map { Format.relShort($0) } ?? "Never run", hint: last.map { $0.draft ? "Against unsaved changes" : "Against saved settings" })
+            AgentStat(label: String(localized: "Spent"), value: last.map { AgentText.usd($0.usd) } ?? AgentText.usd(0), hint: String(localized: "AI usage of the last run"))
         }
     }
 
@@ -167,7 +167,7 @@ struct TestsSettings: View {
                     Button {
                         Task { await stop(run, store) }
                     } label: {
-                        ButtonLabel(title: "Stop", busy: stopping)
+                        ButtonLabel(title: String(localized: "Stop"), busy: stopping)
                     }
                     .buttonStyle(ChipButtonStyle())
                     .disabled(stopping)
@@ -195,7 +195,7 @@ struct TestsSettings: View {
             try await store.startRun(ids)
             Haptics.success()
         } catch {
-            env.toasts.show("Couldn't start the run. \(error.userMessage)", kind: .error)
+            env.toasts.show(String(localized: "Couldn't start the run. \(error.userMessage)"), kind: .error)
         }
     }
 
@@ -208,7 +208,7 @@ struct TestsSettings: View {
             store.upsert(stopped)
             Haptics.tap()
         } catch {
-            env.toasts.show("Couldn't stop the run. \(error.userMessage)", kind: .error)
+            env.toasts.show(String(localized: "Couldn't stop the run. \(error.userMessage)"), kind: .error)
         }
     }
 }
@@ -256,7 +256,7 @@ private struct AgentTestRow: View {
 enum AgentTestActions {
     static func delete(_ test: AgentTest, env: AppEnvironment, after: @escaping @MainActor () -> Void = {}) -> AccountConfirm {
         let name = test.name.isEmpty ? test.firstVisitorLine : test.name
-        return AccountConfirm(title: "Delete this test?", message: "\"\(name)\" and its results will be removed.", confirmTitle: "Delete") {
+        return AccountConfirm(title: String(localized: "Delete this test?"), message: String(localized: "\"\(name)\" and its results will be removed."), confirmTitle: String(localized: "Delete")) {
             guard let api = env.agent.api else { return }
             do {
                 try await api.delete("v1/ai/agent/tests/\(test.id)")
@@ -264,7 +264,7 @@ enum AgentTestActions {
                 Haptics.success()
                 after()
             } catch {
-                env.toasts.show("Couldn't delete the test. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Couldn't delete the test. \(error.userMessage)"), kind: .error)
             }
         }
     }
@@ -286,13 +286,13 @@ extension TestsSettings {
             let store = env.agent
             let test = store.tests.value.first { $0.id == id }
             let run = store.activeRun
-            AccountPage(title: test.map { $0.name.isEmpty ? "Test" : $0.name } ?? "Test", spacing: 20) {
+            AccountPage(title: test.map { $0.name.isEmpty ? "Test" : $0.name } ?? String(localized: "Test"), spacing: 20) {
                 if let test {
                     content(test, store, run: run)
                 } else if !store.tests.loaded {
                     Panel { SkeletonRows(count: 3) }
                 } else {
-                    Panel { EmptyState(symbol: "checklist", title: "This test is gone", message: "It may have been deleted.") }
+                    Panel { EmptyState(symbol: "checklist", title: String(localized: "This test is gone"), message: String(localized: "It may have been deleted.")) }
                 }
             }
             .toolbar {
@@ -345,7 +345,7 @@ extension TestsSettings {
                 .disabled(starting || run != nil)
             }
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Conversation")
+                SectionLabel(String(localized: "Conversation"))
                 Panel(padding: 14) {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(test.messages.enumerated()), id: \.offset) { _, line in
@@ -368,7 +368,7 @@ extension TestsSettings {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Expects")
+                SectionLabel(String(localized: "Expects"))
                 Panel(padding: 14) {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(test.expectations.enumerated()), id: \.offset) { _, expectation in
@@ -381,7 +381,7 @@ extension TestsSettings {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Latest answer")
+                SectionLabel(String(localized: "Latest answer"))
                 if let result = test.lastResult, result.final {
                     latest(result, store)
                 } else {
@@ -451,7 +451,7 @@ extension TestsSettings {
                 try await store.startRun([test.id])
                 Haptics.success()
             } catch {
-                env.toasts.show("Couldn't start the run. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Couldn't start the run. \(error.userMessage)"), kind: .error)
             }
         }
     }

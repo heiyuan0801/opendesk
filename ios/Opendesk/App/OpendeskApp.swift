@@ -100,7 +100,7 @@ struct UnreachableView: View {
         ZStack {
             Theme.chrome.ignoresSafeArea()
             VStack(spacing: 18) {
-                EmptyState(symbol: "wifi.exclamationmark", title: "Can't reach \(env.session.instance.displayHost)", message: message)
+                EmptyState(symbol: "wifi.exclamationmark", title: String(localized: "Can't reach \(env.session.instance.displayHost)"), message: message)
                 Button {
                     retrying = true
                     Task {
@@ -108,7 +108,7 @@ struct UnreachableView: View {
                         retrying = false
                     }
                 } label: {
-                    ButtonLabel(title: "Try again", busy: retrying)
+                    ButtonLabel(title: String(localized: "Try again"), busy: retrying)
                 }
                 .buttonStyle(InkButtonStyle())
                 .padding(.horizontal, 32)

@@ -372,7 +372,7 @@ struct ChannelChipEditor: View {
                         .frame(height: 40)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
-                    ChannelRowButton(title: "Add", action: add)
+                    ChannelRowButton(title: String(localized: "Add"), action: add)
                         .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .onChange(of: draft) { _, _ in problem = nil }
@@ -432,7 +432,7 @@ struct ChannelColorField: View {
             .frame(height: 40)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(valid ? Theme.line : Tone.red.line, lineWidth: 1))
-            if !valid { FormError(text: "Use a hex colour like #4f46e5.") } else if let hint { ChannelHint(hint) }
+            if !valid { FormError(text: String(localized: "Use a hex colour like #4f46e5.")) } else if let hint { ChannelHint(hint) }
         }
         .disabled(disabled)
     }
@@ -455,7 +455,7 @@ struct ChannelColorField: View {
             .overlay(Circle().strokeBorder(chosen ? Theme.fg : Color.clear, lineWidth: 2).padding(-3))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(value ?? "Default colour")
+        .accessibilityLabel(value ?? String(localized: "Default colour"))
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
@@ -495,7 +495,7 @@ struct ChannelTypedConfirmSheet: View {
                 Text(confirm.title).font(ODFont.sans(19, weight: .semibold)).tracking(-0.3).foregroundStyle(Theme.fg)
                 Text(confirm.message).font(ODFont.callout).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
             }
-            ODTextField(label: "Type \(confirm.name) to confirm", text: $typed, prompt: confirm.name, keyboard: .asciiCapable)
+            ODTextField(label: String(localized: "Type \(confirm.name) to confirm"), text: $typed, prompt: confirm.name, keyboard: .asciiCapable)
             HStack(spacing: 10) {
                 Button("Cancel") { dismiss() }.buttonStyle(OutlineButtonStyle())
                 Button {
@@ -641,8 +641,8 @@ struct ChannelServerFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(ODFont.sans(14, weight: .semibold)).foregroundStyle(Theme.fg)
-            ODTextField(label: "Server", text: $host, prompt: hostPrompt, keyboard: .URL)
-            ODTextField(label: "Port", text: Binding(get: { port == 0 ? "" : String(port) }, set: { port = Int($0.filter(\.isNumber).prefix(5)) ?? 0 }), prompt: String(tlsPort), keyboard: .numberPad)
+            ODTextField(label: String(localized: "Server"), text: $host, prompt: hostPrompt, keyboard: .URL)
+            ODTextField(label: String(localized: "Port"), text: Binding(get: { port == 0 ? "" : String(port) }, set: { port = Int($0.filter(\.isNumber).prefix(5)) ?? 0 }), prompt: String(tlsPort), keyboard: .numberPad)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Security").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                 AccountSegmented(options: allowNone || security == "none" ? ["tls", "starttls", "none"] : ["tls", "starttls"], selection: Binding(get: { security }, set: { value in
@@ -650,8 +650,8 @@ struct ChannelServerFields: View {
                     if value == "tls" { port = tlsPort } else if value == "starttls" { port = starttlsPort }
                 }), label: { $0 == "tls" ? "TLS" : $0 == "starttls" ? "STARTTLS" : "None" })
             }
-            if !host.isEmpty, !ChannelValidate.host(host) { FormError(text: "Enter a server name, like \(hostPrompt).") }
-            if !(1 ... 65535).contains(port) { FormError(text: "Enter a port from 1 to 65535.") }
+            if !host.isEmpty, !ChannelValidate.host(host) { FormError(text: String(localized: "Enter a server name, like \(hostPrompt).")) }
+            if !(1 ... 65535).contains(port) { FormError(text: String(localized: "Enter a port from 1 to 65535.")) }
             if security == "none" { Notice(text: "Passwords travel unencrypted. Use this only on a private network.", tone: .amber, symbol: "exclamationmark.triangle") }
         }
     }
@@ -700,6 +700,6 @@ enum ChannelFormat {
     }
 
     static func plural(_ count: Int, _ one: String, _ many: String? = nil) -> String {
-        "\(count) \(count == 1 ? one : (many ?? one + "s"))"
+        Format.plural(count, one, many)
     }
 }

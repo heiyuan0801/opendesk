@@ -8,12 +8,12 @@ enum Folder: String, CaseIterable, Identifiable, Sendable, Codable {
 
     var title: String {
         switch self {
-        case .unassigned: "Unassigned"
-        case .mine: "My tickets"
-        case .open: "All open"
-        case .pending: "Pending"
-        case .solved: "Solved"
-        case .spam: "Spam"
+        case .unassigned: String(localized: "Unassigned")
+        case .mine: String(localized: "My tickets")
+        case .open: String(localized: "All open")
+        case .pending: String(localized: "Pending")
+        case .solved: String(localized: "Solved")
+        case .spam: String(localized: "Spam")
         }
     }
 
@@ -87,10 +87,10 @@ enum TeamTab: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .unassigned: "Unassigned"
-        case .open: "Open"
-        case .pending: "Pending"
-        case .all: "All"
+        case .unassigned: String(localized: "Unassigned")
+        case .open: TicketStatus.open.title
+        case .pending: String(localized: "Pending")
+        case .all: String(localized: "All")
         }
     }
 
@@ -245,11 +245,11 @@ enum TicketSortKey: Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .lastMessage: "Last activity"
-        case .created: "Created"
-        case .priority: "Priority"
-        case .severity: "Severity"
-        case .due: "SLA due"
+        case .lastMessage: String(localized: "Last activity")
+        case .created: String(localized: "Created")
+        case .priority: String(localized: "Priority")
+        case .severity: String(localized: "Severity")
+        case .due: String(localized: "SLA due")
         case let .field(key): key
         }
     }

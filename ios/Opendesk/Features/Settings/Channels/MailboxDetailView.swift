@@ -28,9 +28,9 @@ struct MailboxDetailView: View {
     private var dirty: Bool { draft != original }
 
     var body: some View {
-        AccountPage(title: mailbox?.label ?? "Mailbox", spacing: 22) {
+        AccountPage(title: mailbox?.label ?? String(localized: "Mailbox"), spacing: 22) {
             if missing {
-                EmptyState(symbol: "tray", title: "Mailbox not found", message: "It may have been removed.", actionTitle: "Back to mailboxes") {
+                EmptyState(symbol: "tray", title: String(localized: "Mailbox not found"), message: String(localized: "It may have been removed."), actionTitle: String(localized: "Back to mailboxes")) {
                     if !env.router.accountPath.isEmpty { env.router.accountPath.removeLast() }
                 }
                 .padding(.top, 40)
@@ -47,7 +47,7 @@ struct MailboxDetailView: View {
                 autoReply
                 ollie
                 if env.directory.collab.enabled { personalReplies(mailbox) }
-                if let saveError { ChannelBanner(tone: .red, title: "Couldn't save the mailbox", message: saveError) }
+                if let saveError { ChannelBanner(tone: .red, title: String(localized: "Couldn't save the mailbox"), message: saveError) }
                 if admin { danger(mailbox) }
             } else if let loadError {
                 ErrorState(message: loadError) { Task { await load() } }.padding(.top, 40)
@@ -108,32 +108,32 @@ struct MailboxDetailView: View {
         let provider = mailbox.providerName ?? "Google"
         VStack(alignment: .leading, spacing: 10) {
             if mailbox.imapOff {
-                ChannelBanner(tone: .amber, title: "This mailbox isn't receiving mail", message: "Receiving over IMAP is off on this instance, so opendesk no longer fetches mail from \(mailbox.email). Switch to forwarding to keep getting it. Replies still go out the way they do now.", action: admin ? "Switch to forwarding" : nil) { askForwarding(mailbox) }
+                ChannelBanner(tone: .amber, title: String(localized: "This mailbox isn't receiving mail"), message: String(localized: "Receiving over IMAP is off on this instance, so opendesk no longer fetches mail from \(mailbox.email). Switch to forwarding to keep getting it. Replies still go out the way they do now."), action: admin ? "Switch to forwarding" : nil) { askForwarding(mailbox) }
             } else if mailbox.status == "error" {
-                ChannelBanner(tone: .red, title: "Last sync failed", message: mailbox.lastError, mono: true)
+                ChannelBanner(tone: .red, title: String(localized: "Last sync failed"), message: mailbox.lastError, mono: true)
             } else if let days = mailbox.quietDays(now: AppClock.now) {
-                ChannelBanner(tone: .amber, title: days == 0 ? "No mail has arrived yet" : "No mail for \(ChannelFormat.plural(days, "day"))", message: mailbox.inboundKind == "forwarding"
-                    ? "If customers write to \(mailbox.email), check that it still forwards to the address below, then send a test from another address."
-                    : "If customers write to \(mailbox.email), test the connection and reconnect if access was revoked.")
+                ChannelBanner(tone: .amber, title: days == 0 ? String(localized: "No mail has arrived yet") : String(localized: "No mail for \(ChannelFormat.plural(days, "day"))"), message: mailbox.inboundKind == "forwarding"
+                    ? String(localized: "If customers write to \(mailbox.email), check that it still forwards to the address below, then send a test from another address.")
+                    : String(localized: "If customers write to \(mailbox.email), test the connection and reconnect if access was revoked."))
             }
-            AccountSection(title: "Connection", footer: mailbox.connectionLabel) {
-                AccountRow(title: "Last mail received", subtitle: "Mail that arrived at this address by any route, including mail that did not become a ticket.") {
+            AccountSection(title: String(localized: "Connection"), footer: mailbox.connectionLabel) {
+                AccountRow(title: String(localized: "Last mail received"), subtitle: String(localized: "Mail that arrived at this address by any route, including mail that did not become a ticket.")) {
                     Text(ChannelFormat.ago(mailbox.lastReceivedAt, never: "No mail yet")).font(ODFont.sans(14)).foregroundStyle(Theme.fg3)
                 }
                 AccountDivider(tiles: false)
-                AccountRow(title: "Last synced", subtitle: mailbox.inboundKind == "forwarding" ? "Forwarded mail arrives as soon as it is sent." : nil) {
+                AccountRow(title: String(localized: "Last synced"), subtitle: mailbox.inboundKind == "forwarding" ? String(localized: "Forwarded mail arrives as soon as it is sent.") : nil) {
                     Text(ChannelFormat.ago(mailbox.lastSyncedAt, never: "Never")).font(ODFont.sans(14)).foregroundStyle(Theme.fg3)
                 }
                 if admin {
                     AccountDivider(tiles: false)
-                    ChannelActionRow(title: "Test connection", subtitle: "Signs in to the server without sending anything.", button: "Test", busy: testing) { runTest() }
+                    ChannelActionRow(title: String(localized: "Test connection"), subtitle: String(localized: "Signs in to the server without sending anything."), button: "Test", busy: testing) { runTest() }
                 }
                 if (mailbox.inboundKind == "google" || mailbox.inboundKind == "microsoft"), !mailbox.sendOnly {
                     AccountDivider(tiles: false)
                     let hint = mailbox.readsDirectly
                         ? "Reads the inbox directly through \(provider). New emails become tickets on their own. Reconnect if access was revoked."
                         : (store.options.instanceIMAP ? "Connected with \(provider). Reconnect if access was revoked or the password changed." : "Connected with \(provider). Reconnecting connects it to send only, and its mail then arrives by forwarding.")
-                    ChannelActionRow(title: mailbox.config.oauthEmail.isEmpty ? "Account" : mailbox.config.oauthEmail, subtitle: hint, button: "Reconnect", disabled: !admin) { openWeb(mailbox) }
+                    ChannelActionRow(title: mailbox.config.oauthEmail.isEmpty ? String(localized: "Account") : mailbox.config.oauthEmail, subtitle: hint, button: "Reconnect", disabled: !admin) { openWeb(mailbox) }
                 }
                 if mailbox.inboundKind == "forwarding", admin {
                     let host = mailbox.config.mailHost
@@ -141,30 +141,30 @@ struct MailboxDetailView: View {
                     let opts = p == "microsoft" ? store.options.microsoft : store.options.google
                     if opts.apiSync, MailboxKinds.isGoogle(host) || MailboxKinds.isMicrosoft(host) || mailbox.sendOnly {
                         AccountDivider(tiles: false)
-                        ChannelActionRow(title: "Read the inbox directly", subtitle: "New emails become tickets on their own. No forwarding to set up. You'll sign in with \(MailboxKinds.providerName(p)) to allow it, in the web app.", button: "Open") { openWeb(mailbox) }
+                        ChannelActionRow(title: String(localized: "Read the inbox directly"), subtitle: String(localized: "New emails become tickets on their own. No forwarding to set up. You'll sign in with \(MailboxKinds.providerName(p)) to allow it, in the web app."), button: "Open") { openWeb(mailbox) }
                     }
                 }
                 if mailbox.inboundKind != "forwarding", admin {
                     AccountDivider(tiles: false)
-                    ChannelActionRow(title: "Receiving", subtitle: mailbox.readsDirectly ? "opendesk reads new mail through \(provider). Forwarding works without it." : "opendesk signs in to the mailbox to fetch new mail. Forwarding works without signing in.", button: "Switch to forwarding") { askForwarding(mailbox) }
+                    ChannelActionRow(title: String(localized: "Receiving"), subtitle: mailbox.readsDirectly ? String(localized: "opendesk reads new mail through \(provider). Forwarding works without it.") : String(localized: "opendesk signs in to the mailbox to fetch new mail. Forwarding works without signing in."), button: "Switch to forwarding") { askForwarding(mailbox) }
                 }
             }
             if let testResult { ChannelTestResults(result: testResult) }
             if mailbox.inboundKind == "forwarding", !mailbox.forwardingAddress.isEmpty { forwardingInstructions(mailbox) }
             if mailbox.inboundKind == "imap", mailbox.receiving == "ok", admin {
-                ChannelForm(title: "Incoming (IMAP)") {
-                    ChannelServerFields(title: "Server", host: $draft.imapHost, port: $draft.imapPort, security: $draft.imapTLS, hostPrompt: "imap.company.com", tlsPort: 993, starttlsPort: 143)
-                    ODTextField(label: "Username", text: $draft.imapUser, prompt: mailbox.email, keyboard: .emailAddress)
-                    ODTextField(label: "Password", text: $draft.imapPassword, prompt: "••••••••", secure: true, contentType: .password)
-                    ChannelHint("Leave empty to keep the saved one.")
+                ChannelForm(title: String(localized: "Incoming (IMAP)")) {
+                    ChannelServerFields(title: String(localized: "Server"), host: $draft.imapHost, port: $draft.imapPort, security: $draft.imapTLS, hostPrompt: "imap.company.com", tlsPort: 993, starttlsPort: 143)
+                    ODTextField(label: String(localized: "Username"), text: $draft.imapUser, prompt: mailbox.email, keyboard: .emailAddress)
+                    ODTextField(label: String(localized: "Password"), text: $draft.imapPassword, prompt: "••••••••", secure: true, contentType: .password)
+                    ChannelHint(String(localized: "Leave empty to keep the saved one."))
                 }
             }
         }
     }
 
     private func forwardingInstructions(_ mailbox: SettingsMailbox) -> some View {
-        ChannelForm(title: "Forwarding") {
-            ChannelCopyField(label: "Forward mail for \(mailbox.email) to", text: mailbox.forwardingAddress, copiedMessage: "Forwarding address copied")
+        ChannelForm(title: String(localized: "Forwarding")) {
+            ChannelCopyField(label: String(localized: "Forward mail for \(mailbox.email) to"), text: mailbox.forwardingAddress, copiedMessage: "Forwarding address copied")
             ScrollView(.horizontal, showsIndicators: false) {
                 AccountSegmented(options: MailboxForwarding.tabs, selection: $forwardTab, label: MailboxForwarding.title)
                     .frame(width: 520)
@@ -190,7 +190,7 @@ struct MailboxDetailView: View {
             if let docs = env.session.links.docs("guides/mailboxes/forwarding/") {
                 Link(destination: docs) { Label("Full guide in the opendesk docs", systemImage: "book").font(ODFont.sans(14, weight: .medium)) }
             }
-            ChannelHint("To check it works, send an email to \(mailbox.email) from another account. It shows up as a new ticket in Unassigned.")
+            ChannelHint(String(localized: "To check it works, send an email to \(mailbox.email) from another account. It shows up as a new ticket in Unassigned."))
             if let mail = URL(string: "mailto:\(mailbox.email)?subject=Testing%20opendesk") {
                 Link(destination: mail) { Label("Write a test email", systemImage: "square.and.pencil").font(ODFont.sans(14, weight: .medium)) }
             }
@@ -201,12 +201,12 @@ struct MailboxDetailView: View {
 
     private func tidyUp(_ mailbox: SettingsMailbox) -> some View {
         let app = mailbox.inboundKind == "microsoft" ? "Outlook" : "Gmail"
-        return AccountSection(title: "In \(app)", footer: "Replies show up in the same \(app) conversation as the customer's email, and in Sent.") {
-            AccountToggleRow(title: "Mark emails as read in \(app) once they become tickets", isOn: $draft.markRead, disabled: !admin)
+        return AccountSection(title: String(localized: "In \(app)"), footer: String(localized: "Replies show up in the same \(app) conversation as the customer's email, and in Sent.")) {
+            AccountToggleRow(title: String(localized: "Mark emails as read in \(app) once they become tickets"), isOn: $draft.markRead, disabled: !admin)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Archive in \(app) when the ticket is solved", isOn: $draft.archiveOnSolve, disabled: !admin)
+            AccountToggleRow(title: String(localized: "Archive in \(app) when the ticket is solved"), isOn: $draft.archiveOnSolve, disabled: !admin)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Label emails \u{201C}opendesk\u{201D} in \(app)", subtitle: app == "Outlook" ? "Outlook shows it as a category." : nil, isOn: $draft.label, disabled: !admin)
+            AccountToggleRow(title: String(localized: "Label emails \u{201C}opendesk\u{201D} in \(app)"), subtitle: app == "Outlook" ? String(localized: "Outlook shows it as a category.") : nil, isOn: $draft.label, disabled: !admin)
         }
     }
 
@@ -218,9 +218,9 @@ struct MailboxDetailView: View {
         let kinds = sendKinds(mailbox)
         VStack(alignment: .leading, spacing: 10) {
             if mailbox.systemOff {
-                ChannelBanner(tone: .amber, title: "This mailbox can't send replies", message: "Replies from \(mailbox.email) go out through your own email provider. Connect Google or Microsoft, or add SMTP from your mail server or a sending service such as Resend or Postmark. Until then, replies can't be sent.")
+                ChannelBanner(tone: .amber, title: String(localized: "This mailbox can't send replies"), message: String(localized: "Replies from \(mailbox.email) go out through your own email provider. Connect Google or Microsoft, or add SMTP from your mail server or a sending service such as Resend or Postmark. Until then, replies can't be sent."))
             }
-            ChannelForm(title: "Sending", footer: "How replies from this mailbox reach customers.") {
+            ChannelForm(title: String(localized: "Sending"), footer: String(localized: "How replies from this mailbox reach customers.")) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("How replies are sent").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                     AccountSegmented(options: kinds, selection: Binding(get: { draft.outbound }, set: { value in
@@ -239,22 +239,22 @@ struct MailboxDetailView: View {
                     })
                     .disabled(!admin)
                     ChannelHint(draft.outbound == "smtp" ? "From \(mailbox.email) itself."
-                        : draft.outbound == "system" ? "From \(store.options.systemSender.isEmpty ? "opendesk" : store.options.systemSender) with your mailbox's name, and replies to the customer come back to \(mailbox.email)."
-                        : "From \(mailbox.email) itself, sent with \(provider).")
+                        : draft.outbound == "system" ? String(localized: "From \(store.options.systemSender.isEmpty ? "opendesk" : store.options.systemSender) with your mailbox's name, and replies to the customer come back to \(mailbox.email).")
+                        : String(localized: "From \(mailbox.email) itself, sent with \(provider)."))
                 }
                 if mailbox.sendOnly, draft.outbound == mailbox.outboundKind {
-                    ChannelHint("Connected with \(provider) to send only. opendesk can't read the mailbox. Reconnect if access was revoked.")
-                    if admin { ChannelRowButton(title: "Reconnect") { openWeb(mailbox) } }
+                    ChannelHint(String(localized: "Connected with \(provider) to send only. opendesk can't read the mailbox. Reconnect if access was revoked."))
+                    if admin { ChannelRowButton(title: String(localized: "Reconnect")) { openWeb(mailbox) } }
                 }
                 if mailbox.inboundKind == "forwarding", !mailbox.sendOnly, draft.outbound != "smtp", admin {
-                    ChannelHint("Replies go out from \(mailbox.email) itself. Connecting only lets opendesk send as this address. It does not read the mailbox. Connecting opens the web app.")
-                    ChannelRowButton(title: "Send with Google or Microsoft") { openWeb(mailbox) }
+                    ChannelHint(String(localized: "Replies go out from \(mailbox.email) itself. Connecting only lets opendesk send as this address. It does not read the mailbox. Connecting opens the web app."))
+                    ChannelRowButton(title: String(localized: "Send with Google or Microsoft")) { openWeb(mailbox) }
                 }
                 if draft.outbound == "smtp", admin {
-                    ChannelServerFields(title: "SMTP server", host: $draft.smtpHost, port: $draft.smtpPort, security: $draft.smtpTLS, hostPrompt: "smtp.company.com", tlsPort: 465, starttlsPort: 587)
-                    ODTextField(label: "Username", text: $draft.smtpUser, prompt: mailbox.email, keyboard: .emailAddress)
-                    ODTextField(label: "Password", text: $draft.smtpPassword, prompt: "••••••••", secure: true, contentType: .password)
-                    ChannelHint(draft.smtpPasswordNeeded(mailbox) ? "Enter the password for this server." : "Leave empty to keep the saved one.")
+                    ChannelServerFields(title: String(localized: "SMTP server"), host: $draft.smtpHost, port: $draft.smtpPort, security: $draft.smtpTLS, hostPrompt: "smtp.company.com", tlsPort: 465, starttlsPort: 587)
+                    ODTextField(label: String(localized: "Username"), text: $draft.smtpUser, prompt: mailbox.email, keyboard: .emailAddress)
+                    ODTextField(label: String(localized: "Password"), text: $draft.smtpPassword, prompt: "••••••••", secure: true, contentType: .password)
+                    ChannelHint(draft.smtpPasswordNeeded(mailbox) ? String(localized: "Enter the password for this server.") : String(localized: "Leave empty to keep the saved one."))
                     if MailboxKinds.isMicrosoft(mailbox.config.mailHost) {
                         Notice(text: "Microsoft is phasing out password sign-in for SMTP AUTH in Exchange Online, and many admins already have it off. If the sign-in is refused, send with Microsoft or through a sending service instead.", tone: .amber, symbol: "exclamationmark.triangle")
                     }
@@ -274,20 +274,20 @@ struct MailboxDetailView: View {
     // MARK: Names and addresses
 
     private func names(_ mailbox: SettingsMailbox) -> some View {
-        ChannelForm(title: "Name and addresses", footer: "How this mailbox appears to your team and to customers.") {
-            ODTextField(label: "Name", text: $draft.name, prompt: "Support")
-            ChannelHint("Shown to your team.")
-            if draft.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: "Give the mailbox a name, like Support.") }
-            ODTextField(label: "Sender name", text: $draft.displayName, prompt: draft.name)
-            ChannelHint("Fills {mailbox} in the From name. Empty uses the name.")
+        ChannelForm(title: String(localized: "Name and addresses"), footer: String(localized: "How this mailbox appears to your team and to customers.")) {
+            ODTextField(label: String(localized: "Name"), text: $draft.name, prompt: String(localized: "Support"))
+            ChannelHint(String(localized: "Shown to your team."))
+            if draft.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: String(localized: "Give the mailbox a name, like Support.")) }
+            ODTextField(label: String(localized: "Sender name"), text: $draft.displayName, prompt: draft.name)
+            ChannelHint(String(localized: "Fills {mailbox} in the From name. Empty uses the name."))
             if store.brands.count > 1 {
-                ChannelMenuField(label: "Brand", value: store.brands.first { $0.id == draft.brandID }?.name ?? "Default brand", hint: "Tickets to this address belong to this brand, and its replies carry the brand's name and logo.") {
+                ChannelMenuField(label: String(localized: "Brand"), value: store.brands.first { $0.id == draft.brandID }?.name ?? "Default brand", hint: String(localized: "Tickets to this address belong to this brand, and its replies carry the brand's name and logo.")) {
                     ForEach(store.brands) { brand in Button(brand.name) { draft.brandID = brand.id } }
                 }
             }
-            ChannelTeamMenu(label: "New tickets to this address go to", teamID: $draft.teamID, hint: "The team that owns email to this address. Routing rules can still send a ticket elsewhere.")
+            ChannelTeamMenu(label: String(localized: "New tickets to this address go to"), teamID: $draft.teamID, hint: String(localized: "The team that owns email to this address. Routing rules can still send a ticket elsewhere."))
             VStack(alignment: .leading, spacing: 6) {
-                ODTextField(label: "From name", text: $draft.fromNameFormat, prompt: "{agent} at {mailbox}")
+                ODTextField(label: String(localized: "From name"), text: $draft.fromNameFormat, prompt: String(localized: "{agent} at {mailbox}"))
                 FlowLayout(spacing: 6) {
                     ForEach(["{agent}", "{agent_first}", "{team}", "{brand}", "{mailbox}"], id: \.self) { variable in
                         Button(variable) { draft.fromNameFormat += (draft.fromNameFormat.isEmpty || draft.fromNameFormat.hasSuffix(" ") ? "" : " ") + variable }
@@ -295,8 +295,8 @@ struct MailboxDetailView: View {
                             .buttonStyle(ChipButtonStyle())
                     }
                 }
-                ChannelHint("What customers see as the sender. Tap a variable to add it. Empty uses {agent} at {mailbox}.")
-                if !draft.fromNameValid { FormError(text: "Fix the From name first: use plain text and the variables above.") }
+                ChannelHint(String(localized: "What customers see as the sender. Tap a variable to add it. Empty uses {agent} at {mailbox}."))
+                if !draft.fromNameValid { FormError(text: String(localized: "Fix the From name first: use plain text and the variables above.")) }
             }
         }
         .disabled(!admin)
@@ -305,7 +305,7 @@ struct MailboxDetailView: View {
     // MARK: Aliases
 
     private func aliases(_ mailbox: SettingsMailbox) -> some View {
-        ChannelForm(title: "Aliases", footer: "Other addresses that deliver into this mailbox, like help@ or a side project's hello@. Each works like a mailbox of its own, with its own sender name, signature, team and brand. Aliases are free on every plan and don't count as mailboxes. Up to 20.") {
+        ChannelForm(title: String(localized: "Aliases"), footer: String(localized: "Other addresses that deliver into this mailbox, like help@ or a side project's hello@. Each works like a mailbox of its own, with its own sender name, signature, team and brand. Aliases are free on every plan and don't count as mailboxes. Up to 20.")) {
             ChannelChipEditor(label: "", items: $draft.aliases, placeholder: "help@company.com", empty: "No aliases", max: 20, disabled: !admin) { text, _ in
                 let clean = text.lowercased()
                 guard ChannelValidate.email(clean) else { return .failure(ChannelChipProblem("That doesn't look like an email address.")) }
@@ -344,12 +344,12 @@ struct MailboxDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("From Gmail").font(ODFont.sans(14, weight: .semibold)).foregroundStyle(Theme.fg)
             if !sendAs.readable {
-                ChannelHint("Google doesn't share this account's other send-as addresses with a send-only connection. Add them above by hand.")
+                ChannelHint(String(localized: "Google doesn't share this account's other send-as addresses with a send-only connection. Add them above by hand."))
             } else {
                 ChannelHint("Other addresses \(mailbox.config.oauthEmail.isEmpty ? mailbox.email : mailbox.config.oauthEmail) can send as in Gmail. Add one to receive and answer its mail here." + (sendAs.checkedAt.map { " Checked \(Format.relLong($0))." } ?? ""))
                 let others = sendAs.addresses.filter { $0.email.lowercased() != mailbox.email.lowercased() }
                 if others.isEmpty {
-                    ChannelHint("Gmail lists no other addresses.")
+                    ChannelHint(String(localized: "Gmail lists no other addresses."))
                 } else {
                     ForEach(others, id: \.email) { address in
                         HStack {
@@ -360,19 +360,19 @@ struct MailboxDetailView: View {
                             } else if !address.verified {
                                 Text("Waiting for confirmation in Gmail").font(ODFont.footnote).foregroundStyle(Theme.fg3)
                             } else {
-                                ChannelRowButton(title: "Add") { draft.aliases.append(address.email.lowercased()) }
+                                ChannelRowButton(title: String(localized: "Add")) { draft.aliases.append(address.email.lowercased()) }
                                     .accessibilityLabel("Add \(address.email) as an alias")
                             }
                         }
                     }
                 }
-                ChannelRowButton(title: "Check again", busy: checkingSendAs) {
+                ChannelRowButton(title: String(localized: "Check again"), busy: checkingSendAs) {
                     checkingSendAs = true
                     Task {
                         do {
                             try await store.checkSendAs(mailbox.id)
                             if let fresh = store.mailbox(mailbox.id) { self.mailbox = fresh }
-                            env.toasts.show("Checked Gmail's send-as addresses", kind: .success)
+                            env.toasts.show(String(localized: "Checked Gmail's send-as addresses"), kind: .success)
                         } catch {
                             env.toasts.error(error)
                         }
@@ -388,8 +388,8 @@ struct MailboxDetailView: View {
     // MARK: Contact forms
 
     private func contactForms(_ mailbox: SettingsMailbox) -> some View {
-        ChannelForm(title: "Contact forms", footer: "Add the address your website's contact form sends from. When its email passes the sender check, the visitor who filled in the form becomes the contact and replies go to them.") {
-            ChannelChipEditor(label: "", items: $draft.trusted, placeholder: "forms@company.com or @company.com", empty: "No contact forms. Enter an address or @domain.", max: 50, disabled: !admin) { text, _ in
+        ChannelForm(title: String(localized: "Contact forms"), footer: String(localized: "Add the address your website's contact form sends from. When its email passes the sender check, the visitor who filled in the form becomes the contact and replies go to them.")) {
+            ChannelChipEditor(label: "", items: $draft.trusted, placeholder: String(localized: "forms@company.com or @company.com"), empty: "No contact forms. Enter an address or @domain.", max: 50, disabled: !admin) { text, _ in
                 let clean = text.lowercased()
                 if clean.hasPrefix("@") {
                     let domain = String(clean.dropFirst())
@@ -409,22 +409,22 @@ struct MailboxDetailView: View {
     // MARK: Signature and auto-reply
 
     private var signature: some View {
-        ChannelForm(title: "Signature", footer: "Added below every reply sent from this address, unless the ticket's team has its own. Include each sender's own lines with {{ agent.signature }}.") {
-            AccountTextEditor(label: "Signature", text: $draft.signature.text, prompt: "The Support team at Company", minHeight: 100)
+        ChannelForm(title: String(localized: "Signature"), footer: String(localized: "Added below every reply sent from this address, unless the ticket's team has its own. Include each sender's own lines with {{ agent.signature }}.")) {
+            AccountTextEditor(label: String(localized: "Signature"), text: $draft.signature.text, prompt: String(localized: "The Support team at Company"), minHeight: 100)
             if draft.signature.originalHTML.contains("<img") || draft.signature.originalHTML.contains("<table") {
-                ChannelHint("This signature has images or a layout from the web app. Editing it here saves it as plain text.")
+                ChannelHint(String(localized: "This signature has images or a layout from the web app. Editing it here saves it as plain text."))
             }
         }
         .disabled(!admin)
     }
 
     private var autoReply: some View {
-        ChannelForm(title: "Auto-reply", footer: "Sent once when a customer opens a new ticket by email.") {
+        ChannelForm(title: String(localized: "Auto-reply"), footer: String(localized: "Sent once when a customer opens a new ticket by email.")) {
             Toggle("Send an automatic reply", isOn: $draft.autoReplyEnabled).font(ODFont.sans(15.5)).tint(Tone.green.solid)
             if draft.autoReplyEnabled {
-                ODTextField(label: "Subject", text: $draft.autoReplySubject, prompt: "We got your message")
-                AccountTextEditor(label: "Message", text: $draft.autoReply.text, prompt: "Thanks for writing in. We usually reply within a few hours.", minHeight: 120)
-                ChannelHint("Variables like {{ ticket.number }} and {{ contact.first_name }} are filled in. Sender variables, like the agent's name, are empty in auto-replies.")
+                ODTextField(label: String(localized: "Subject"), text: $draft.autoReplySubject, prompt: String(localized: "We got your message"))
+                AccountTextEditor(label: String(localized: "Message"), text: $draft.autoReply.text, prompt: String(localized: "Thanks for writing in. We usually reply within a few hours."), minHeight: 120)
+                ChannelHint(String(localized: "Variables like {{ ticket.number }} and {{ contact.first_name }} are filled in. Sender variables, like the agent's name, are empty in auto-replies."))
             }
         }
         .disabled(!admin)
@@ -435,12 +435,12 @@ struct MailboxDetailView: View {
     private var ollie: some View {
         let name = store.bots.first { $0.id == draft.botID }?.name ?? env.directory.ai.assistantName ?? "Ollie"
         let aiOn = env.directory.ai.enabled
-        return AccountSection(title: name, footer: aiOn ? "Let \(name) answer emails to this mailbox from your knowledge." : "AI is off for this workspace. Turn it on in Settings > AI.") {
-            AccountToggleRow(symbol: "sparkles", tone: .violet, title: "\(name) answers emails to this mailbox", subtitle: "Off by default. Spam, auto-replies, lists and mail from your team are never answered.", isOn: $draft.aiAnswers, disabled: !admin || (!aiOn && !draft.aiAnswers))
+        return AccountSection(title: name, footer: aiOn ? String(localized: "Let \(name) answer emails to this mailbox from your knowledge.") : String(localized: "AI is off for this workspace. Turn it on in Settings > AI.")) {
+            AccountToggleRow(symbol: "sparkles", tone: .violet, title: String(localized: "\(name) answers emails to this mailbox"), subtitle: String(localized: "Off by default. Spam, auto-replies, lists and mail from your team are never answered."), isOn: $draft.aiAnswers, disabled: !admin || (!aiOn && !draft.aiAnswers))
             if draft.aiAnswers {
                 if !store.bots.isEmpty {
                     AccountDivider()
-                    ChannelMenuRow(title: "Bot", value: store.bots.first { $0.id == draft.botID }?.name ?? "Default bot", disabled: !admin) {
+                    ChannelMenuRow(title: String(localized: "Bot"), value: store.bots.first { $0.id == draft.botID }?.name ?? "Default bot", disabled: !admin) {
                         Button("Default bot") { draft.botID = nil }
                         ForEach(store.bots) { bot in Button(bot.name) { draft.botID = bot.id } }
                     }
@@ -451,12 +451,12 @@ struct MailboxDetailView: View {
                     AccountSegmented(options: ["draft", "send"], selection: $draft.aiMode) { $0 == "draft" ? "Draft for review" : "Send automatically" }
                         .disabled(!admin)
                     ChannelHint(draft.aiMode == "draft"
-                        ? "\(name) writes a suggested reply on the ticket. A teammate sends it with one click, edits or discards it."
-                        : "\(name) replies by email right away and hands the email to your team when unsure.")
+                        ? String(localized: "\(name) writes a suggested reply on the ticket. A teammate sends it with one click, edits or discards it.")
+                        : String(localized: "\(name) replies by email right away and hands the email to your team when unsure."))
                 }
                 .padding(14)
                 AccountDivider()
-                AccountToggleRow(title: "Only outside business hours", subtitle: "During business hours your team answers as usual.", isOn: $draft.aiOutsideHours, disabled: !admin)
+                AccountToggleRow(title: String(localized: "Only outside business hours"), subtitle: String(localized: "During business hours your team answers as usual."), isOn: $draft.aiOutsideHours, disabled: !admin)
                 AccountDivider()
                 Text("When \(name) can't help, the ticket waits for your team, unassigned.")
                     .font(ODFont.footnote).foregroundStyle(Theme.fg3).padding(14)
@@ -472,21 +472,21 @@ struct MailboxDetailView: View {
         let defaultReplyTo = workspace?.collabTicketReplyTo ?? "address"
         let domains = Set(([mailbox.email] + draft.aliases).compactMap { $0.split(separator: "@").last.map(String.init) }).sorted().joined(separator: ", ")
         let allowed = draft.personal.enabled ?? defaultOn
-        return AccountSection(title: "Replies from members' own addresses", footer: "With Collab, members can answer this address's tickets from one of their own mail accounts, one reply at a time. The customer's answers still come back to the ticket.") {
-            ChannelMenuRow(title: "Allowed", subtitle: allowed ? "Members can pick one of their own addresses in the reply box on this address's tickets." : "Replies on this address's tickets always go from this address.", value: draft.personal.enabled.map { $0 ? "On" : "Off" } ?? "Default (\(defaultOn ? "On" : "Off"))", disabled: !admin) {
+        return AccountSection(title: String(localized: "Replies from members' own addresses"), footer: String(localized: "With Collab, members can answer this address's tickets from one of their own mail accounts, one reply at a time. The customer's answers still come back to the ticket.")) {
+            ChannelMenuRow(title: String(localized: "Allowed"), subtitle: allowed ? String(localized: "Members can pick one of their own addresses in the reply box on this address's tickets.") : String(localized: "Replies on this address's tickets always go from this address."), value: draft.personal.enabled.map { $0 ? "On" : "Off" } ?? "Default (\(defaultOn ? "On" : "Off"))", disabled: !admin) {
                 Button("Default (\(defaultOn ? "On" : "Off"))") { draft.personal.enabled = nil }
                 Button("On") { draft.personal.enabled = true }
                 Button("Off") { draft.personal.enabled = false }
             }
             if allowed {
                 AccountDivider(tiles: false)
-                ChannelMenuRow(title: "Answers go to", subtitle: "Where the customer's answers go unless the member picks another. Either way they come back to the ticket.", value: draft.personal.replyTo.map { $0 == "mailbox" ? "This address" : "Their address" } ?? "Default (\(defaultReplyTo == "mailbox" ? "This address" : "Their address"))", disabled: !admin) {
+                ChannelMenuRow(title: String(localized: "Answers go to"), subtitle: String(localized: "Where the customer's answers go unless the member picks another. Either way they come back to the ticket."), value: draft.personal.replyTo.map { $0 == "mailbox" ? "This address" : "Their address" } ?? "Default (\(defaultReplyTo == "mailbox" ? "This address" : "Their address"))", disabled: !admin) {
                     Button("Default (\(defaultReplyTo == "mailbox" ? "This address" : "Their address"))") { draft.personal.replyTo = nil }
                     Button("Their address") { draft.personal.replyTo = "address" }
                     Button("This address") { draft.personal.replyTo = "mailbox" }
                 }
                 AccountDivider(tiles: false)
-                ChannelMenuRow(title: "Which addresses", subtitle: draft.personal.accounts == "shared" ? "Only accounts shared with the team, never someone's private mail." : draft.personal.accounts == "domain" ? "Only addresses at \(domains)." : "Any address of an account the member can send from, private or shared.", value: draft.personal.accounts == "shared" ? "Shared accounts" : draft.personal.accounts == "domain" ? "At \(domains)" : "Any", disabled: !admin) {
+                ChannelMenuRow(title: String(localized: "Which addresses"), subtitle: draft.personal.accounts == "shared" ? "Only accounts shared with the team, never someone's private mail." : draft.personal.accounts == "domain" ? String(localized: "Only addresses at \(domains).") : String(localized: "Any address of an account the member can send from, private or shared."), value: draft.personal.accounts == "shared" ? "Shared accounts" : draft.personal.accounts == "domain" ? "At \(domains)" : "Any", disabled: !admin) {
                     Button("Any") { draft.personal.accounts = "any" }
                     Button("Shared accounts") { draft.personal.accounts = "shared" }
                     Button("At \(domains)") { draft.personal.accounts = "domain" }
@@ -498,8 +498,8 @@ struct MailboxDetailView: View {
     // MARK: Danger zone
 
     private func danger(_ mailbox: SettingsMailbox) -> some View {
-        AccountSection(title: "Danger zone") {
-            ChannelActionRow(title: mailbox.disabled ? "Enable mailbox" : "Disable mailbox", subtitle: mailbox.disabled ? "Start receiving and sending mail again." : "Stop syncing and sending without removing anything.", button: mailbox.disabled ? "Enable" : "Disable") {
+        AccountSection(title: String(localized: "Danger zone")) {
+            ChannelActionRow(title: mailbox.disabled ? String(localized: "Enable mailbox") : String(localized: "Disable mailbox"), subtitle: mailbox.disabled ? String(localized: "Start receiving and sending mail again.") : String(localized: "Stop syncing and sending without removing anything."), button: mailbox.disabled ? "Enable" : "Disable") {
                 Task {
                     do {
                         self.mailbox = try await store.patch(mailbox.id, ["status": .string(mailbox.disabled ? "active" : "disabled")])
@@ -510,7 +510,7 @@ struct MailboxDetailView: View {
                 }
             }
             AccountDivider(tiles: false)
-            ChannelActionRow(title: "Remove mailbox", subtitle: "Existing tickets stay. New mail to this address stops arriving.", button: "Remove", buttonTone: .red) { askRemove(mailbox) }
+            ChannelActionRow(title: String(localized: "Remove mailbox"), subtitle: String(localized: "Existing tickets stay. New mail to this address stops arriving."), button: "Remove", buttonTone: .red) { askRemove(mailbox) }
         }
     }
 
@@ -526,19 +526,19 @@ struct MailboxDetailView: View {
             do {
                 testResult = try await store.test(id)
             } catch {
-                env.toasts.show("The test couldn't run", kind: .error)
+                env.toasts.show(String(localized: "The test couldn't run"), kind: .error)
             }
             testing = false
         }
     }
 
     private func askForwarding(_ mailbox: SettingsMailbox) {
-        confirm = AccountConfirm(title: "Switch to forwarding?", message: "opendesk stops signing in to \(mailbox.email) to fetch mail and gives it an address to forward to. New mail arrives once the forward is set up. Replies still go out the way they do now.", confirmTitle: "Switch to forwarding", destructive: false) {
+        confirm = AccountConfirm(title: String(localized: "Switch to forwarding?"), message: String(localized: "opendesk stops signing in to \(mailbox.email) to fetch mail and gives it an address to forward to. New mail arrives once the forward is set up. Replies still go out the way they do now."), confirmTitle: String(localized: "Switch to forwarding"), destructive: false) {
             do {
                 self.mailbox = try await store.patch(mailbox.id, ["inbound_kind": .string("forwarding")])
                 await load()
                 Haptics.success()
-                env.toasts.show("Switched to forwarding. Set up the forward below.", kind: .success)
+                env.toasts.show(String(localized: "Switched to forwarding. Set up the forward below."), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -548,11 +548,11 @@ struct MailboxDetailView: View {
     private func askRemove(_ mailbox: SettingsMailbox) {
         Task {
             let usage = await store.usage(mailbox.id)
-            confirm = AccountConfirm(title: "Remove mailbox?", message: MailboxSettingsStore.removeMessage(mailbox, usage: usage), confirmTitle: "Remove") {
+            confirm = AccountConfirm(title: String(localized: "Remove mailbox?"), message: MailboxSettingsStore.removeMessage(mailbox, usage: usage), confirmTitle: String(localized: "Remove")) {
                 do {
                     try await store.remove(mailbox.id)
                     Haptics.success()
-                    env.toasts.show("Mailbox removed", kind: .success)
+                    env.toasts.show(String(localized: "Mailbox removed"), kind: .success)
                     if !env.router.accountPath.isEmpty { env.router.accountPath.removeLast() }
                 } catch {
                     env.toasts.error(error)
@@ -573,7 +573,7 @@ struct MailboxDetailView: View {
                 original = draft
                 testResult = nil
                 Haptics.success()
-                env.toasts.show("Mailbox saved", kind: .success)
+                env.toasts.show(String(localized: "Mailbox saved"), kind: .success)
             } catch {
                 Haptics.error()
                 saveError = (error as? APIError)?.detail ?? error.userMessage
@@ -596,17 +596,17 @@ private struct MailboxAliasSheet: View {
     let disabled: Bool
 
     var body: some View {
-        ChannelSheet(title: alias, subtitle: "Works like a mailbox of its own.") {
-            ODTextField(label: "Sender name", text: Binding(get: { draft.aliasNames[alias] ?? "" }, set: { draft.aliasNames[alias] = String($0.prefix(64)) }), prompt: "")
-            ChannelHint("What {mailbox} reads in the From name. Empty uses the mailbox's.")
-            ChannelTeamMenu(label: "New tickets go to", teamID: Binding(get: { draft.aliasTeams[alias] }, set: { draft.aliasTeams[alias] = $0 }))
+        ChannelSheet(title: alias, subtitle: String(localized: "Works like a mailbox of its own.")) {
+            ODTextField(label: String(localized: "Sender name"), text: Binding(get: { draft.aliasNames[alias] ?? "" }, set: { draft.aliasNames[alias] = String($0.prefix(64)) }), prompt: "")
+            ChannelHint(String(localized: "What {mailbox} reads in the From name. Empty uses the mailbox's."))
+            ChannelTeamMenu(label: String(localized: "New tickets go to"), teamID: Binding(get: { draft.aliasTeams[alias] }, set: { draft.aliasTeams[alias] = $0 }))
             if brands.count > 1 {
-                ChannelMenuField(label: "Brand", value: brands.first { $0.id == draft.aliasBrands[alias] }?.name ?? "The mailbox's brand", hint: "New tickets to this alias take this brand's emails, help center and survey.") {
+                ChannelMenuField(label: String(localized: "Brand"), value: brands.first { $0.id == draft.aliasBrands[alias] }?.name ?? "The mailbox's brand", hint: String(localized: "New tickets to this alias take this brand's emails, help center and survey.")) {
                     Button("The mailbox's brand") { draft.aliasBrands[alias] = nil }
                     ForEach(brands) { brand in Button(brand.name) { draft.aliasBrands[alias] = brand.id } }
                 }
             }
-            ChannelHint("Changes are saved with the mailbox. The alias's own signature is edited in the web app.")
+            ChannelHint(String(localized: "Changes are saved with the mailbox. The alias's own signature is edited in the web app."))
         }
         .disabled(disabled)
     }
@@ -774,11 +774,11 @@ enum MailboxForwarding {
 
     static func title(_ tab: String) -> String {
         switch tab {
-        case "gmail": "Gmail"
-        case "workspace": "Google Workspace"
-        case "microsoft": "Microsoft 365"
-        case "outlook": "Outlook.com"
-        default: "Other"
+        case "gmail": String(localized: "Gmail")
+        case "workspace": String(localized: "Google Workspace")
+        case "microsoft": String(localized: "Microsoft 365")
+        case "outlook": String(localized: "Outlook.com")
+        default: String(localized: "Other")
         }
     }
 

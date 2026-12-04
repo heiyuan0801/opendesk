@@ -42,7 +42,7 @@ struct BotLookEditor: View {
                 grid("Accessory", BotLook.accessories, names: Self.accessoryNames, value: \.accessory)
                 if look.showsAccent { accent }
                 Panel {
-                    AccountToggleRow(title: "Blush", subtitle: "Rosy cheeks.", isOn: $look.blush)
+                    AccountToggleRow(title: String(localized: "Blush"), subtitle: String(localized: "Rosy cheeks."), isOn: $look.blush)
                 }
             }
             if look.kind != "image" {
@@ -144,15 +144,15 @@ struct BotLookEditor: View {
                     }
                 }
                 HStack(spacing: 12) {
-                    BotHexField(label: look.gradient ? "From" : "Custom colour", value: $look.color)
-                    if look.gradient { BotHexField(label: "To", value: $look.to) }
+                    BotHexField(label: look.gradient ? String(localized: "From") : String(localized: "Custom colour"), value: $look.color)
+                    if look.gradient { BotHexField(label: String(localized: "To"), value: $look.to) }
                 }
             }
         }
     }
 
     private var accent: some View {
-        group("Accent", hint: "Used for accessories and the ring.") {
+        group("Accent", hint: String(localized: "Used for accessories and the ring.")) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     ForEach(BotLook.accents, id: \.self) { colour in
@@ -170,13 +170,13 @@ struct BotLookEditor: View {
                         .accessibilityLabel(colour)
                     }
                 }
-                BotHexField(label: "Custom accent", value: $look.accent)
+                BotHexField(label: String(localized: "Custom accent"), value: $look.accent)
             }
         }
     }
 
     private var emoji: some View {
-        group("Emoji", hint: "One emoji.") {
+        group("Emoji", hint: String(localized: "One emoji.")) {
             VStack(alignment: .leading, spacing: 10) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 8), spacing: 4) {
                     ForEach(BotLook.emojiPicks, id: \.self) { pick in
@@ -213,7 +213,7 @@ struct BotLookEditor: View {
     }
 
     private var picture: some View {
-        group("Picture", hint: "A square PNG, JPEG or WebP works best.") {
+        group("Picture", hint: String(localized: "A square PNG, JPEG or WebP works best.")) {
             HStack(spacing: 14) {
                 ZStack {
                     if let image {
@@ -350,7 +350,7 @@ struct BotPersonalityEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
-                AgentGroupTitle(title: "Tone", hint: "How the bot sounds. It never changes what the bot is allowed to do.")
+                AgentGroupTitle(title: String(localized: "Tone"), hint: String(localized: "How the bot sounds. It never changes what the bot is allowed to do."))
                 Panel {
                     ForEach(Array(Self.tones.enumerated()), id: \.element) { index, tone in
                         if index > 0 { AccountDivider(tiles: false) }
@@ -359,19 +359,19 @@ struct BotPersonalityEditor: View {
                     }
                 }
                 if personality.tone == "custom" {
-                    AgentField(label: "Describe the voice", text: $personality.customTone, prompt: "Calm, a little nerdy, explains the why", max: BotLimits.customTone, problem: AgentText.trimmed(personality.customTone).isEmpty ? "Required" : nil)
+                    AgentField(label: String(localized: "Describe the voice"), text: $personality.customTone, prompt: String(localized: "Calm, a little nerdy, explains the why"), max: BotLimits.customTone, problem: AgentText.trimmed(personality.customTone).isEmpty ? "Required" : nil)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                AgentGroupTitle(title: "Reply length", hint: lengthHint)
+                AgentGroupTitle(title: String(localized: "Reply length"), hint: lengthHint)
                 AccountSegmented(options: ["short", "medium", "detailed"], selection: $personality.replyLength, label: { $0.capitalized })
             }
             VStack(alignment: .leading, spacing: 8) {
-                AgentGroupTitle(title: "Emoji", hint: emojiHint)
+                AgentGroupTitle(title: String(localized: "Emoji"), hint: emojiHint)
                 AccountSegmented(options: ["none", "some", "lots"], selection: $personality.emoji, label: { $0.capitalized })
             }
             VStack(alignment: .leading, spacing: 8) {
-                AgentGroupTitle(title: "Language", hint: "Auto answers in the customer's language.")
+                AgentGroupTitle(title: String(localized: "Language"), hint: String(localized: "Auto answers in the customer's language."))
                 Menu {
                     Picker("Language", selection: $language) {
                         Text("Auto").tag("")
@@ -391,16 +391,16 @@ struct BotPersonalityEditor: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
                 }
             }
-            AgentField(label: "Greeting", text: $personality.greeting, prompt: "Hi! I'm here to help. What can I do for you?", hint: "The first message visitors see in the widget.", multiline: true, problem: BotLimits.multilineProblem(personality.greeting, max: BotLimits.greeting))
-            AgentField(label: "Handoff message", text: $personality.handoffMessage, prompt: "I'm bringing in someone from the team. They'll reply here.", hint: "What it says when it passes the chat to your team.", multiline: true, problem: BotLimits.multilineProblem(personality.handoffMessage, max: BotLimits.handoff))
-            AgentField(label: "Email sign-off", text: $personality.signOff, prompt: "Best,\nThe Acme support team", hint: "How it signs emails. Leave empty to sign with its name.", multiline: true, problem: BotLimits.multilineProblem(personality.signOff, max: BotLimits.signOff))
+            AgentField(label: String(localized: "Greeting"), text: $personality.greeting, prompt: String(localized: "Hi! I'm here to help. What can I do for you?"), hint: String(localized: "The first message visitors see in the widget."), multiline: true, problem: BotLimits.multilineProblem(personality.greeting, max: BotLimits.greeting))
+            AgentField(label: String(localized: "Handoff message"), text: $personality.handoffMessage, prompt: String(localized: "I'm bringing in someone from the team. They'll reply here."), hint: String(localized: "What it says when it passes the chat to your team."), multiline: true, problem: BotLimits.multilineProblem(personality.handoffMessage, max: BotLimits.handoff))
+            AgentField(label: String(localized: "Email sign-off"), text: $personality.signOff, prompt: String(localized: "Best,\nThe Acme support team"), hint: String(localized: "How it signs emails. Leave empty to sign with its name."), multiline: true, problem: BotLimits.multilineProblem(personality.signOff, max: BotLimits.signOff))
             VStack(alignment: .leading, spacing: 6) {
-                AgentField(label: "Instructions", text: $personality.instructions, prompt: "We sell project management software. Point billing questions to the billing page. Never promise delivery dates.", hint: "What the bot should know about your product and how to help. Rules and guardrails always come first.", multiline: true, problem: personality.instructions.count > BotLimits.instructions ? "Up to \(BotLimits.instructions) characters" : nil)
+                AgentField(label: String(localized: "Instructions"), text: $personality.instructions, prompt: String(localized: "We sell project management software. Point billing questions to the billing page. Never promise delivery dates."), hint: String(localized: "What the bot should know about your product and how to help. Rules and guardrails always come first."), multiline: true, problem: personality.instructions.count > BotLimits.instructions ? "Up to \(BotLimits.instructions) characters" : nil)
                 Button("Add articles and sources in Knowledge") { env.router.accountPath.append(.setting(.knowledge)) }
                     .font(ODFont.sans(13, weight: .medium))
                     .foregroundStyle(Tone.violet.text)
             }
-            AgentChipEditor(label: "Topics it declines", hint: "On top of the topics every bot declines.", items: $personality.blockedTopics, max: BotLimits.topics, prompt: "Add a topic", empty: "No extra topics", check: BotLimits.topicProblem)
+            AgentChipEditor(label: String(localized: "Topics it declines"), hint: String(localized: "On top of the topics every bot declines."), items: $personality.blockedTopics, max: BotLimits.topics, prompt: String(localized: "Add a topic"), empty: "No extra topics", check: BotLimits.topicProblem)
         }
     }
 

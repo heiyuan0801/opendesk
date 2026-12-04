@@ -8,7 +8,7 @@ struct AgentOverviewSettings: View {
     enum Range: Int, CaseIterable, Hashable {
         case week = 7, month = 30, quarter = 90
 
-        var title: String { "\(rawValue) days" }
+        var title: String { String(localized: "\(rawValue) days") }
     }
 
     @Environment(AppEnvironment.self) private var env
@@ -27,7 +27,7 @@ struct AgentOverviewSettings: View {
 
     var body: some View {
         let store = env.agent
-        AccountPage(title: "AI agent", spacing: 22) {
+        AccountPage(title: String(localized: "AI agent"), spacing: 22) {
             AgentIntro(text: "How the agent did in the chat widget: what it resolved, when it handed off, and what it couldn't answer.")
             AgentSetupPanel()
             if store.config != nil, !store.behaviour.widgetAnswers {
@@ -53,7 +53,7 @@ struct AgentOverviewSettings: View {
         } else if let report {
             if report.conversations == 0 && report.replies == 0 {
                 Panel {
-                    EmptyState(title: "No agent conversations in this range", message: "When the agent answers chat widget visitors, its conversations, handoffs and ratings show up here.", actionTitle: "Try it in the playground", action: { env.router.accountPath.append(.setting(.playground)) }) {
+                    EmptyState(title: String(localized: "No agent conversations in this range"), message: String(localized: "When the agent answers chat widget visitors, its conversations, handoffs and ratings show up here."), actionTitle: String(localized: "Try it in the playground"), action: { env.router.accountPath.append(.setting(.playground)) }) {
                         OllieMark(size: 30)
                     }
                     Button("Set up behaviour") { env.router.accountPath.append(.setting(.behaviour)) }
@@ -73,7 +73,7 @@ struct AgentOverviewSettings: View {
                 .motion(Motion.fade, value: loading)
             }
         } else if let error {
-            Panel { ErrorState(title: "Couldn't load the report", message: error) { Task { await reload(store) } } }
+            Panel { ErrorState(title: String(localized: "Couldn't load the report"), message: error) { Task { await reload(store) } } }
         }
     }
 
@@ -81,25 +81,25 @@ struct AgentOverviewSettings: View {
         let rate: (Int) -> String = { n in d.conversations > 0 ? AgentText.percent(n, of: d.conversations) : "–" }
         let rated = d.ratingsUp + d.ratingsDown
         return AgentStatGrid {
-            AgentStat(label: "Conversations", value: d.conversations.formatted(), hint: Format.plural(d.replies, "reply", "replies"), tone: .violet)
-            AgentStat(label: "Resolved", value: rate(d.resolved), hint: "\(d.resolved.formatted()) without a person", tone: .green)
-            AgentStat(label: "Handoffs", value: d.handoffs.formatted(), hint: "\(rate(d.handoffs)) of conversations", tone: .amber)
-            AgentStat(label: "Rated helpful", value: rated > 0 ? AgentText.percent(d.ratingsUp, of: rated) : "–", hint: "\(d.ratingsUp) helpful · \(d.ratingsDown) not helpful")
-            AgentStat(label: "Spent", value: AgentText.usd(d.usd), hint: "AI usage of the agent's replies")
+            AgentStat(label: String(localized: "Conversations"), value: d.conversations.formatted(), hint: Format.plural(d.replies, "reply", "replies"), tone: .violet)
+            AgentStat(label: String(localized: "Resolved"), value: rate(d.resolved), hint: String(localized: "\(d.resolved.formatted()) without a person"), tone: .green)
+            AgentStat(label: String(localized: "Handoffs"), value: d.handoffs.formatted(), hint: String(localized: "\(rate(d.handoffs)) of conversations"), tone: .amber)
+            AgentStat(label: String(localized: "Rated helpful"), value: rated > 0 ? AgentText.percent(d.ratingsUp, of: rated) : "–", hint: String(localized: "\(d.ratingsUp) helpful · \(d.ratingsDown) not helpful"))
+            AgentStat(label: String(localized: "Spent"), value: AgentText.usd(d.usd), hint: String(localized: "AI usage of the agent's replies"))
         }
     }
 
     private func tools(_ d: AgentReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                AgentGroupTitle(title: "Tools", hint: "Calls the agent made to your connected tools.")
+                AgentGroupTitle(title: String(localized: "Tools"), hint: String(localized: "Calls the agent made to your connected tools."))
                 Spacer()
                 Button("Manage tools") { env.router.accountPath.append(.setting(.tools)) }
                     .buttonStyle(ChipButtonStyle())
             }
             Panel {
                 if d.tools.isEmpty {
-                    EmptyState(symbol: "wrench.and.screwdriver", title: "No tool calls", message: "Connect an MCP server so the agent can look up orders, accounts and more.")
+                    EmptyState(symbol: "wrench.and.screwdriver", title: String(localized: "No tool calls"), message: String(localized: "Connect an MCP server so the agent can look up orders, accounts and more."))
                 } else {
                     HStack {
                         Text("Tool").frame(maxWidth: .infinity, alignment: .leading)
@@ -137,10 +137,10 @@ struct AgentOverviewSettings: View {
 
     private func gaps(_ d: AgentReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            AgentGroupTitle(title: "Knowledge gaps", hint: "Questions the agent couldn't answer from your knowledge.")
+            AgentGroupTitle(title: String(localized: "Knowledge gaps"), hint: String(localized: "Questions the agent couldn't answer from your knowledge."))
             Panel {
                 if d.gaps.isEmpty {
-                    EmptyState(symbol: "book", title: "No gaps in this range", message: "Questions the agent couldn't answer will appear here, ready to become articles.")
+                    EmptyState(symbol: "book", title: String(localized: "No gaps in this range"), message: String(localized: "Questions the agent couldn't answer will appear here, ready to become articles."))
                 } else {
                     ForEach(Array(d.gaps.enumerated()), id: \.offset) { index, gap in
                         if index > 0 { Hairline(inset: 14) }
@@ -234,7 +234,7 @@ struct AgentSetupPanel: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(setup.done) of \(setup.total) required steps done")
-                    .accessibilityHint(open ? "Hide steps" : "Show steps")
+                    .accessibilityHint(open ? String(localized: "Hide steps") : String(localized: "Show steps"))
                     if open {
                         ForEach(setup.steps) { step in
                             Hairline(inset: 14)
@@ -256,7 +256,7 @@ struct AgentSetupPanel: View {
             Image(systemName: step.done ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 17))
                 .foregroundStyle(step.done ? Tone.green.solid : next ? Tone.violet.solid : Theme.fg4)
-                .accessibilityLabel(step.done ? "Done" : "Not done yet")
+                .accessibilityLabel(step.done ? String(localized: "Done") : String(localized: "Not done yet"))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(copy?.title ?? step.title)
@@ -297,7 +297,7 @@ struct AgentReviewQueue: View {
         let store = env.agent
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                AgentGroupTitle(title: "Needs review", hint: "Answers visitors rated not helpful, and conversations Ollie handed off, in the last 30 days.")
+                AgentGroupTitle(title: String(localized: "Needs review"), hint: String(localized: "Answers visitors rated not helpful, and conversations Ollie handed off, in the last 30 days."))
                 Spacer()
                 if !store.review.value.isEmpty {
                     Text("\(store.review.value.count)").font(ODFont.mono(11)).foregroundStyle(Theme.fg3)
@@ -307,7 +307,7 @@ struct AgentReviewQueue: View {
                 if !store.review.loaded {
                     SkeletonRows(count: 2)
                 } else if store.review.value.isEmpty {
-                    EmptyState(title: "Nothing to review", message: "Answers rated not helpful and handoffs show up here, ready to improve.") {
+                    EmptyState(title: String(localized: "Nothing to review"), message: String(localized: "Answers rated not helpful and handoffs show up here, ready to improve.")) {
                         OllieMark(size: 26, state: .done)
                     }
                 } else {
@@ -413,7 +413,7 @@ struct AgentTrend: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                AgentGroupTitle(title: "By day", hint: "Conversations the agent took part in, and how they ended.")
+                AgentGroupTitle(title: String(localized: "By day"), hint: String(localized: "Conversations the agent took part in, and how they ended."))
                 Spacer()
                 Button(table ? "Chart" : "Table") {
                     Haptics.selection()

@@ -230,7 +230,7 @@ struct AssistantAnswer: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(copied ? "Copied" : "Copy answer")
+            .accessibilityLabel(copied ? String(localized: "Copied") : String(localized: "Copy answer"))
             ShareLink(item: turn.answer) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 12.5, weight: .medium))

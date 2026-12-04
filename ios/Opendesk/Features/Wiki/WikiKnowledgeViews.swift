@@ -39,7 +39,7 @@ struct WikiTagsView: View {
                     .listRowBackground(Theme.surface)
                 }
             } else if loaded, counts.isEmpty {
-                EmptyState(symbol: "number", title: "No tags yet", message: "Write #something in a page to tag it.")
+                EmptyState(symbol: "number", title: String(localized: "No tags yet"), message: String(localized: "Write #something in a page to tag it."))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Theme.surface)
             } else {
@@ -64,8 +64,8 @@ struct WikiTagsView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.surface.ignoresSafeArea())
         .overlay { if !loaded { ProgressView() } }
-        .searchable(text: $query, prompt: "Search tags")
-        .navigationTitle(picked.map { "#\($0)" } ?? "Tags")
+        .searchable(text: $query, prompt: String(localized: "Search tags"))
+        .navigationTitle(picked.map { "#\($0)" } ?? String(localized: "Tags"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.visible, for: .navigationBar)
         .toolbar {
@@ -134,13 +134,13 @@ struct WikiGraphView: View {
         Group {
             if let layout {
                 if layout.nodes.isEmpty {
-                    EmptyState(symbol: "point.3.connected.trianglepath.dotted", title: "No pages yet", message: "Pages and the links between them show here.")
+                    EmptyState(symbol: "point.3.connected.trianglepath.dotted", title: String(localized: "No pages yet"), message: String(localized: "Pages and the links between them show here."))
                         .frame(maxHeight: .infinity)
                 } else {
                     graph(layout)
                 }
             } else if let error {
-                ErrorState(title: "Couldn't draw the graph", message: error) { Task { await load() } }
+                ErrorState(title: String(localized: "Couldn't draw the graph"), message: error) { Task { await load() } }
                     .frame(maxHeight: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

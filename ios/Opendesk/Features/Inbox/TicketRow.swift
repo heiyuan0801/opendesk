@@ -10,9 +10,9 @@ enum AssigneeDisplay: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .photo: "Photo"
-        case .name: "First name"
-        case .none: "Nothing"
+        case .photo: String(localized: "Photo")
+        case .name: String(localized: "First name")
+        case .none: String(localized: "Nothing")
         }
     }
 
@@ -107,7 +107,7 @@ struct TicketRow: View {
                     if let wait { WaitPill(wait: wait, compact: true, botName: replyingBot) }
                     if let sla, sla.kind != .onTrack { SLAPill(state: sla, now: now) }
                     if ticket.isSnoozed, let until = ticket.snoozedUntil {
-                        TonePill(text: Calendar.current.isDate(until, inSameDayAs: now) ? "Until \(Format.clock(until))" : "Until \(Format.shortDate(until, now: now))", tone: .violet) {
+                        TonePill(text: Calendar.current.isDate(until, inSameDayAs: now) ? String(localized: "Until \(Format.clock(until))") : String(localized: "Until \(Format.shortDate(until, now: now))"), tone: .violet) {
                             Image(systemName: "alarm").font(.system(size: 9))
                         }
                     }
@@ -136,7 +136,7 @@ struct TicketRow: View {
         .livePulse(ticket.updatedAt)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint(unread ? "Waiting for a reply" : "")
+        .accessibilityHint(unread ? String(localized: "Waiting for a reply") : "")
     }
 }
 
@@ -166,14 +166,17 @@ struct LiveViewersPill: View {
         .frame(height: 20)
         .background(Tone.green.soft, in: Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(viewers.map { "\($0.name) is \($0.state == .replying ? "replying" : "viewing")" }.joined(separator: ", "))
+        .accessibilityLabel(viewers.map(\.activityLabel).formatted(.list(type: .and)))
     }
 
     private var label: String {
         let replying = viewers.first { $0.state == .replying }
-        if viewers.count == 1 { return Self.first(viewers[0].name) + (replying == nil ? " viewing" : " replying\u{2026}") }
-        if let replying { return Self.first(replying.name) + " replying\u{2026} +\(viewers.count - 1)" }
-        return "\(viewers.count) viewing"
+        if let viewer = viewers.first, viewers.count == 1 {
+            let name = Self.first(viewer.name)
+            return replying == nil ? String(localized: "\(name) viewing") : String(localized: "\(name) replying…")
+        }
+        if let replying { return String(localized: "\(Self.first(replying.name)) replying… +\(viewers.count - 1)") }
+        return String(localized: "\(viewers.count) viewing")
     }
 
     static func first(_ name: String) -> String {

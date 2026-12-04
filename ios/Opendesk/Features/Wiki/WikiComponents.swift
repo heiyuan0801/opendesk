@@ -19,7 +19,7 @@ enum WikiLink {
         guard let url = url(id, in: env) else { return }
         UIPasteboard.general.url = url
         Haptics.success()
-        env.toasts.show("Link copied", kind: .success)
+        env.toasts.show(String(localized: "Link copied"), kind: .success)
     }
 }
 
@@ -67,7 +67,7 @@ struct WikiTreeRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(expanded ? "Hide subpages of \(node.displayTitle)" : "Show subpages of \(node.displayTitle)")
+                    .accessibilityLabel(expanded ? String(localized: "Hide subpages of \(node.displayTitle)") : String(localized: "Show subpages of \(node.displayTitle)"))
                 } else {
                     Color.clear.frame(width: 34, height: 44)
                 }
@@ -236,11 +236,11 @@ struct WikiPageMenu: View {
             }
         }
         Button { toggleFavorite(!favorite) } label: {
-            Label(favorite ? "Remove from favorites" : "Add to favorites", systemImage: favorite ? "star.slash" : "star")
+            Label(favorite ? String(localized: "Remove from favorites") : String(localized: "Add to favorites"), systemImage: favorite ? "star.slash" : "star")
         }
         if let following, let onFollow {
             Button(action: onFollow) {
-                Label(following ? "Unfollow" : "Follow", systemImage: following ? "bell.slash" : "bell")
+                Label(following ? String(localized: "Unfollow") : String(localized: "Follow"), systemImage: following ? "bell.slash" : "bell")
             }
         }
         Button { WikiLink.copy(node.id, in: env) } label: { Label("Copy link", systemImage: "link") }
@@ -285,7 +285,7 @@ enum WikiTrash {
             do {
                 _ = try await WikiStore.shared.trash(node.id)
                 Haptics.success()
-                env.toasts.show(Toast(message: "Moved \u{201C}\(node.displayTitle)\u{201D} to the trash", kind: .success, actionTitle: "Undo", action: {
+                env.toasts.show(Toast(message: String(localized: "Moved \u{201C}\(node.displayTitle)\u{201D} to the trash"), kind: .success, actionTitle: String(localized: "Undo"), action: {
                     Task { _ = await restore(node, env: env) }
                 }), seconds: 5)
                 onMoved()
@@ -300,7 +300,7 @@ enum WikiTrash {
         do {
             let page = try await WikiStore.shared.restoreFromTrash(node.id)
             Haptics.success()
-            env.toasts.show("Restored \u{201C}\(node.displayTitle)\u{201D}", kind: .success)
+            env.toasts.show(String(localized: "Restored \u{201C}\(node.displayTitle)\u{201D}"), kind: .success)
             return page
         } catch {
             refused(error, env: env)
@@ -340,10 +340,10 @@ struct WikiDeleteConfirmation: ViewModifier {
             Button(under > 0 ? "Delete \(Format.plural(under + 1, "page")) for good" : "Delete for good", role: .destructive) { delete(node) }
         } message: { _ in
             Text(under == 0
-                ? "The page and its history are deleted for good. This can't be undone."
+                ? String(localized: "The page and its history are deleted for good. This can't be undone.")
                 : under == 1
-                ? "Its subpage goes with it. Both pages and their history are deleted for good. This can't be undone."
-                : "Its \(under) subpages go with it. All of them and their history are deleted for good. This can't be undone.")
+                ? String(localized: "Its subpage goes with it. Both pages and their history are deleted for good. This can't be undone.")
+                : String(localized: "Its \(under) subpages go with it. All of them and their history are deleted for good. This can't be undone."))
         }
     }
 
@@ -352,7 +352,7 @@ struct WikiDeleteConfirmation: ViewModifier {
             do {
                 try await WikiStore.shared.delete(node.id)
                 Haptics.success()
-                env.toasts.show("Deleted \u{201C}\(node.displayTitle)\u{201D} for good", kind: .success)
+                env.toasts.show(String(localized: "Deleted \u{201C}\(node.displayTitle)\u{201D} for good"), kind: .success)
                 onDeleted(node)
             } catch {
                 WikiTrash.refused(error, env: env)
@@ -397,11 +397,11 @@ struct WikiVerifiedLine: View {
     private var text: String {
         let who = verification.by?.displayName
         if verification.expired {
-            return who.map { "Verified by \($0), but it has expired" } ?? "The verification has expired"
+            return who.map { String(localized: "Verified by \($0), but it has expired") } ?? String(localized: "The verification has expired")
         }
         let by = who.map { "Verified by \($0)" } ?? "Verified"
         guard let until = verification.until else { return by }
-        return "\(by) until \(Format.shortDate(until))"
+        return String(localized: "\(by) until \(Format.shortDate(until))")
     }
 }
 
@@ -448,7 +448,7 @@ enum WikiCreate {
         do {
             _ = try await WikiStore.shared.move(node.id, to: area)
             Haptics.success()
-            env.toasts.show(area == .pages ? "Moved \u{201C}\(node.displayTitle)\u{201D} to Pages" : "Moved \u{201C}\(node.displayTitle)\u{201D} to the wiki", kind: .success)
+            env.toasts.show(area == .pages ? String(localized: "Moved \u{201C}\(node.displayTitle)\u{201D} to Pages") : String(localized: "Moved \u{201C}\(node.displayTitle)\u{201D} to the wiki"), kind: .success)
             env.router.pageLoaded(node.id, area: area)
         } catch {
             Haptics.error()

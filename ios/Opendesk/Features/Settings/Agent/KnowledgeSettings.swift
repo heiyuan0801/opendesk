@@ -17,7 +17,7 @@ struct KnowledgeSettings: View {
         let store = env.agent
         let list = store.knowledge.value
         let shown = filter == .all ? list : list.filter { $0.kind == filter.rawValue }
-        AccountPage(title: "Knowledge", spacing: 20) {
+        AccountPage(title: String(localized: "Knowledge"), spacing: 20) {
             AgentIntro(text: "Websites, files and short answers the agent can use besides your help center. Drafts and copilot use them too.")
             if store.config != nil, !store.behaviour.widgetAnswers { AgentOffNotice() }
             if !store.knowledge.loaded {
@@ -94,14 +94,14 @@ struct KnowledgeSettings: View {
     private var empty: some View {
         Panel {
             VStack(spacing: 16) {
-                EmptyState(symbol: "books.vertical", title: "Teach the agent about your product", message: "Add your docs site, a PDF or a few short answers. The agent answers from them, and from your help center articles.")
+                EmptyState(symbol: "books.vertical", title: String(localized: "Teach the agent about your product"), message: String(localized: "Add your docs site, a PDF or a few short answers. The agent answers from them, and from your help center articles."))
                 HStack(spacing: 8) {
                     Button { editing = KnowledgeEdit(kind: "website") } label: { Label("Add a website", systemImage: "globe") }
                         .buttonStyle(InkButtonStyle(fullWidth: false, height: 38))
                     Button { importing = true } label: { Label("Upload a file", systemImage: "doc") }
                         .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 38))
                 }
-                AgentTip(text: "Published help center articles are already included")
+                AgentTip(text: String(localized: "Published help center articles are already included"))
                     .padding(.bottom, 20)
             }
         }
@@ -113,15 +113,15 @@ struct KnowledgeSettings: View {
         let busy = list.filter(\.moving).count
         let failing = list.filter { $0.status == "error" }.count
         return AgentStatGrid {
-            AgentStat(label: "Sources", value: list.count.formatted(), hint: "Up to 50")
-            AgentStat(label: "Documents", value: docs.formatted(), hint: "Up to 5,000")
-            AgentStat(label: "Characters", value: AgentText.compact(chars), hint: "\(min(100, Int((Double(chars) / 20_000_000 * 100).rounded())))% of the 20M limit")
+            AgentStat(label: String(localized: "Sources"), value: list.count.formatted(), hint: String(localized: "Up to 50"))
+            AgentStat(label: String(localized: "Documents"), value: docs.formatted(), hint: String(localized: "Up to 5,000"))
+            AgentStat(label: String(localized: "Characters"), value: AgentText.compact(chars), hint: String(localized: "\(min(100, Int((Double(chars) / 20_000_000 * 100).rounded())))% of the 20M limit"))
             if busy > 0 {
-                AgentStat(label: "Syncing", value: busy.formatted(), hint: "Updates live", tone: .violet)
+                AgentStat(label: String(localized: "Syncing"), value: busy.formatted(), hint: String(localized: "Updates live"), tone: .violet)
             } else if failing > 0 {
-                AgentStat(label: "Need attention", value: failing.formatted(), hint: "Open a source to see why", tone: .red)
+                AgentStat(label: String(localized: "Need attention"), value: failing.formatted(), hint: String(localized: "Open a source to see why"), tone: .red)
             } else {
-                AgentStat(label: "Status", value: "Up to date", tone: .green)
+                AgentStat(label: String(localized: "Status"), value: "Up to date", tone: .green)
             }
         }
     }
@@ -143,16 +143,16 @@ struct KnowledgeSettings: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else {
-            env.toasts.show("Couldn't upload the file", kind: .error)
+            env.toasts.show(String(localized: "Couldn't upload the file"), kind: .error)
             return
         }
         if data.count > KnowledgeFiles.maxBytes {
-            env.toasts.show("This file is over 20 MB", kind: .error)
+            env.toasts.show(String(localized: "This file is over 20 MB"), kind: .error)
             return
         }
         let ext = url.pathExtension.lowercased()
         guard KnowledgeFiles.extensions.contains(ext) else {
-            env.toasts.show("Use a PDF, DOCX, TXT, Markdown, HTML or CSV file", kind: .error)
+            env.toasts.show(String(localized: "Use a PDF, DOCX, TXT, Markdown, HTML or CSV file"), kind: .error)
             return
         }
         uploading = true
@@ -161,7 +161,7 @@ struct KnowledgeSettings: View {
             let source: KnowledgeSource = try await api.upload("v1/ai/knowledge/files", data: data, filename: url.lastPathComponent, mimeType: UTType(filenameExtension: ext)?.preferredMIMEType ?? "application/octet-stream")
             store.upsert(source)
             Haptics.success()
-            env.toasts.show("File uploaded, reading it now", kind: .success)
+            env.toasts.show(String(localized: "File uploaded, reading it now"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -277,7 +277,7 @@ enum KnowledgeActions {
 
     static func delete(_ source: KnowledgeSource, env: AppEnvironment, after: @escaping @MainActor () -> Void = {}) -> AccountConfirm {
         let name = source.name.isEmpty ? source.detail : source.name
-        return AccountConfirm(title: "Delete this source?", message: "\(name) and all its documents are removed. The agent stops using them right away.", confirmTitle: "Delete source") {
+        return AccountConfirm(title: String(localized: "Delete this source?"), message: String(localized: "\(name) and all its documents are removed. The agent stops using them right away."), confirmTitle: String(localized: "Delete source")) {
             guard let api = env.agent.api else { return }
             do {
                 try await api.delete("v1/ai/knowledge/\(source.id)")
@@ -313,12 +313,12 @@ extension KnowledgeSettings {
                 if let source = store.knowledge.value.first(where: { $0.id == id }) {
                     page(source, store)
                 } else if missing {
-                    AccountPage(title: "Knowledge") {
-                        EmptyState(symbol: "questionmark.circle", title: "This source isn't here any more", message: "It may have been deleted.")
+                    AccountPage(title: String(localized: "Knowledge")) {
+                        EmptyState(symbol: "questionmark.circle", title: String(localized: "This source isn't here any more"), message: String(localized: "It may have been deleted."))
                             .padding(.top, 60)
                     }
                 } else {
-                    AccountPage(title: "Knowledge") { Panel { SkeletonRows(count: 3) } }
+                    AccountPage(title: String(localized: "Knowledge")) { Panel { SkeletonRows(count: 3) } }
                 }
             }
             .task {
@@ -332,7 +332,7 @@ extension KnowledgeSettings {
         }
 
         private func page(_ source: KnowledgeSource, _ store: AgentStore) -> some View {
-            AccountPage(title: source.name.isEmpty ? "Source" : source.name, spacing: 20) {
+            AccountPage(title: source.name.isEmpty ? String(localized: "Source") : source.name, spacing: 20) {
                 HStack(spacing: 12) {
                     AccountIconTile(symbol: source.kindSymbol, tone: source.kindTone, size: 40)
                     VStack(alignment: .leading, spacing: 4) {
@@ -350,31 +350,31 @@ extension KnowledgeSettings {
                     Notice(text: "Still answering from the last sync while this runs", tone: .violet, symbol: "arrow.triangle.2.circlepath")
                 }
                 Panel {
-                    AccountToggleRow(symbol: "sparkles", tone: .violet, title: "Use for answers", isOn: Binding(get: { source.enabled }, set: { on in Task { await KnowledgeActions.setEnabled(source, on, env: env) } }))
+                    AccountToggleRow(symbol: "sparkles", tone: .violet, title: String(localized: "Use for answers"), isOn: Binding(get: { source.enabled }, set: { on in Task { await KnowledgeActions.setEnabled(source, on, env: env) } }))
                 }
                 AgentStatGrid {
-                    AgentStat(label: "Documents", value: source.docCount.formatted())
-                    AgentStat(label: "Characters", value: AgentText.compact(source.charCount))
-                    AgentStat(label: "Last synced", value: source.lastSyncedAt.map { Format.relShort($0) } ?? "Never")
-                    AgentStat(label: "Added", value: source.createdAt.map { Format.shortDate($0) } ?? "")
+                    AgentStat(label: String(localized: "Documents"), value: source.docCount.formatted())
+                    AgentStat(label: String(localized: "Characters"), value: AgentText.compact(source.charCount))
+                    AgentStat(label: String(localized: "Last synced"), value: source.lastSyncedAt.map { Format.relShort($0) } ?? "Never")
+                    AgentStat(label: String(localized: "Added"), value: source.createdAt.map { Format.shortDate($0) } ?? "")
                 }
                 if let website = source.website {
-                    AccountSection(title: "Crawl settings") {
-                        AccountRow(symbol: "doc.on.doc", title: "Up to \(website.maxPages) pages")
+                    AccountSection(title: String(localized: "Crawl settings")) {
+                        AccountRow(symbol: "doc.on.doc", title: String(localized: "Up to \(website.maxPages) pages"))
                         AccountDivider()
-                        AccountRow(symbol: "calendar", title: website.weekly ? "Re-crawled weekly" : "Synced only when you ask")
+                        AccountRow(symbol: "calendar", title: website.weekly ? String(localized: "Re-crawled weekly") : String(localized: "Synced only when you ask"))
                         if !website.include.isEmpty {
                             AccountDivider()
-                            AccountRow(symbol: "checkmark.circle", title: "Only", subtitle: website.include.joined(separator: ", "))
+                            AccountRow(symbol: "checkmark.circle", title: String(localized: "Only"), subtitle: website.include.joined(separator: ", "))
                         }
                         if !website.exclude.isEmpty {
                             AccountDivider()
-                            AccountRow(symbol: "minus.circle", title: "Skip", subtitle: website.exclude.joined(separator: ", "))
+                            AccountRow(symbol: "minus.circle", title: String(localized: "Skip"), subtitle: website.exclude.joined(separator: ", "))
                         }
                     }
                 }
                 if source.kind == "snippet" {
-                    AccountSection(title: "Answer") {
+                    AccountSection(title: String(localized: "Answer")) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(source.question ?? "").font(ODFont.sans(15, weight: .semibold)).foregroundStyle(Theme.fg)
                             MarkdownText(text: source.answer ?? "", size: 14.5, color: Theme.fg2)
@@ -410,7 +410,7 @@ extension KnowledgeSettings {
 
         private func documents(_ source: KnowledgeSource) -> some View {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Documents").padding(.horizontal, 4)
+                SectionLabel(String(localized: "Documents")).padding(.horizontal, 4)
                 Panel {
                     if !docsLoaded {
                         SkeletonRows(count: 3)
@@ -428,7 +428,7 @@ extension KnowledgeSettings {
                                 }
                                 Spacer(minLength: 6)
                                 Button {
-                                    confirm = AccountConfirm(title: "Remove this document?", message: source.kind == "website" ? "The agent stops using this page, and future crawls skip it." : "The agent stops using this document.", confirmTitle: "Remove") {
+                                    confirm = AccountConfirm(title: String(localized: "Remove this document?"), message: source.kind == "website" ? String(localized: "The agent stops using this page, and future crawls skip it.") : String(localized: "The agent stops using this document."), confirmTitle: String(localized: "Remove")) {
                                         await remove(doc, source)
                                     }
                                 } label: {
@@ -446,7 +446,7 @@ extension KnowledgeSettings {
                         if cursor != nil {
                             Hairline()
                             Button { Task { await loadDocs(reset: false) } } label: {
-                                ButtonLabel(title: "Show more", busy: loadingMore)
+                                ButtonLabel(title: String(localized: "Show more"), busy: loadingMore)
                                     .font(ODFont.sans(14, weight: .medium))
                                     .foregroundStyle(Theme.fg2)
                                     .frame(maxWidth: .infinity)
@@ -482,7 +482,7 @@ extension KnowledgeSettings {
                 try await api.delete("v1/ai/knowledge/\(source.id)/docs/\(doc.id)")
                 docs.removeAll { $0.id == doc.id }
                 Haptics.success()
-                env.toasts.show("Document removed", kind: .success)
+                env.toasts.show(String(localized: "Document removed"), kind: .success)
                 env.agent.refresh("knowledge") { await $0.loadKnowledge() }
             } catch {
                 env.toasts.error(error)
@@ -526,7 +526,7 @@ struct KnowledgeEditor: View {
                     Text(website ? "The agent reads pages on this site, starting from its sitemap, and keeps them in sync." : "A short answer to a question visitors ask, in your words.")
                         .font(ODFont.callout).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
                     if website { websiteFields } else { snippetFields }
-                    AgentField(label: "Name", text: $name, prompt: website ? hostPrompt : "", hint: "How it shows in this list.", max: 100)
+                    AgentField(label: String(localized: "Name"), text: $name, prompt: website ? hostPrompt : "", hint: String(localized: "How it shows in this list."), max: 100)
                 }
                 .padding(20)
                 .padding(.bottom, 40)
@@ -562,10 +562,10 @@ struct KnowledgeEditor: View {
 
     private var title: String {
         switch (website, edit.source == nil) {
-        case (true, true): "Add a website"
-        case (true, false): "Crawl settings"
-        case (false, true): "Write a Q&A snippet"
-        case (false, false): "Edit snippet"
+        case (true, true): String(localized: "Add a website")
+        case (true, false): String(localized: "Crawl settings")
+        case (false, true): String(localized: "Write a Q&A snippet")
+        case (false, false): String(localized: "Edit snippet")
         }
     }
 
@@ -573,7 +573,7 @@ struct KnowledgeEditor: View {
 
     private var websiteFields: some View {
         VStack(alignment: .leading, spacing: 18) {
-            AgentField(label: "Address", text: $url, prompt: "https://help.example.com", hint: "Pages on the same site are crawled. robots.txt is respected.", problem: tried ? urlProblem : nil, keyboard: .URL)
+            AgentField(label: String(localized: "Address"), text: $url, prompt: "https://help.example.com", hint: String(localized: "Pages on the same site are crawled. robots.txt is respected."), problem: tried ? urlProblem : nil, keyboard: .URL)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -584,18 +584,18 @@ struct KnowledgeEditor: View {
                     AgentStepper(value: $maxPages, range: 1 ... 500, step: 10)
                 }
             }
-            AgentChipEditor(label: "Only these paths", hint: "Leave empty to crawl the whole site.", items: $include, max: 20, prompt: "/docs", empty: "The whole site.", check: pathProblem, mono: true)
-            AgentChipEditor(label: "Skip these paths", hint: "Pages under these paths are left out.", items: $exclude, max: 20, prompt: "/blog", empty: "Nothing skipped.", check: pathProblem, mono: true)
+            AgentChipEditor(label: String(localized: "Only these paths"), hint: String(localized: "Leave empty to crawl the whole site."), items: $include, max: 20, prompt: String(localized: "/docs"), empty: "The whole site.", check: pathProblem, mono: true)
+            AgentChipEditor(label: String(localized: "Skip these paths"), hint: String(localized: "Pages under these paths are left out."), items: $exclude, max: 20, prompt: String(localized: "/blog"), empty: "Nothing skipped.", check: pathProblem, mono: true)
             Panel {
-                AccountToggleRow(symbol: "calendar", tone: .teal, title: "Re-crawl weekly", subtitle: "Picks up new and changed pages once a week.", isOn: $weekly)
+                AccountToggleRow(symbol: "calendar", tone: .teal, title: String(localized: "Re-crawl weekly"), subtitle: String(localized: "Picks up new and changed pages once a week."), isOn: $weekly)
             }
         }
     }
 
     private var snippetFields: some View {
         VStack(alignment: .leading, spacing: 18) {
-            AgentField(label: "Question", text: $question, prompt: "Do you offer student discounts?", problem: tried ? questionProblem : nil)
-            AgentField(label: "Answer", text: $answer, prompt: "Yes, 50% off Pro with a valid student email. Apply from Billing in the app.", hint: "Markdown works. Up to 4,000 characters.", max: 4000, multiline: true, problem: tried ? answerProblem : nil)
+            AgentField(label: String(localized: "Question"), text: $question, prompt: String(localized: "Do you offer student discounts?"), problem: tried ? questionProblem : nil)
+            AgentField(label: String(localized: "Answer"), text: $answer, prompt: String(localized: "Yes, 50% off Pro with a valid student email. Apply from Billing in the app."), hint: String(localized: "Markdown works. Up to 4,000 characters."), max: 4000, multiline: true, problem: tried ? answerProblem : nil)
         }
     }
 

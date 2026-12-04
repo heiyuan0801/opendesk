@@ -11,7 +11,7 @@ struct NotificationsView: View {
         } destination: { route in
             AppRouteDestination(route: route)
         } placeholder: {
-            ColumnPlaceholder(symbol: "bell", title: "Pick a notification", message: "What it's about opens here.")
+            ColumnPlaceholder(symbol: "bell", title: String(localized: "Pick a notification"), message: String(localized: "What it's about opens here."))
         }
     }
 }
@@ -43,14 +43,14 @@ private struct NotificationsList: View {
 
     private var subtitle: Text {
         if store.unread > 0 { return Text("\(store.unread) unread") }
-        return Text(store.loadedOnce ? "All caught up" : " ")
+        return store.loadedOnce ? Text("All caught up") : Text(" ")
     }
 
     var body: some View {
         @Bindable var store = env.notifications
         VStack(spacing: 0) {
             GlassHeaderBar(
-                title: "Notifications",
+                title: String(localized: "Notifications"),
                 subtitle: subtitle,
                 query: .constant(""),
                 searchPrompt: "",
@@ -59,19 +59,22 @@ private struct NotificationsList: View {
                 onMenu: nil
             ) {
                 if store.unread > 0 {
-                    GlassCircleButton(symbol: "checkmark.circle", label: "Mark all as read") {
+                    GlassCircleButton(symbol: "checkmark.circle", label: String(localized: "Mark all as read")) {
                         Haptics.success()
                         Task { await store.markAllRead() }
                     }
                     .transition(.scale.combined(with: .opacity))
                 }
-                GlassCircleButton(symbol: "slider.horizontal.3", label: "Notification settings", action: openSettings)
+                GlassCircleButton(symbol: "slider.horizontal.3", label: String(localized: "Notification settings"), action: openSettings)
             }
             VStack(spacing: 10) {
                 AccountSegmented(
                     options: NotificationsStore.Filter.allCases,
                     selection: $store.filter,
-                    label: { $0 == .unread && store.unread > 0 ? "Unread \(store.unread)" : $0.title },
+                    label: { filter in
+                        if filter == .all { return String(localized: "All") }
+                        return store.unread > 0 ? String(localized: "Unread \(store.unread)") : String(localized: "Unread")
+                    },
                     dot: { $0 == .unread && store.unread > 0 ? Tone.blue.solid : nil }
                 )
                 NotificationsPushNotice()
@@ -96,7 +99,7 @@ private struct NotificationsList: View {
                 .scrollDisabled(true)
                 .panelSurface()
         } else if let error = store.error, store.items.isEmpty {
-            ErrorState(title: "Couldn't load notifications", message: error) { Task { await store.load() } }
+            ErrorState(title: String(localized: "Couldn't load notifications"), message: error) { Task { await store.load() } }
                 .frame(maxHeight: .infinity)
         } else {
             List {
@@ -190,17 +193,17 @@ private struct NotificationsList: View {
         if store.filter == .unread {
             EmptyState(
                 symbol: "checkmark.circle",
-                title: "You're all caught up",
-                message: "Nothing unread. New assignments, mentions and replies show up here.",
-                actionTitle: "Show all",
+                title: String(localized: "You're all caught up"),
+                message: String(localized: "Nothing unread. New assignments, mentions and replies show up here."),
+                actionTitle: String(localized: "Show all"),
                 action: { store.filter = .all }
             )
         } else {
             EmptyState(
                 symbol: "bell",
-                title: "No notifications yet",
-                message: "When a ticket is assigned to you, someone mentions you or a customer replies, it shows up here.",
-                actionTitle: "Choose what you hear about",
+                title: String(localized: "No notifications yet"),
+                message: String(localized: "When a ticket is assigned to you, someone mentions you or a customer replies, it shows up here."),
+                actionTitle: String(localized: "Choose what you hear about"),
                 action: openSettings
             )
         }

@@ -13,7 +13,7 @@ struct AccountView: View {
         } destination: { route in
             AccountRouteDestination(route: route)
         } placeholder: {
-            ColumnPlaceholder(symbol: "person.crop.circle", title: "Your account", message: "Pick a setting to open it here.")
+            ColumnPlaceholder(symbol: "person.crop.circle", title: String(localized: "Your account"), message: String(localized: "Pick a setting to open it here."))
         }
         .environment(store)
         .task {
@@ -39,7 +39,7 @@ private struct AccountHome: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                TitleHeader(title: "Account")
+                TitleHeader(title: String(localized: "Account"))
                     .padding(.horizontal, -16)
                     .padding(.bottom, -10)
                 VStack(spacing: 10) {
@@ -83,10 +83,10 @@ private struct AccountHome: View {
     // MARK: Sections
 
     private var personal: some View {
-        AccountSection(title: "Your settings") {
-            AccountLinkRow(route: .profile, subtitle: "Name, photo and what customers see")
+        AccountSection(title: String(localized: "Your settings")) {
+            AccountLinkRow(route: .profile, subtitle: String(localized: "Name, photo and what customers see"))
             AccountDivider()
-            AccountLinkRow(route: .notifications, subtitle: "What reaches your email, phone and desktop")
+            AccountLinkRow(route: .notifications, subtitle: String(localized: "What reaches your email, phone and desktop"))
             AccountDivider()
             AccountLinkRow(route: .phone, value: phoneValue)
             AccountDivider()
@@ -94,16 +94,16 @@ private struct AccountHome: View {
             AccountDivider()
             AccountLinkRow(route: .appearance, value: env.appearance.title)
             AccountDivider()
-            AccountLinkRow(route: .shortcuts, subtitle: "With a keyboard connected")
+            AccountLinkRow(route: .shortcuts, subtitle: String(localized: "With a keyboard connected"))
             if SettingsPage.agentToAgent.isVisible(env: env) {
                 AccountDivider()
-                SettingsLinkRow(page: .agentToAgent, subtitle: "Let teammates' \(env.directory.ai.assistantName ?? "Ollie") ask yours")
+                SettingsLinkRow(page: .agentToAgent, subtitle: String(localized: "Let teammates' \(env.directory.ai.assistantName ?? "Ollie") ask yours"))
             }
         }
     }
 
     private var workspace: some View {
-        AccountSection(title: session.workspace.map { "In \($0.workspace.name)" }) {
+        AccountSection(title: session.workspace.map { String(localized: "In \($0.workspace.name)") }) {
             AccountLinkRow(route: .savedReplies, value: env.directory.savedReplies.isEmpty ? nil : "\(env.directory.savedReplies.count)")
             AccountDivider()
             AccountLinkRow(route: .views, value: env.directory.views.isEmpty ? nil : "\(env.directory.views.count)")
@@ -111,13 +111,13 @@ private struct AccountHome: View {
             Button {
                 editingSidebar = true
             } label: {
-                AccountRow(symbol: "sidebar.left", tone: .teal, title: "Sidebar", subtitle: "Arrange, rename and hide its sections and rows") {
+                AccountRow(symbol: "sidebar.left", tone: .teal, title: String(localized: "Sidebar"), subtitle: String(localized: "Arrange, rename and hide its sections and rows")) {
                     AccountDisclosure()
                 }
             }
             .buttonStyle(RowPressStyle())
             AccountDivider()
-            AccountLinkRow(route: .workspaces, value: session.memberships.count > 1 ? "\(session.memberships.count)" : nil, subtitle: "Switch or create a workspace")
+            AccountLinkRow(route: .workspaces, value: session.memberships.count > 1 ? "\(session.memberships.count)" : nil, subtitle: String(localized: "Switch or create a workspace"))
         }
     }
 
@@ -136,12 +136,12 @@ private struct AccountHome: View {
     }
 
     private var help: some View {
-        AccountSection(title: "Help") {
+        AccountSection(title: String(localized: "Help")) {
             if let docs = session.links.docs("guides/iphone-app/") {
                 Button {
                     web = AccountWebPage(url: docs)
                 } label: {
-                    AccountRow(symbol: "book", tone: .violet, title: "Guide to the \(AppInfo.device) app") {
+                    AccountRow(symbol: "book", tone: .violet, title: String(localized: "Guide to the \(AppInfo.device) app")) {
                         Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
                     }
                 }
@@ -150,7 +150,7 @@ private struct AccountHome: View {
             }
             if let email = session.links.supportEmail, let mail = URL(string: "mailto:\(email)") {
                 Link(destination: mail) {
-                    AccountRow(symbol: "envelope", tone: .blue, title: "Write to us", subtitle: email) {
+                    AccountRow(symbol: "envelope", tone: .blue, title: String(localized: "Write to us"), subtitle: email) {
                         Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
                     }
                 }
@@ -160,14 +160,14 @@ private struct AccountHome: View {
                 Button {
                     web = AccountWebPage(url: contact)
                 } label: {
-                    AccountRow(symbol: "envelope", tone: .blue, title: "Contact") {
+                    AccountRow(symbol: "envelope", tone: .blue, title: String(localized: "Contact")) {
                         Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
                     }
                 }
                 .buttonStyle(RowPressStyle())
                 AccountDivider()
             }
-            AccountLinkRow(route: .about, value: "Version \(AppInfo.version)")
+            AccountLinkRow(route: .about, value: String(localized: "Version \(AppInfo.version)"))
         }
     }
 
@@ -177,7 +177,7 @@ private struct AccountHome: View {
                 Button {
                     Task { await env.session.signOutAll() }
                 } label: {
-                    ButtonLabel(title: "Leave the demo", symbol: "rectangle.portrait.and.arrow.right")
+                    ButtonLabel(title: String(localized: "Leave the demo"), symbol: "rectangle.portrait.and.arrow.right")
                 }
                 .buttonStyle(OutlineButtonStyle())
             } else {
@@ -186,15 +186,15 @@ private struct AccountHome: View {
                         confirm = .signOut(account, session: session)
                     } else {
                         confirm = AccountConfirm(
-                            title: "Sign out of opendesk?",
-                            message: "This \(AppInfo.device) stops getting notifications for \(session.user?.email ?? "this account") until you sign in again.",
-                            confirmTitle: "Sign out"
+                            title: String(localized: "Sign out of opendesk?"),
+                            message: String(localized: "This \(AppInfo.device) stops getting notifications for \(session.user?.email ?? String(localized: "this account")) until you sign in again."),
+                            confirmTitle: String(localized: "Sign out")
                         ) {
                             await env.session.signOut()
                         }
                     }
                 } label: {
-                    ButtonLabel(title: "Sign out", symbol: "rectangle.portrait.and.arrow.right")
+                    ButtonLabel(title: String(localized: "Sign out"), symbol: "rectangle.portrait.and.arrow.right")
                 }
                 .buttonStyle(OutlineButtonStyle(tint: Tone.red.text))
             }
@@ -218,16 +218,16 @@ private struct AccountHome: View {
     }
 
     private var phoneValue: String {
-        if env.push.mode == .off { return "Off" }
+        if env.push.mode == .off { return String(localized: "Off") }
         switch env.push.authorization {
-        case .denied: return "Blocked"
-        case .notDetermined: return "Not set up"
-        default: return env.push.isEnabledOnDevice ? "On" : "Off"
+        case .denied: return String(localized: "Blocked")
+        case .notDetermined: return String(localized: "Not set up")
+        default: return env.push.isEnabledOnDevice ? String(localized: "On") : String(localized: "Off")
         }
     }
 
     private var securitySubtitle: String {
-        session.user?.totpEnabled == true ? "Password, two-factor on, sessions" : "Password, two-factor, sessions"
+        session.user?.totpEnabled == true ? String(localized: "Password, two-factor on, sessions") : String(localized: "Password, two-factor, sessions")
     }
 
     // MARK: Demo
@@ -253,7 +253,7 @@ private struct AccountHome: View {
             env.router.accountPath = []
         case "sign-out":
             env.router.demoAction = nil
-            confirm = AccountConfirm(title: "Sign out of opendesk?", message: "This \(AppInfo.device) stops getting notifications for \(session.user?.email ?? "this account") until you sign in again.", confirmTitle: "Sign out") {}
+            confirm = AccountConfirm(title: String(localized: "Sign out of opendesk?"), message: String(localized: "This \(AppInfo.device) stops getting notifications for \(session.user?.email ?? String(localized: "this account")) until you sign in again."), confirmTitle: String(localized: "Sign out")) {}
         default:
             // Actions of a page open that page; it handles them once it shows.
             if let route = AccountDemo.route(for: action), env.router.accountPath.last != route {

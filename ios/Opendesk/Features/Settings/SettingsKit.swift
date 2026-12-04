@@ -242,9 +242,9 @@ private struct SettingsSaveBarModifier: ViewModifier {
 
     private func askToLeave() {
         confirm = AccountConfirm(
-            title: "Discard your changes?",
-            message: "What you changed on this page isn't saved yet.",
-            confirmTitle: "Discard"
+            title: String(localized: "Discard your changes?"),
+            message: String(localized: "What you changed on this page isn't saved yet."),
+            confirmTitle: String(localized: "Discard")
         ) {
             bar.discard()
             leaving = true
@@ -308,9 +308,9 @@ struct SettingsWebFallback: View {
         AccountPage(title: page.title) {
             EmptyState(
                 symbol: page.symbol,
-                title: "\(page.title) is in the web app",
-                message: "It opens the web app here. The web app keeps its own sign-in and may ask you to sign in once.",
-                actionTitle: "Open in the web app"
+                title: String(localized: "\(page.title) is in the web app"),
+                message: String(localized: "It opens the web app here. The web app keeps its own sign-in and may ask you to sign in once."),
+                actionTitle: String(localized: "Open in the web app")
             ) { open() }
             .frame(maxWidth: .infinity)
             .padding(.top, 60)

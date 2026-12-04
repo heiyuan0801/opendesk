@@ -219,7 +219,7 @@ struct ReplySignature: View {
                     .lineLimit(open ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
                 if long {
-                    Button(open ? "Show less" : "Show all") {
+                    Button(open ? String(localized: "Show less") : String(localized: "Show all")) {
                         Haptics.tap()
                         open.toggle()
                     }

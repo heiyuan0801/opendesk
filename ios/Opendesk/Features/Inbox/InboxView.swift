@@ -79,18 +79,18 @@ struct InboxListView: View {
     private var title: String {
         switch inbox.scope {
         case let .folder(folder): folder.title
-        case let .view(id): directory.view(id)?.displayName ?? "View"
+        case let .view(id): directory.view(id)?.displayName ?? String(localized: "View")
         case let .team(id, _): teamName(id)
         case let .mailbox(id, _): mailboxName(id)
         }
     }
 
     private func mailboxName(_ id: String) -> String {
-        directory.mailbox(id).map(directory.inboxTitle) ?? "Ticket inbox"
+        directory.mailbox(id).map(directory.inboxTitle) ?? String(localized: "Ticket inbox")
     }
 
     private func teamName(_ id: String) -> String {
-        id == InboxScope.myTeams ? "My teams" : directory.team(id)?.name ?? "Team"
+        id == InboxScope.myTeams ? String(localized: "My teams") : directory.team(id)?.name ?? String(localized: "Team")
     }
 
     private var subtitle: Text? {
@@ -105,11 +105,11 @@ struct InboxListView: View {
             Format.plural(tickets.count, "ticket") + (inbox.nextCursor == nil ? "" : "+")
         }
         if inbox.scope.teamID != nil {
-            return Text(["Team inbox", count].compactMap { $0 }.joined(separator: " · "))
+            return Text([String(localized: "Team inbox"), count].compactMap { $0 }.joined(separator: " · "))
         }
         if let id = inbox.scope.mailboxID {
             let address = directory.mailbox(id)?.email
-            return Text([address ?? "Ticket inbox", count].compactMap { $0 }.joined(separator: " · "))
+            return Text([address ?? String(localized: "Ticket inbox"), count].compactMap { $0 }.joined(separator: " · "))
         }
         return count.map { Text($0) }
     }
@@ -154,16 +154,16 @@ struct InboxListView: View {
                     title: title,
                     subtitle: subtitle,
                     query: $query,
-                    searchPrompt: "Search \(title.lowercased())",
+                    searchPrompt: String(localized: "Search \(title.lowercased())"),
                     searchFocused: $searchFocused,
-                    menuLabel: "Folders, teams and views",
+                    menuLabel: String(localized: "Folders, teams and views"),
                     onMenu: { showScopes = true }
                 ) {
-                    GlassCircleButton(symbol: "line.3.horizontal.decrease", label: "Filter and sort", badge: inbox.filters.count + (inbox.sort.isDefault ? 0 : 1)) {
+                    GlassCircleButton(symbol: "line.3.horizontal.decrease", label: String(localized: "Filter and sort"), badge: inbox.filters.count + (inbox.sort.isDefault ? 0 : 1)) {
                         showFilters = true
                     }
                     if env.session.canWrite {
-                        HeaderPrimaryButton(symbol: "plus", label: "New ticket") {
+                        HeaderPrimaryButton(symbol: "plus", label: String(localized: "New ticket")) {
                             showNewTicket = true
                         }
                     }
@@ -294,7 +294,7 @@ struct InboxListView: View {
             ScrollView { SkeletonRows() }
                 .scrollDisabled(true)
         } else if let error = inbox.error, inbox.tickets.isEmpty {
-            ErrorState(title: "Couldn't load tickets", message: error) { inbox.reload() }
+            ErrorState(title: String(localized: "Couldn't load tickets"), message: error) { inbox.reload() }
                 .frame(maxHeight: .infinity)
         } else {
             List {
@@ -430,31 +430,31 @@ struct InboxListView: View {
     @ViewBuilder
     private var emptyState: some View {
         if !inbox.search.isEmpty {
-            EmptyState(symbol: "magnifyingglass", title: "No results for \u{201C}\(inbox.search)\u{201D}", message: "Check the spelling or try fewer words. Search everywhere looks through contacts and articles too.", actionTitle: "Search everywhere") {
+            EmptyState(symbol: "magnifyingglass", title: String(localized: "No results for \u{201C}\(inbox.search)\u{201D}"), message: String(localized: "Check the spelling or try fewer words. Search everywhere looks through contacts and articles too."), actionTitle: String(localized: "Search everywhere")) {
                 openSearch(inbox.search)
             }
         } else if !inbox.filters.isEmpty {
-            EmptyState(symbol: "line.3.horizontal.decrease", title: "No tickets match", message: "Try removing a filter.", actionTitle: "Clear filters") {
+            EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "No tickets match"), message: String(localized: "Try removing a filter."), actionTitle: String(localized: "Clear filters")) {
                 inbox.filters = InboxFilters()
             }
         } else {
             switch inbox.scope {
             case .folder(.unassigned):
-                EmptyState(symbol: "tray", title: "Inbox zero", message: "Every conversation has an owner. New ones land here until someone picks them up.")
+                EmptyState(symbol: "tray", title: String(localized: "Inbox zero"), message: String(localized: "Every conversation has an owner. New ones land here until someone picks them up."))
             case .folder(.mine):
-                EmptyState(symbol: "checkmark.circle", title: "You're all caught up", message: "Nothing assigned to you needs an answer. Tickets you own show up here.", actionTitle: "Pick up from Unassigned") {
+                EmptyState(symbol: "checkmark.circle", title: String(localized: "You're all caught up"), message: String(localized: "Nothing assigned to you needs an answer. Tickets you own show up here."), actionTitle: String(localized: "Pick up from Unassigned")) {
                     inbox.setScope(.folder(.unassigned))
                 }
             case .folder(.open):
-                EmptyState(symbol: "tray", title: "Inbox zero", message: "No open conversations. When customers write in, they show up here.")
+                EmptyState(symbol: "tray", title: String(localized: "Inbox zero"), message: String(localized: "No open conversations. When customers write in, they show up here."))
             case .folder(.pending):
-                EmptyState(symbol: "clock", title: "Nothing pending", message: "Pending means you replied and are waiting on the customer. Their next message moves the ticket back to open.")
+                EmptyState(symbol: "clock", title: String(localized: "Nothing pending"), message: String(localized: "Pending means you replied and are waiting on the customer. Their next message moves the ticket back to open."))
             case .folder(.solved):
-                EmptyState(symbol: "checkmark.circle", title: "No solved tickets yet", message: "Solved conversations stay here for reference. A reply from the customer reopens them.")
+                EmptyState(symbol: "checkmark.circle", title: String(localized: "No solved tickets yet"), message: String(localized: "Solved conversations stay here for reference. A reply from the customer reopens them."))
             case .folder(.spam):
-                EmptyState(symbol: "xmark.octagon", title: "No spam", message: "Messages marked as spam are kept here, out of the way.")
+                EmptyState(symbol: "xmark.octagon", title: String(localized: "No spam"), message: String(localized: "Messages marked as spam are kept here, out of the way."))
             case .view:
-                EmptyState(symbol: "square.stack", title: "Nothing matches this view", message: "No tickets match this view's filters right now.")
+                EmptyState(symbol: "square.stack", title: String(localized: "Nothing matches this view"), message: String(localized: "No tickets match this view's filters right now."))
             case let .team(id, tab):
                 teamEmpty(teamName(id), tab: tab)
             case let .mailbox(id, folder):
@@ -465,24 +465,24 @@ struct InboxListView: View {
 
     private func teamEmpty(_ team: String, tab: TeamTab) -> some View {
         let title = switch tab {
-        case .unassigned: "Nothing unassigned in \(team)"
-        case .open: "Nothing open in \(team)"
-        case .pending: "Nothing pending in \(team)"
-        case .all: "No tickets in \(team) yet"
+        case .unassigned: String(localized: "Nothing unassigned in \(team)")
+        case .open: String(localized: "Nothing open in \(team)")
+        case .pending: String(localized: "Nothing pending in \(team)")
+        case .all: String(localized: "No tickets in \(team) yet")
         }
-        return EmptyState(symbol: "person.3", title: title, message: "New conversations land here when an address, a widget or a routing rule sends them to this team.")
+        return EmptyState(symbol: "person.3", title: title, message: String(localized: "New conversations land here when an address, a widget or a routing rule sends them to this team."))
     }
 
     private func mailboxEmpty(_ name: String, folder: Folder) -> some View {
         let title = switch folder {
-        case .unassigned: "Nothing unassigned in \(name)"
-        case .mine: "Nothing of yours in \(name)"
-        case .open: "Nothing open in \(name)"
-        case .pending: "Nothing pending in \(name)"
-        case .solved: "No solved tickets in \(name) yet"
-        case .spam: "No spam in \(name)"
+        case .unassigned: String(localized: "Nothing unassigned in \(name)")
+        case .mine: String(localized: "Nothing of yours in \(name)")
+        case .open: String(localized: "Nothing open in \(name)")
+        case .pending: String(localized: "Nothing pending in \(name)")
+        case .solved: String(localized: "No solved tickets in \(name) yet")
+        case .spam: String(localized: "No spam in \(name)")
         }
-        return EmptyState(symbol: folder.symbol, title: title, message: "Mail written to this address becomes tickets here, and replies go out from it.")
+        return EmptyState(symbol: folder.symbol, title: title, message: String(localized: "Mail written to this address becomes tickets here, and replies go out from it."))
     }
 
     // MARK: Selecting
@@ -589,8 +589,8 @@ struct InboxListView: View {
         Button { snoozing = ticket } label: { Label("Snooze", systemImage: "alarm") }
         Divider()
         Button(role: ticket.spam ? nil : .destructive) {
-            Task { await apply(ticket, TicketPatch(spam: !ticket.spam), done: ticket.spam ? "Moved out of spam" : "Marked as spam") }
-        } label: { Label(ticket.spam ? "Not spam" : "Mark as spam", systemImage: "xmark.octagon") }
+            Task { await apply(ticket, TicketPatch(spam: !ticket.spam), done: ticket.spam ? String(localized: "Moved out of spam") : String(localized: "Marked as spam")) }
+        } label: { Label(ticket.spam ? String(localized: "Not spam") : String(localized: "Mark as spam"), systemImage: "xmark.octagon") }
     }
 
     private func solve(_ ticket: Ticket) async {
@@ -598,7 +598,7 @@ struct InboxListView: View {
         do {
             _ = try await inbox.patch(ticket, TicketPatch(status: .solved), members: directory.members, meRef: env.session.userRef)
             Haptics.success()
-            env.toasts.show(Toast(message: env.statusDisplay.finishToast(ticket.number), kind: .success, actionTitle: "Undo") {
+            env.toasts.show(Toast(message: env.statusDisplay.finishToast(ticket.number), kind: .success, actionTitle: String(localized: "Undo")) {
                 Task { await apply(ticket, TicketPatch(status: previous), done: nil) }
             })
         } catch {

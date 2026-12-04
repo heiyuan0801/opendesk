@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_push_checking">"백그라운드 알림을 확인하는 중…"</string>
+    <string name="android_push_active">"이 계정의 백그라운드 알림이 켜져 있습니다."</string>
+    <string name="android_push_permission">"Android 설정에서 HeyKefu 알림을 허용하세요."</string>
+    <string name="android_push_unavailable">"이 설치에서는 백그라운드 알림을 사용할 수 없습니다."</string>
+    <string name="android_push_failed">"휴대전화를 등록하지 못했습니다. 연결 및 Google Play 서비스를 확인하세요."</string>
+    <string name="android_push_retry">"등록 새로고침"</string>
+</resources>

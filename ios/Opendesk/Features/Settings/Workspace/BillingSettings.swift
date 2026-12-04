@@ -11,7 +11,7 @@ struct BillingSettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "Plan and billing") {
+        AccountPage(title: String(localized: "Plan and billing")) {
             if let billing = store.billing {
                 if billing.selfHosted {
                     selfHosted
@@ -23,7 +23,7 @@ struct BillingSettings: View {
                 if admin { usage }
             } else if store.forbidden {
                 Panel {
-                    EmptyState(symbol: "lock", title: "Only admins can see this", message: "The plan, its limits and AI usage are shown to the workspace's admins.")
+                    EmptyState(symbol: "lock", title: String(localized: "Only admins can see this"), message: String(localized: "The plan, its limits and AI usage are shown to the workspace's admins."))
                 }
             } else if let error = store.error {
                 ErrorState(message: error) { Task { await store.load(admin: admin) } }
@@ -83,9 +83,9 @@ struct BillingSettings: View {
                 if billing.hasSubscription && billing.seats > 0 {
                     Hairline(inset: 0)
                     WSSummaryStrip(items: [
-                        .init(label: "Members", value: "\(billing.usedMembers)"),
-                        .init(label: "Seats", value: "\(Swift.max(billing.seats, billing.billedSeats))"),
-                        .init(label: "Mailboxes", value: "\(billing.usedMailboxes)"),
+                        .init(label: String(localized: "Members"), value: "\(billing.usedMembers)"),
+                        .init(label: String(localized: "Seats"), value: "\(Swift.max(billing.seats, billing.billedSeats))"),
+                        .init(label: String(localized: "Mailboxes"), value: "\(billing.usedMailboxes)"),
                     ])
                 }
             }
@@ -109,7 +109,7 @@ struct BillingSettings: View {
     }
 
     private func limits(_ billing: WSBilling) -> some View {
-        AccountSection(title: "Limits", footer: "Limits count members, pending invitations and connected mailboxes.") {
+        AccountSection(title: String(localized: "Limits"), footer: String(localized: "Limits count members, pending invitations and connected mailboxes.")) {
             limitRow("Members", symbol: "person.2", billing.limit(members: true))
             AccountDivider()
             limitRow("Mailboxes", symbol: "tray.2", billing.limit(members: false))
@@ -118,7 +118,7 @@ struct BillingSettings: View {
 
     private func limitRow(_ title: String, symbol: String, _ limit: WSBilling.Limit) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            AccountRow(symbol: symbol, tone: limit.atLimit ? .amber : .gray, title: title, subtitle: limit.over ? "Over the limit" : limit.atLimit ? "At the limit" : nil) {
+            AccountRow(symbol: symbol, tone: limit.atLimit ? .amber : .gray, title: title, subtitle: limit.over ? "Over the limit" : limit.atLimit ? String(localized: "At the limit") : nil) {
                 Text(limit.limited ? "\(limit.used) of \(limit.max)" : "\(limit.used), unlimited")
                     .font(ODFont.sans(14.5, weight: .medium))
                     .foregroundStyle(Theme.fg2)
@@ -136,9 +136,9 @@ struct BillingSettings: View {
     @ViewBuilder
     private func aiBalance(_ billing: WSBilling) -> some View {
         let ai = billing.ai
-        AccountSection(title: "AI", footer: ai.unlimited ? nil : ai.periodEnd.map { "The monthly allowance starts again \(Format.fullDate($0))." }) {
+        AccountSection(title: String(localized: "AI"), footer: ai.unlimited ? nil : ai.periodEnd.map { "The monthly allowance starts again \(Format.fullDate($0))." }) {
             if ai.unlimited {
-                AccountRow(symbol: "sparkles", tone: .violet, title: "Unlimited AI", subtitle: "This workspace\u{2019}s AI has no spending limit.")
+                AccountRow(symbol: "sparkles", tone: .violet, title: String(localized: "Unlimited AI"), subtitle: String(localized: "This workspace\u{2019}s AI has no spending limit."))
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline) {
@@ -177,7 +177,7 @@ struct BillingSettings: View {
     private var usage: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                SectionLabel("AI usage")
+                SectionLabel(String(localized: "AI usage"))
                 Spacer()
             }
             AccountSegmented(options: [7, 30, 90], selection: $store.days) { "\($0) days" }
@@ -195,9 +195,9 @@ struct BillingSettings: View {
     private func usageBody(_ usage: WSUsage) -> some View {
         Panel {
             WSSummaryStrip(items: [
-                .init(label: "Cost", value: WSUSD.format(usage.totalUSD)),
-                .init(label: "Requests", value: usage.totalCalls.formatted()),
-                .init(label: "Own key", value: usage.ownKeyCalls.formatted(), hint: usage.ownKeyCalls > 0 ? "Not counted" : nil),
+                .init(label: String(localized: "Cost"), value: WSUSD.format(usage.totalUSD)),
+                .init(label: String(localized: "Requests"), value: usage.totalCalls.formatted()),
+                .init(label: String(localized: "Own key"), value: usage.ownKeyCalls.formatted(), hint: usage.ownKeyCalls > 0 ? String(localized: "Not counted") : nil),
             ])
             if usage.byDay.contains(where: { $0.usd > 0 }) {
                 Hairline(inset: 0)
@@ -224,7 +224,7 @@ struct BillingSettings: View {
         }
         if usage.totalCalls == 0 {
             Panel {
-                EmptyState(symbol: "sparkles", title: "No AI use yet", message: "Summaries, drafts, triage and Ollie\u{2019}s answers show up here as the team uses them.")
+                EmptyState(symbol: "sparkles", title: String(localized: "No AI use yet"), message: String(localized: "Summaries, drafts, triage and Ollie\u{2019}s answers show up here as the team uses them."))
             }
         } else {
             breakdown("By feature", usage.byFeature)

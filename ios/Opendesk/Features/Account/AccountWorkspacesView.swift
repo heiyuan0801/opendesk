@@ -6,9 +6,9 @@ struct AccountWorkspacesView: View {
     @State private var creating = false
 
     var body: some View {
-        AccountPage(title: "Workspaces") {
+        AccountPage(title: String(localized: "Workspaces")) {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(env.session.memberships.count == 1 ? "Your workspace" : "Your \(env.session.memberships.count) workspaces")
+                SectionLabel(env.session.memberships.count == 1 ? String(localized: "Your workspace") : String(localized: "Your \(env.session.memberships.count) workspaces"))
                     .padding(.horizontal, 4)
                 WorkspaceList()
                 Text("Switching keeps you signed in. Notifications and the inbox follow the workspace you open.")
@@ -23,7 +23,7 @@ struct AccountWorkspacesView: View {
                     Haptics.tap()
                     creating = true
                 } label: {
-                    AccountRow(symbol: "plus", tone: .orange, title: "Create a workspace", subtitle: "A separate helpdesk with its own mailboxes and people")
+                    AccountRow(symbol: "plus", tone: .orange, title: String(localized: "Create a workspace"), subtitle: String(localized: "A separate helpdesk with its own mailboxes and people"))
                 }
                 .buttonStyle(RowPressStyle())
             }
@@ -50,14 +50,14 @@ private struct AccountCreateWorkspaceSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            AccountSheetHeader(title: "New workspace", subtitle: "You'll be its owner. You can invite people from the web app.") { dismiss() }
+            AccountSheetHeader(title: String(localized: "New workspace"), subtitle: String(localized: "You'll be its owner. You can invite people from the web app.")) { dismiss() }
             CreateWorkspaceForm()
             Spacer(minLength: 0)
         }
         .padding(22)
         .background(Theme.surface)
         .onChange(of: env.session.workspace?.id) { _, _ in
-            env.toasts.show("Workspace created", kind: .success)
+            env.toasts.show(String(localized: "Workspace created"), kind: .success)
             dismiss()
         }
     }

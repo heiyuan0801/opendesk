@@ -62,7 +62,7 @@ struct SpaceSwitcherSheet: View {
                     }
                     spacesSection
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel(env.session.memberships.count == 1 ? "Workspace" : "Workspaces").padding(.horizontal, 4)
+                        SectionLabel(env.session.memberships.count == 1 ? String(localized: "Workspace") : String(localized: "Workspaces")).padding(.horizontal, 4)
                         workspaces
                     }
                     Text("Spaces are yours alone, the same on every device. Picking one never switches the workspace you work in.")
@@ -102,7 +102,7 @@ struct SpaceSwitcherSheet: View {
     private var spacesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Spaces")
+                SectionLabel(String(localized: "Spaces"))
                 newSpaceMenu
             }
             .padding(.horizontal, 4)
@@ -112,9 +112,9 @@ struct SpaceSwitcherSheet: View {
                 Panel {
                     EmptyState(
                         symbol: "square.stack.3d.up",
-                        title: "Make a Space",
-                        message: store.error ?? "Gather folders, teams, views and mail from any of your workspaces into one menu of your own.",
-                        actionTitle: "New Space"
+                        title: String(localized: "Make a Space"),
+                        message: store.error ?? String(localized: "Gather folders, teams, views and mail from any of your workspaces into one menu of your own."),
+                        actionTitle: String(localized: "New Space")
                     ) { editing = SpaceDraft(space: blank(), isNew: true) }
                 }
             } else {
@@ -162,7 +162,7 @@ struct SpaceSwitcherSheet: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("More for \(space.name)")
+            .accessibilityLabel(String(localized: "More for \(space.name)"))
         }
         .contextMenu { spaceMenu(space, index: index) }
         .accessibilityAddTraits(picked ? .isSelected : [])
@@ -181,9 +181,9 @@ struct SpaceSwitcherSheet: View {
         Divider()
         Button(role: .destructive) {
             confirm = AccountConfirm(
-                title: "Delete \(space.name)?",
-                message: "The Space goes away on every device. Its rows stay where they are in each workspace.",
-                confirmTitle: "Delete Space"
+                title: String(localized: "Delete \(space.name)?"),
+                message: String(localized: "The Space goes away on every device. Its rows stay where they are in each workspace."),
+                confirmTitle: String(localized: "Delete Space")
             ) {
                 Haptics.tap()
                 if let failure = await store.delete(space.id) { env.toasts.show(failure, kind: .error) }

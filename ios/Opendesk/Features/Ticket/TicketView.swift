@@ -78,7 +78,7 @@ struct TicketScreen: View {
                 Text("The conversation, notes and attachments are removed for everyone. This can't be undone.")
             }
             .confirmationDialog(messageDeleteTitle, isPresented: pendingDeleteShown, titleVisibility: .visible, presenting: c.pendingDelete) { message in
-                Button(message.isNote ? "Delete note" : "Delete message", role: .destructive) { c.deleteMessage(message) }
+                Button(message.isNote ? String(localized: "Delete note") : String(localized: "Delete message"), role: .destructive) { c.deleteMessage(message) }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
                 Text("It's removed from the ticket for everyone.")
@@ -121,7 +121,7 @@ struct TicketScreen: View {
     }
 
     private var deleteTitle: String { "Delete #\(store.ticket?.number ?? 0)?" }
-    private var messageDeleteTitle: String { c.pendingDelete?.isNote == true ? "Delete this note?" : "Delete this message?" }
+    private var messageDeleteTitle: String { c.pendingDelete?.isNote == true ? String(localized: "Delete this note?") : String(localized: "Delete this message?") }
     private var pendingDeleteShown: Binding<Bool> {
         Binding(get: { c.pendingDelete != nil }, set: { if !$0 { c.pendingDelete = nil } })
     }
@@ -217,17 +217,17 @@ struct TicketScreen: View {
     @ViewBuilder private var content: some View {
         if store.removed {
             EmptyState(symbol: store.mergedInto == nil ? "trash" : "arrow.triangle.merge",
-                       title: store.mergedInto.map { "Merged into #\($0)" } ?? "This ticket was deleted",
-                       message: store.mergedInto == nil ? "Someone removed it while you had it open." : "Its conversation continues on the other ticket.",
-                       actionTitle: "Go back", action: c.onClose)
+                       title: store.mergedInto.map { "Merged into #\($0)" } ?? String(localized: "This ticket was deleted"),
+                       message: store.mergedInto == nil ? String(localized: "Someone removed it while you had it open.") : String(localized: "Its conversation continues on the other ticket."),
+                       actionTitle: String(localized: "Go back"), action: c.onClose)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let ticket = store.ticket {
             thread(ticket)
         } else if store.notFound {
-            EmptyState(symbol: "questionmark.folder", title: "Ticket not found", message: "It may have been deleted, merged, or moved to a team you can't see.", actionTitle: "Go back", action: c.onClose)
+            EmptyState(symbol: "questionmark.folder", title: String(localized: "Ticket not found"), message: String(localized: "It may have been deleted, merged, or moved to a team you can't see."), actionTitle: String(localized: "Go back"), action: c.onClose)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = store.error {
-            ErrorState(title: "Couldn't open this ticket", message: error) { Task { await store.load() } }
+            ErrorState(title: String(localized: "Couldn't open this ticket"), message: error) { Task { await store.load() } }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
@@ -296,15 +296,15 @@ struct TicketScreen: View {
 
     @ViewBuilder private func banners(_ ticket: Ticket) -> some View {
         if let until = ticket.snoozedUntil, ticket.isSnoozed {
-            TicketBanner(symbol: "moon.zzz", text: "Snoozed until \(Format.shortDate(until)), \(Format.clock(until)). It comes back on its own, or when the customer writes.",
-                         tone: .indigo, actionTitle: c.canWrite ? "Unsnooze" : nil, action: c.unsnooze)
+            TicketBanner(symbol: "moon.zzz", text: String(localized: "Snoozed until \(Format.shortDate(until)), \(Format.clock(until)). It comes back on its own, or when the customer writes."),
+                         tone: .indigo, actionTitle: c.canWrite ? String(localized: "Unsnooze") : nil, action: c.unsnooze)
         }
         if ticket.spam {
-            TicketBanner(symbol: "xmark.bin", text: "Marked as spam. It stays out of your views and no replies go out.", tone: .red,
-                         actionTitle: c.canWrite ? "Not spam" : nil, action: { c.setSpam(false) })
+            TicketBanner(symbol: "xmark.bin", text: String(localized: "Marked as spam. It stays out of your views and no replies go out."), tone: .red,
+                         actionTitle: c.canWrite ? String(localized: "Not spam") : nil, action: { c.setSpam(false) })
         }
         if ticket.aiHandedOff, !ticket.status.isDone {
-            TicketBanner(symbol: "arrow.triangle.branch", text: "Ollie handed this conversation to the team. The customer is waiting for a person.", tone: .violet)
+            TicketBanner(symbol: "arrow.triangle.branch", text: String(localized: "Ollie handed this conversation to the team. The customer is waiting for a person."), tone: .violet)
         }
     }
 
@@ -333,10 +333,10 @@ struct TicketScreen: View {
                 .transition(.opacity)
         }
         if env.realtime.isCustomerTyping(ticket.id) {
-            TicketTypingRow(text: "\(ticket.contactName) is typing", customer: true)
+            TicketTypingRow(text: String(localized: "\(ticket.contactName) is typing"), customer: true)
         }
         if !agents.isEmpty {
-            TicketTypingRow(text: "\(ListFormatter.localizedString(byJoining: agents.map(\.name))) \(agents.count == 1 ? "is" : "are") typing")
+            TicketTypingRow(text: String(localized: "\(ListFormatter.localizedString(byJoining: agents.map(\.name))) \(agents.count == 1 ? "is" : "are") typing"))
         }
     }
 

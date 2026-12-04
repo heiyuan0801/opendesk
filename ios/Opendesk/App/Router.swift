@@ -48,15 +48,15 @@ enum AppArea: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .tickets: "Tickets"
-        case .mail: "Mail"
-        case .contacts: "Contacts"
-        case .companies: "Companies"
-        case .kb: "Knowledge base"
-        case .wiki: "Wiki"
-        case .pages: "Pages"
-        case .reports: "Reports"
-        case .everywhere: "Everywhere"
+        case .tickets: String(localized: "Tickets")
+        case .mail: String(localized: "Mail")
+        case .contacts: String(localized: "Contacts")
+        case .companies: String(localized: "Companies")
+        case .kb: String(localized: "Knowledge base")
+        case .wiki: String(localized: "Wiki")
+        case .pages: String(localized: "Pages")
+        case .reports: String(localized: "Reports")
+        case .everywhere: String(localized: "Everywhere")
         }
     }
 
@@ -124,7 +124,7 @@ final class Router {
         }
         #endif
         guard let target = DeepLink.parse(url: url, instance: env.session.instance) else {
-            if url.scheme == "opendesk" { env.toasts.show("That link isn't one the app can open.") }
+            if url.scheme == "opendesk" { env.toasts.show(String(localized: "That link isn't one the app can open.")) }
             return
         }
         open(target)
@@ -144,12 +144,12 @@ final class Router {
                 Task { await session.switchAccount(to: account.id) }
                 return
             }
-            env.toasts.show("That's from another opendesk server (\(url.host() ?? server)). Add an account there in Account to open it.")
+            env.toasts.show(String(localized: "That's from another opendesk server (\(url.host() ?? server)). Add an account there in Account to open it."))
             return
         }
         if let workspaceID = target.workspaceID, workspaceID != session.workspace?.id {
             guard let membership = session.memberships.first(where: { $0.id == workspaceID }) else {
-                env.toasts.show("You're not a member of that workspace.")
+                env.toasts.show(String(localized: "You're not a member of that workspace."))
                 return
             }
             pending = DeepLink.Target(link: target.link, server: nil, workspaceID: nil)
@@ -229,7 +229,7 @@ final class Router {
             self.area = products.home
             inboxPath = path.filter { if case .ticket = $0 { false } else { true } }
             if path.contains(where: { if case .ticket = $0 { true } else { false } }) {
-                environment?.toasts.show("Tickets are turned off in this workspace.")
+                environment?.toasts.show(String(localized: "Tickets are turned off in this workspace."))
             }
         }
         tab = .inbox

@@ -120,7 +120,7 @@ struct WikiPageInfoSheet: View {
 
     private var outlineSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel("Outline")
+            SectionLabel(String(localized: "Outline"))
             Panel(padding: 12) {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(outline.enumerated()), id: \.offset) { _, heading in
@@ -138,7 +138,7 @@ struct WikiPageInfoSheet: View {
 
     private var graphSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel("Local graph")
+            SectionLabel(String(localized: "Local graph"))
             WikiLocalGraph(center: page.node, neighbours: Array((incoming + outgoing.filter { node in !incoming.contains { $0.id == node.id } }).prefix(12))) { id in
                 open(id)
             }
@@ -215,7 +215,7 @@ struct WikiPageInfoSheet: View {
 
     private var tagsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel("Tags")
+            SectionLabel(String(localized: "Tags"))
             WikiChipFlow(spacing: 6) {
                 ForEach(page.extras.tags, id: \.self) { tag in
                     Button("#\(tag)") {
@@ -233,7 +233,7 @@ struct WikiPageInfoSheet: View {
     @ViewBuilder
     private var readsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel("Views in the last 28 days")
+            SectionLabel(String(localized: "Views in the last 28 days"))
             Panel(padding: 12) {
                 if let analytics {
                     VStack(alignment: .leading, spacing: 10) {

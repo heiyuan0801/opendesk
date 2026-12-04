@@ -23,7 +23,7 @@ struct WikiPageSettingsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     if !canEdit {
-                        Notice(text: "Viewers read a page's look; agents and admins change it.", symbol: "eye")
+                        Notice(text: String(localized: "Viewers read a page's look; agents and admins change it."), symbol: "eye")
                     }
                     cover
                     look
@@ -46,7 +46,7 @@ struct WikiPageSettingsSheet: View {
 
     private var cover: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Cover")
+            SectionLabel(String(localized: "Cover"))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) {
                 swatch(nil)
                 ForEach(WikiCover.gradients, id: \.name) { gradient in swatch(gradient.name) }
@@ -76,7 +76,7 @@ struct WikiPageSettingsSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(on ? Theme.fg : Theme.line, lineWidth: on ? 2 : 1))
         }
         .buttonStyle(TapScaleStyle())
-        .accessibilityLabel(name.map { "\($0.capitalized) cover" } ?? "No cover")
+        .accessibilityLabel(name.map { String(localized: "\($0.capitalized) cover") } ?? String(localized: "No cover"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -84,7 +84,7 @@ struct WikiPageSettingsSheet: View {
 
     private var look: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Text")
+            SectionLabel(String(localized: "Text"))
             Panel {
                 HStack {
                     Text("Font").font(ODFont.sans(15)).foregroundStyle(Theme.fg)
@@ -102,9 +102,9 @@ struct WikiPageSettingsSheet: View {
                 Hairline(inset: 14)
                 toggle("Small text", subtitle: nil, on: shown.extras.smallText) { save(WikiLookPatch(smallText: $0)) }
                 Hairline(inset: 14)
-                toggle("Full width", subtitle: "Wider text on a large screen.", on: shown.extras.fullWidth) { save(WikiLookPatch(fullWidth: $0)) }
+                toggle("Full width", subtitle: String(localized: "Wider text on a large screen."), on: shown.extras.fullWidth) { save(WikiLookPatch(fullWidth: $0)) }
                 Hairline(inset: 14)
-                toggle("Lock page", subtitle: "Opens read-only for everyone until someone unlocks it.", on: shown.locked) { save(WikiLookPatch(locked: $0)) }
+                toggle("Lock page", subtitle: String(localized: "Opens read-only for everyone until someone unlocks it."), on: shown.locked) { save(WikiLookPatch(locked: $0)) }
             }
         }
     }
@@ -126,7 +126,7 @@ struct WikiPageSettingsSheet: View {
 
     private var aliases: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Also called")
+            SectionLabel(String(localized: "Also called"))
             Panel(padding: 12) {
                 VStack(alignment: .leading, spacing: 10) {
                     if shown.extras.aliases.isEmpty {
@@ -170,7 +170,7 @@ struct WikiPageSettingsSheet: View {
 
     private var verification: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Verified")
+            SectionLabel(String(localized: "Verified"))
             Panel(padding: 12) {
                 VStack(alignment: .leading, spacing: 10) {
                     if let verified = shown.verification {
@@ -188,7 +188,7 @@ struct WikiPageSettingsSheet: View {
                             Button("For \(Format.plural(days, "day"))") { save(WikiLookPatch(verified: true, verifiedDays: days)) }
                         }
                     } label: {
-                        Text(shown.verification == nil ? "Verify this page" : "Verify again")
+                        Text(shown.verification == nil ? String(localized: "Verify this page") : String(localized: "Verify again"))
                     }
                     .buttonStyle(InkButtonStyle(fullWidth: false, height: 34))
                 }

@@ -34,26 +34,26 @@ struct TriageSettings: View {
                     explainer(config)
                 }
 
-                AccountSection(title: "Decision engine") {
+                AccountSection(title: String(localized: "Decision engine")) {
                     engineRow(config.engine)
                     AccountDivider(tiles: false)
                     thresholdRow(config, disabled: disabled)
                 }
 
                 Group {
-                    AccountSection(title: "Triage") {
+                    AccountSection(title: String(localized: "Triage")) {
                         AccountToggleRow(
                             symbol: "sparkles",
                             tone: .violet,
-                            title: "Triage new tickets",
-                            subtitle: "\(name) looks at every new ticket as soon as it arrives.",
+                            title: String(localized: "Triage new tickets"),
+                            subtitle: String(localized: "\(name) looks at every new ticket as soon as it arrives."),
                             isOn: Binding(get: { config.autoTriage }, set: { value in run { try await store.set(["auto_triage": .bool(value)]) { $0.autoTriage = value } } }),
                             disabled: disabled
                         )
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel("What \(name) may change").padding(.horizontal, 4)
+                        SectionLabel(String(localized: "What \(name) may change")).padding(.horizontal, 4)
                         Panel {
                             let shown = TriageField.allCases.filter { $0 != .severity || store.severityEnabled }
                             ForEach(Array(shown.enumerated()), id: \.element) { index, field in
@@ -84,18 +84,18 @@ struct TriageSettings: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        AccountSection(title: "After triage") {
+                        AccountSection(title: String(localized: "After triage")) {
                             AccountToggleRow(
                                 symbol: "person.crop.circle.badge.checkmark",
-                                title: "Assign after triage",
+                                title: String(localized: "Assign after triage"),
                                 subtitle: store.assignMode == .none
-                                    ? "Assignment is off, so the ticket goes to whoever has the fewest open tickets."
-                                    : "The ticket is then assigned with your \(store.assignMode.title.lowercased()) mode.",
+                                    ? String(localized: "Assignment is off, so the ticket goes to whoever has the fewest open tickets.")
+                                    : String(localized: "The ticket is then assigned with your \(store.assignMode.title.lowercased()) mode."),
                                 isOn: Binding(get: { config.assignAfterTriage }, set: { value in run { try await store.set(["assign_after_triage": .bool(value)]) { $0.assignAfterTriage = value } } }),
                                 disabled: disabled
                             )
                         }
-                        InboxSettingLink(title: "Assignment settings", page: .assignment)
+                        InboxSettingLink(title: String(localized: "Assignment settings"), page: .assignment)
                             .padding(.horizontal, 4)
                     }
                 }

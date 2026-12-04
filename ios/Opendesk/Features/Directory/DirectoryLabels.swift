@@ -49,7 +49,7 @@ struct DirectoryLabelPicker: View {
                     if !store.loaded {
                         Panel { SkeletonRows(count: 4) }
                     } else if shown.isEmpty && !canCreate {
-                        EmptyState(symbol: "tag", title: "No labels yet", message: "Type a name to create the first \(entity == .contact ? "contact" : "company") label.")
+                        EmptyState(symbol: "tag", title: String(localized: "No labels yet"), message: String(localized: "Type a name to create the first \(entity == .contact ? "contact" : "company") label."))
                     } else {
                         Panel {
                             if canCreate {
@@ -172,7 +172,7 @@ struct DirectoryFilterSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     if let sort {
-                        SectionLabel("Order")
+                        SectionLabel(String(localized: "Order"))
                         Panel {
                             ForEach(Array(ContactSort.allCases.enumerated()), id: \.element) { index, option in
                                 if index > 0 { Hairline(inset: 46) }
@@ -183,9 +183,9 @@ struct DirectoryFilterSheet: View {
                         }
                         .padding(.bottom, 8)
                     }
-                    SectionLabel("Label")
+                    SectionLabel(String(localized: "Label"))
                     Panel {
-                        choice(title: entity == .contact ? "All contacts" : "All companies", symbol: "square.grid.2x2", selected: tag == nil) { tag = nil }
+                        choice(title: entity == .contact ? String(localized: "All contacts") : String(localized: "All companies"), symbol: "square.grid.2x2", selected: tag == nil) { tag = nil }
                         ForEach(store.tags) { label in
                             Hairline(inset: 46)
                             choice(title: label.name, dot: Tone(label: label.color), selected: tag?.caseInsensitiveCompare(label.name) == .orderedSame) { tag = label.name }
@@ -199,7 +199,7 @@ struct DirectoryFilterSheet: View {
                 .padding(20)
             }
             .background(Theme.chrome.ignoresSafeArea())
-            .navigationTitle(sort == nil ? "Filter" : "Order and filter")
+            .navigationTitle(sort == nil ? String(localized: "Filter") : String(localized: "Order and filter"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { SheetButton(.confirm, "Done") { dismiss() }.fontWeight(.semibold) }

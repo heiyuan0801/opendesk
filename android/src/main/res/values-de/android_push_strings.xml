@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_push_checking">"Hintergrundbenachrichtigungen werden geprüft…"</string>
+    <string name="android_push_active">"Hintergrundbenachrichtigungen sind für dieses Konto aktiviert."</string>
+    <string name="android_push_permission">"Erlaube HeyKefu-Benachrichtigungen in den Android-Einstellungen."</string>
+    <string name="android_push_unavailable">"Hintergrundbenachrichtigungen sind für diese Installation nicht verfügbar."</string>
+    <string name="android_push_failed">"Das Gerät konnte nicht registriert werden. Prüfe die Verbindung und die Google Play-Dienste."</string>
+    <string name="android_push_retry">"Registrierung aktualisieren"</string>
+</resources>

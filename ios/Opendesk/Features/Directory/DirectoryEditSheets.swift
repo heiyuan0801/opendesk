@@ -41,11 +41,11 @@ struct ContactEditSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    ODTextField(label: "Name", text: $name, prompt: "Ada Lovelace", contentType: .name)
-                    ODTextField(label: "Email", text: $email, prompt: "ada@example.com", contentType: .emailAddress, keyboard: .emailAddress)
-                    ODTextField(label: "Phone", text: $phone, prompt: "+44 20 7946 0000", contentType: .telephoneNumber, keyboard: .phonePad)
+                    ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Ada Lovelace"), contentType: .name)
+                    ODTextField(label: String(localized: "Email"), text: $email, prompt: "ada@example.com", contentType: .emailAddress, keyboard: .emailAddress)
+                    ODTextField(label: String(localized: "Phone"), text: $phone, prompt: "+44 20 7946 0000", contentType: .telephoneNumber, keyboard: .phonePad)
                     companyField
-                    ODTextField(label: "External id", text: $externalID, prompt: "Your system's id for them", keyboard: .asciiCapable)
+                    ODTextField(label: String(localized: "External id"), text: $externalID, prompt: String(localized: "Your system's id for them"), keyboard: .asciiCapable)
                     notesField
                     if !isNew { blockField }
                     FormError(text: error)
@@ -62,7 +62,7 @@ struct ContactEditSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.chrome.ignoresSafeArea())
-            .navigationTitle(isNew ? "New contact" : "Edit contact")
+            .navigationTitle(isNew ? String(localized: "New contact") : String(localized: "Edit contact"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -128,7 +128,7 @@ struct ContactEditSheet: View {
     }
 
     private var notesField: some View {
-        DirectoryNotesField(text: $notes, focused: $notesFocused, hint: "Your team sees this on every ticket from this contact.")
+        DirectoryNotesField(text: $notes, focused: $notesFocused, hint: String(localized: "Your team sees this on every ticket from this contact."))
     }
 
     private var blockField: some View {
@@ -260,12 +260,12 @@ struct CompanyEditSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    ODTextField(label: "Name", text: $name, prompt: "Acme Inc", contentType: .organizationName)
+                    ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Acme Inc"), contentType: .organizationName)
                     VStack(alignment: .leading, spacing: 6) {
-                        ODTextField(label: "Domain", text: $domain, prompt: "acme.com", contentType: .URL, keyboard: .URL)
+                        ODTextField(label: String(localized: "Domain"), text: $domain, prompt: "acme.com", contentType: .URL, keyboard: .URL)
                         Text("Contacts with this email domain can be matched to the company.").font(ODFont.footnote).foregroundStyle(Theme.fg3)
                     }
-                    DirectoryNotesField(text: $notes, focused: $notesFocused, hint: "Your team sees this on the company and its people.")
+                    DirectoryNotesField(text: $notes, focused: $notesFocused, hint: String(localized: "Your team sees this on the company and its people."))
                     FormError(text: error)
                     if !isNew, onDelete != nil {
                         Button(role: .destructive) { confirmDelete = true } label: {
@@ -280,7 +280,7 @@ struct CompanyEditSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.chrome.ignoresSafeArea())
-            .navigationTitle(isNew ? "New company" : "Edit company")
+            .navigationTitle(isNew ? String(localized: "New company") : String(localized: "Edit company"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

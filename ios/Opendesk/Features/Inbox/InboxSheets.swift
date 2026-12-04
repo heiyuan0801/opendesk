@@ -41,7 +41,7 @@ struct ScopeSheet: View {
                 .motion(Motion.snappy, value: SpacesStore.shared.pickedID)
             }
             .background(Theme.chrome.ignoresSafeArea())
-            .navigationTitle(SpacesStore.shared.picked?.name ?? (env.products.tickets ? "Inbox" : "Workspace"))
+            .navigationTitle(SpacesStore.shared.picked?.name ?? (env.products.tickets ? String(localized: "Inbox") : String(localized: "Workspace")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { SheetButton(.confirm, "Done") { dismiss() } }
@@ -97,24 +97,24 @@ struct FilterSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     sortSection
-                    section("Priority") {
+                    section(String(localized: "Priority")) {
                         ForEach(Priority.allCases) { priority in
                             InboxFilterChip(title: priority.title, on: inbox.filters.priorities.contains(priority)) {
                                 toggle(&env.inbox.filters.priorities, priority)
                             } mark: { PriorityIcon(priority: priority, size: 13) }
                         }
                     }
-                    section("Severity") {
+                    section(String(localized: "Severity")) {
                         ForEach(Severity.allCases) { severity in
                             InboxFilterChip(title: severity.title, on: inbox.filters.severities.contains(severity.rawValue)) {
                                 toggle(&env.inbox.filters.severities, severity.rawValue)
                             } mark: { SeverityChip(severity: severity) }
                         }
-                        InboxFilterChip(title: "No severity", on: inbox.filters.severities.contains(InboxFilters.noSeverity)) {
+                        InboxFilterChip(title: String(localized: "No severity"), on: inbox.filters.severities.contains(InboxFilters.noSeverity)) {
                             toggle(&env.inbox.filters.severities, InboxFilters.noSeverity)
                         } mark: { EmptyView() }
                     }
-                    opSection("Channel", op: inbox.filters.channelOp, ops: [.is, .not], set: { env.inbox.filters.setChannelOp($0) }) {
+                    opSection(String(localized: "Channel"), op: inbox.filters.channelOp, ops: [.is, .not], set: { env.inbox.filters.setChannelOp($0) }) {
                         ForEach(Channel.allCases) { channel in
                             let not = inbox.filters.channelOp == .not
                             InboxFilterChip(title: channel.title, on: not ? inbox.filters.channelsNot.contains(channel) : inbox.filters.channel == channel, excluded: not) {
@@ -129,16 +129,16 @@ struct FilterSheet: View {
                         }
                     }
                     if inbox.scope.teamID == nil, !env.directory.teams.isEmpty {
-                        opSection("Team", op: inbox.filters.teamOp, ops: [.is, .not], set: { env.inbox.filters.setTeamOp($0) }) {
+                        opSection(String(localized: "Team"), op: inbox.filters.teamOp, ops: [.is, .not], set: { env.inbox.filters.setTeamOp($0) }) {
                             if !myTeams.isEmpty {
-                                teamChip(InboxScope.myTeams, "My teams")
+                                teamChip(InboxScope.myTeams, String(localized: "My teams"))
                             }
                             ForEach(env.directory.teams) { team in teamChip(team.id, team.name) }
-                            teamChip(InboxFilters.noTeam, "No team")
+                            teamChip(InboxFilters.noTeam, String(localized: "No team"))
                         }
                     }
                     if inbox.scope.mailboxID == nil, inbox.mailboxes.count > 1 || inbox.filters.mailboxID != nil || !inbox.filters.mailboxesNot.isEmpty {
-                        opSection("Address", op: inbox.filters.mailboxOp, ops: [.is, .not], set: { env.inbox.filters.setMailboxOp($0) }) {
+                        opSection(String(localized: "Address"), op: inbox.filters.mailboxOp, ops: [.is, .not], set: { env.inbox.filters.setMailboxOp($0) }) {
                             ForEach(inbox.mailboxes) { mailbox in
                                 let not = inbox.filters.mailboxOp == .not
                                 InboxFilterChip(title: mailbox.email, on: not ? inbox.filters.mailboxesNot.contains(mailbox.id) : inbox.filters.mailboxID == mailbox.id, excluded: not) {
@@ -154,7 +154,7 @@ struct FilterSheet: View {
                         }
                     }
                     if !labels.isEmpty {
-                        opSection("Label", op: inbox.filters.labelOp, ops: [.is, .not, .empty], set: { env.inbox.filters.setLabelOp($0) }) {
+                        opSection(String(localized: "Label"), op: inbox.filters.labelOp, ops: [.is, .not, .empty], set: { env.inbox.filters.setLabelOp($0) }) {
                             if inbox.filters.labelOp == .empty {
                                 Text("Tickets without a label.")
                                     .font(ODFont.sans(13.5))
@@ -284,12 +284,12 @@ struct FilterSheet: View {
                             Haptics.selection()
                             set(option)
                         } label: {
-                            if option == op { Label(Self.opTitle(option, title), systemImage: "checkmark") } else { Text(Self.opTitle(option, title)) }
+                            if option == op { Label(Self.opTitle(option, supportsEmpty: ops.contains(.empty)), systemImage: "checkmark") } else { Text(Self.opTitle(option, supportsEmpty: ops.contains(.empty))) }
                         }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(Self.opTitle(op, title))
+                        Text(Self.opTitle(op, supportsEmpty: ops.contains(.empty)))
                         Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
                     }
                     .font(ODFont.sans(12.5, weight: .medium))
@@ -301,17 +301,17 @@ struct FilterSheet: View {
                 }
                 .menuOrder(.fixed)
                 .accessibilityLabel("\(title) matches")
-                .accessibilityValue(Self.opTitle(op, title))
+                .accessibilityValue(Self.opTitle(op, supportsEmpty: ops.contains(.empty)))
             }
             FlowLayout(spacing: 7) { content() }
         }
     }
 
-    private static func opTitle(_ op: InboxFilterOp, _ title: String) -> String {
+    private static func opTitle(_ op: InboxFilterOp, supportsEmpty: Bool) -> String {
         switch op {
-        case .is: title == "Label" ? "Any of" : "Is"
-        case .not: title == "Label" ? "None of" : "Is not"
-        case .empty: "No label"
+        case .is: supportsEmpty ? String(localized: "Any of") : String(localized: "Is")
+        case .not: supportsEmpty ? String(localized: "None of") : String(localized: "Is not")
+        case .empty: String(localized: "No label")
         }
     }
 
@@ -344,7 +344,7 @@ struct InboxFieldFilter: View {
                 }
             case .user:
                 FlowLayout(spacing: 7) {
-                    chip("Me", value: "me") { EmptyView() }
+                    chip(String(localized: "Me"), value: "me") { EmptyView() }
                     ForEach(env.directory.members.filter { $0.id != env.session.user?.id }) { member in
                         chip(member.user.name, value: member.id) {
                             Avatar(name: member.user.name, url: member.user.avatarURL, seed: member.id, size: 16)
@@ -353,8 +353,8 @@ struct InboxFieldFilter: View {
                 }
             case .checkbox:
                 FlowLayout(spacing: 7) {
-                    chip("Yes", value: "true") { EmptyView() }
-                    chip("No", value: "false") { EmptyView() }
+                    chip(String(localized: "Yes"), value: "true") { EmptyView() }
+                    chip(String(localized: "No"), value: "false") { EmptyView() }
                 }
             case .date:
                 HStack {
@@ -382,8 +382,8 @@ struct InboxFieldFilter: View {
                 .onChange(of: date) { _, value in if filter != nil { set(Self.day.string(from: value)) } }
             default:
                 HStack(spacing: 8) {
-                    Text(field.type == .number ? "Equals" : "Contains").font(ODFont.sans(13)).foregroundStyle(Theme.fg4)
-                    TextField(text: $text) { Text(field.type == .number ? "A number" : "Any text").foregroundStyle(Theme.fg4) }
+                    Text(field.type == .number ? String(localized: "Equals") : String(localized: "Contains")).font(ODFont.sans(13)).foregroundStyle(Theme.fg4)
+                    TextField(text: $text) { Text(field.type == .number ? String(localized: "A number") : String(localized: "Any text")).foregroundStyle(Theme.fg4) }
                         .font(ODFont.sans(15))
                         .keyboardType(field.type == .number ? .decimalPad : .default)
                         .textInputAutocapitalization(.never)
@@ -485,7 +485,7 @@ struct InboxFilterChip<Mark: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(out ? Tone.red.line : on ? .clear : Theme.line, lineWidth: 1))
         }
         .buttonStyle(TapScaleStyle())
-        .accessibilityLabel(out ? "Not \(title)" : title)
+        .accessibilityLabel(out ? String(localized: "Not \(title)") : title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

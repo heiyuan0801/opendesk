@@ -37,15 +37,15 @@ struct CustomFieldEditorSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 AccountSheetHeader(
-                    title: isNew ? "New \(entity.title.lowercased()) field" : "Edit field",
-                    subtitle: isNew ? "Agents fill it in from the record's sidebar." : "The key and type stay fixed so stored values keep working."
+                    title: isNew ? String(localized: "New \(entity.title.lowercased()) field") : String(localized: "Edit field"),
+                    subtitle: isNew ? String(localized: "Agents fill it in from the record's sidebar.") : String(localized: "The key and type stay fixed so stored values keep working.")
                 ) { dismiss() }
 
-                ODTextField(label: "Name", text: $name, prompt: "Plan tier", submitLabel: .done)
+                ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Plan tier"), submitLabel: .done)
 
                 VStack(alignment: .leading, spacing: 6) {
                     if isNew {
-                        ODTextField(label: "Key", text: Binding(get: { key }, set: { key = $0.lowercased(); keyTouched = true }), prompt: "plan_tier", submitLabel: .done)
+                        ODTextField(label: String(localized: "Key"), text: Binding(get: { key }, set: { key = $0.lowercased(); keyTouched = true }), prompt: "plan_tier", submitLabel: .done)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .font(ODFont.mono(14))
@@ -89,16 +89,16 @@ struct CustomFieldEditorSheet: View {
                 if type.takesOptions { optionsEditor }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    AccountTextEditor(label: "Description", text: $description, prompt: "", minHeight: 64)
+                    AccountTextEditor(label: String(localized: "Description"), text: $description, prompt: "", minHeight: 64)
                     Text("Shown to agents next to the field.").font(ODFont.footnote).foregroundStyle(Theme.fg3)
                 }
 
                 if entity == .ticket {
-                    InboxSwitchBox(title: "Required to solve", hint: "A ticket can't be solved or closed while this field is empty.", isOn: $required)
+                    InboxSwitchBox(title: String(localized: "Required to solve"), hint: String(localized: "A ticket can't be solved or closed while this field is empty."), isOn: $required)
                 }
 
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: isNew ? "Create field" : "Save field", busy: saving) }
+                Button(action: save) { ButtonLabel(title: isNew ? String(localized: "Create field") : String(localized: "Save field"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(saving || keyProblem != nil)
             }
@@ -246,7 +246,7 @@ struct CustomFieldEditorSheet: View {
             do {
                 try await store.save(entity: entity, existing: field, key: key, name: trimmed, type: type, options: options, required: required, description: description)
                 Haptics.success()
-                env.toasts.show(isNew ? "Field created" : "Field saved", kind: .success)
+                env.toasts.show(isNew ? String(localized: "Field created") : String(localized: "Field saved"), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()

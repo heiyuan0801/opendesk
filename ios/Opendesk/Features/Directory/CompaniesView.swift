@@ -23,19 +23,19 @@ struct CompaniesListView: View {
     var body: some View {
         VStack(spacing: 0) {
             GlassHeaderBar(
-                title: "Companies",
+                title: String(localized: "Companies"),
                 subtitle: subtitle,
                 query: $query,
-                searchPrompt: "Search companies or domains",
+                searchPrompt: String(localized: "Search companies or domains"),
                 searchFocused: $searchFocused,
-                menuLabel: "Folders and views",
+                menuLabel: String(localized: "Folders and views"),
                 onMenu: { showScopes = true }
             ) {
-                GlassCircleButton(symbol: "line.3.horizontal.decrease", label: "Filter", badge: store.tag == nil ? 0 : 1) {
+                GlassCircleButton(symbol: "line.3.horizontal.decrease", label: String(localized: "Filter"), badge: store.tag == nil ? 0 : 1) {
                     showFilters = true
                 }
                 if env.session.canWrite {
-                    HeaderPrimaryButton(symbol: "plus", label: "New company") { creating = true }
+                    HeaderPrimaryButton(symbol: "plus", label: String(localized: "New company")) { creating = true }
                 }
             }
             if let tag = store.tag {
@@ -75,7 +75,7 @@ struct CompaniesListView: View {
         .sheet(isPresented: $creating) {
             CompanyEditSheet(company: nil) { body in
                 let company = try await store.create(body)
-                env.toasts.show("Company created", kind: .success)
+                env.toasts.show(String(localized: "Company created"), kind: .success)
                 Task {
                     try? await Task.sleep(for: .milliseconds(350))
                     env.router.pick(.company(company.id))
@@ -107,7 +107,7 @@ struct CompaniesListView: View {
                 .scrollDisabled(true)
                 .panelSurface()
         } else if let error = store.error, store.companies.isEmpty {
-            ErrorState(title: "Couldn't load companies", message: error) { store.reload() }
+            ErrorState(title: String(localized: "Couldn't load companies"), message: error) { store.reload() }
                 .frame(maxHeight: .infinity)
         } else {
             List {
@@ -174,17 +174,17 @@ struct CompaniesListView: View {
     @ViewBuilder
     private var emptyState: some View {
         if !store.search.isEmpty {
-            EmptyState(symbol: "magnifyingglass", title: "No results for \u{201C}\(store.search)\u{201D}", message: "Check the spelling or search by domain.")
+            EmptyState(symbol: "magnifyingglass", title: String(localized: "No results for \u{201C}\(store.search)\u{201D}"), message: String(localized: "Check the spelling or search by domain."))
         } else if store.tag != nil {
-            EmptyState(symbol: "line.3.horizontal.decrease", title: "No companies match", message: "Try removing the label filter.", actionTitle: "Clear filter") {
+            EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "No companies match"), message: String(localized: "Try removing the label filter."), actionTitle: String(localized: "Clear filter")) {
                 store.tag = nil
             }
         } else {
             EmptyState(
                 symbol: "building.2",
-                title: "No companies yet",
-                message: "Group the people you help by the company they work for. Contacts with a matching email domain can be linked to it.",
-                actionTitle: env.session.canWrite ? "New company" : nil,
+                title: String(localized: "No companies yet"),
+                message: String(localized: "Group the people you help by the company they work for. Contacts with a matching email domain can be linked to it."),
+                actionTitle: env.session.canWrite ? String(localized: "New company") : nil,
                 action: env.session.canWrite ? { creating = true } : nil
             )
         }
@@ -194,7 +194,7 @@ struct CompaniesListView: View {
         do {
             try await store.delete(company)
             Haptics.success()
-            env.toasts.show("Company deleted", kind: .success)
+            env.toasts.show(String(localized: "Company deleted"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -241,7 +241,7 @@ struct CompanyRow: View {
                         .accessibilityLabel(Format.plural(company.contactCount, "person", "people"))
                     }
                 }
-                Text(company.domain.isEmpty ? "No domain" : company.domain)
+                Text(company.domain.isEmpty ? String(localized: "No domain") : company.domain)
                     .font(ODFont.mono(12.5))
                     .foregroundStyle(company.domain.isEmpty ? Theme.fg4 : Theme.fg3)
                     .lineLimit(1)

@@ -9,7 +9,7 @@ struct AccountAboutView: View {
     private var links: InstanceLinks { env.session.links }
 
     var body: some View {
-        AccountPage(title: "About") {
+        AccountPage(title: String(localized: "About")) {
             VStack(spacing: 12) {
                 ODLogoMark()
                     .fill(Theme.fg)
@@ -26,17 +26,17 @@ struct AccountAboutView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 12)
 
-            AccountSection(title: "Server") {
-                AccountRow(symbol: "server.rack", tone: .cyan, title: "Address") { value(instance.displayHost) }
+            AccountSection(title: String(localized: "Server")) {
+                AccountRow(symbol: "server.rack", tone: .cyan, title: String(localized: "Address")) { value(instance.displayHost) }
                 AccountDivider()
-                AccountRow(symbol: instance.selfHosted ? "house" : "cloud", tone: instance.selfHosted ? .green : .blue, title: "Kind") {
+                AccountRow(symbol: instance.selfHosted ? "house" : "cloud", tone: instance.selfHosted ? .green : .blue, title: String(localized: "Kind")) {
                     value(instance.selfHosted ? "Self-hosted" : "Hosted")
                 }
                 AccountDivider()
-                AccountRow(symbol: "bell.badge", tone: .rose, title: "Push") { value(pushValue) }
+                AccountRow(symbol: "bell.badge", tone: .rose, title: String(localized: "Push")) { value(pushValue) }
             }
 
-            AccountSection(title: "More") {
+            AccountSection(title: String(localized: "More")) {
                 if let website = links.website {
                     link("Website", symbol: "globe", tone: .blue, url: website)
                 }

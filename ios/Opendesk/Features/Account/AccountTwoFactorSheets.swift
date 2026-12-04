@@ -63,7 +63,7 @@ struct AccountTwoFactorSetupSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                AccountSheetHeader(title: "Turn on two-factor", subtitle: subtitle) { close() }
+                AccountSheetHeader(title: String(localized: "Turn on two-factor"), subtitle: subtitle) { close() }
                 AccountStepper(step: step.rawValue, steps: ["Scan the code", "Enter a code", "Save your codes"])
                 Group {
                     switch step {
@@ -90,9 +90,9 @@ struct AccountTwoFactorSetupSheet: View {
 
     private var subtitle: String {
         switch step {
-        case .scan: "Use an authenticator app such as 1Password, Google Authenticator or the Passwords app."
-        case .confirm: "Enter the 6-digit code the app shows for opendesk."
-        case .codes: "Each code signs you in once if you lose your authenticator. They are shown only now."
+        case .scan: String(localized: "Use an authenticator app such as 1Password, Google Authenticator or the Passwords app.")
+        case .confirm: String(localized: "Enter the 6-digit code the app shows for opendesk.")
+        case .codes: String(localized: "Each code signs you in once if you lose your authenticator. They are shown only now.")
         }
     }
 
@@ -103,9 +103,9 @@ struct AccountTwoFactorSetupSheet: View {
     private func close() {
         guard step == .codes && !saved else { return dismiss() }
         closing = AccountConfirm(
-            title: "Close without saving the codes?",
-            message: "Two-factor is on. Without the recovery codes, losing your authenticator can lock you out.",
-            confirmTitle: "Close anyway"
+            title: String(localized: "Close without saving the codes?"),
+            message: String(localized: "Two-factor is on. Without the recovery codes, losing your authenticator can lock you out."),
+            confirmTitle: String(localized: "Close anyway")
         ) { dismiss() }
     }
 
@@ -144,7 +144,7 @@ struct AccountTwoFactorSetupSheet: View {
                 Button {
                     openURL(url)
                 } label: {
-                    ButtonLabel(title: "Open in an authenticator on this \(AppInfo.device)", symbol: "arrow.up.forward.app")
+                    ButtonLabel(title: String(localized: "Open in an authenticator on this \(AppInfo.device)"), symbol: "arrow.up.forward.app")
                 }
                 .buttonStyle(OutlineButtonStyle(height: 44))
             }
@@ -163,7 +163,7 @@ struct AccountTwoFactorSetupSheet: View {
             HStack(spacing: 10) {
                 Button("Back") { go(.scan) }
                     .buttonStyle(OutlineButtonStyle())
-                Button(action: enable) { ButtonLabel(title: "Turn on", busy: busy) }
+                Button(action: enable) { ButtonLabel(title: String(localized: "Turn on"), busy: busy) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(code.count != 6 || busy)
             }
@@ -246,11 +246,11 @@ struct AccountRecoveryCodes: View {
                     Haptics.success()
                     copied = true
                 } label: {
-                    ButtonLabel(title: copied ? "Copied" : "Copy", symbol: copied ? "checkmark" : "doc.on.doc")
+                    ButtonLabel(title: copied ? String(localized: "Copied") : String(localized: "Copy"), symbol: copied ? "checkmark" : "doc.on.doc")
                 }
                 .buttonStyle(OutlineButtonStyle(height: 42))
                 ShareLink(item: "opendesk recovery codes\n\n" + text) {
-                    ButtonLabel(title: "Share", symbol: "square.and.arrow.up")
+                    ButtonLabel(title: String(localized: "Share"), symbol: "square.and.arrow.up")
                 }
                 .buttonStyle(OutlineButtonStyle(height: 42))
             }
@@ -278,11 +278,11 @@ struct AccountTwoFactorOffSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             AccountSheetHeader(
-                title: "Turn off two-factor",
-                subtitle: "Signing in will need only your password or a passkey. Enter a code to confirm it's you."
+                title: String(localized: "Turn off two-factor"),
+                subtitle: String(localized: "Signing in will need only your password or a passkey. Enter a code to confirm it's you.")
             ) { dismiss() }
             if useRecovery {
-                ODTextField(label: "Recovery code", text: $code, prompt: "xxxx-xxxx-xxxx-xxxx", contentType: .oneTimeCode, keyboard: .asciiCapable, submitLabel: .done) { disable() }
+                ODTextField(label: String(localized: "Recovery code"), text: $code, prompt: String(localized: "xxxx-xxxx-xxxx-xxxx"), contentType: .oneTimeCode, keyboard: .asciiCapable, submitLabel: .done) { disable() }
             } else {
                 AccountCodeField(code: $code, focused: $focused) { disable() }
             }
@@ -295,7 +295,7 @@ struct AccountTwoFactorOffSheet: View {
             .foregroundStyle(Theme.fg2)
             FormError(text: error)
             Spacer(minLength: 0)
-            Button(action: disable) { ButtonLabel(title: "Turn off two-factor", busy: busy) }
+            Button(action: disable) { ButtonLabel(title: String(localized: "Turn off two-factor"), busy: busy) }
                 .buttonStyle(AccountDangerButtonStyle())
                 .disabled(!ready || busy)
         }
@@ -318,12 +318,12 @@ struct AccountTwoFactorOffSheet: View {
             do {
                 try await store.disableTOTP(code: code)
                 Haptics.success()
-                env.toasts.show("Two-factor is off", kind: .success)
+                env.toasts.show(String(localized: "Two-factor is off"), kind: .success)
                 dismiss()
             } catch let failure as APIError where failure.code == "reauth_required" || failure.code == "mfa_required" {
                 reauth = AccountStore.ReauthPrompt(needsMFA: failure.code == "mfa_required") {
                     try await store.disableTOTP(code: code)
-                    env.toasts.show("Two-factor is off", kind: .success)
+                    env.toasts.show(String(localized: "Two-factor is off"), kind: .success)
                     dismiss()
                 }
             } catch let failure as APIError where failure.code == "invalid_code" {

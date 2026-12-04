@@ -15,7 +15,7 @@ struct PhoneSettings: View {
     private var admin: Bool { env.session.isAdmin }
 
     var body: some View {
-        AccountPage(title: "Phone") {
+        AccountPage(title: String(localized: "Phone")) {
             Text("Connect your cloud phone system. Every call lands on the caller's ticket, with who took it, how long it lasted and its recording.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
@@ -49,16 +49,16 @@ struct PhoneSettings: View {
     // MARK: Systems
 
     private var systems: some View {
-        AccountSection(title: "Phone systems", footer: "Calls from these accounts are documented on tickets.") {
+        AccountSection(title: String(localized: "Phone systems"), footer: String(localized: "Calls from these accounts are documented on tickets.")) {
             if store.connections.isEmpty {
                 VStack(spacing: 0) {
-                    EmptyState(symbol: "phone", title: "No phone system yet", message: "Connect Aircall or Voys and every call is documented on the caller's ticket.")
+                    EmptyState(symbol: "phone", title: String(localized: "No phone system yet"), message: String(localized: "Connect Aircall or Voys and every call is documented on the caller's ticket."))
                     AccountDivider()
-                    AccountRow(symbol: "list.bullet.rectangle", tone: .blue, title: "Calls in the ticket timeline")
+                    AccountRow(symbol: "list.bullet.rectangle", tone: .blue, title: String(localized: "Calls in the ticket timeline"))
                     AccountDivider()
-                    AccountRow(symbol: "phone.arrow.down.left", tone: .amber, title: "Missed calls never go unanswered")
+                    AccountRow(symbol: "phone.arrow.down.left", tone: .amber, title: String(localized: "Missed calls never go unanswered"))
                     AccountDivider()
-                    AccountRow(symbol: "bolt", tone: .violet, title: "Automations when a call ends")
+                    AccountRow(symbol: "bolt", tone: .violet, title: String(localized: "Automations when a call ends"))
                 }
             } else {
                 ForEach(Array(store.connections.enumerated()), id: \.element.id) { index, connection in
@@ -90,16 +90,16 @@ struct PhoneSettings: View {
                 }
             }
             if admin, let url = connection.webhookURL {
-                ChannelCopyField(label: provider?.manualWebhook == true ? "Webhook address, to add in \(provider?.name ?? "the phone system") as a call notification" : "Webhook address, registered in your account by opendesk", text: url, copiedMessage: "Webhook address copied")
+                ChannelCopyField(label: provider?.manualWebhook == true ? String(localized: "Webhook address, to add in \(provider?.name ?? "the phone system") as a call notification") : String(localized: "Webhook address, registered in your account by opendesk"), text: url, copiedMessage: "Webhook address copied")
                 if provider?.key == "voys", state.waiting { PhoneVoysSteps() }
             }
             if admin {
                 HStack(spacing: 8) {
-                    ChannelRowButton(title: "Test", busy: busy == connection.id) { test(connection) }
-                    ChannelRowButton(title: "Replace key") { connecting = PhoneCredentialsEdit(provider: provider, connection: connection) }
+                    ChannelRowButton(title: String(localized: "Test"), busy: busy == connection.id) { test(connection) }
+                    ChannelRowButton(title: String(localized: "Replace key")) { connecting = PhoneCredentialsEdit(provider: provider, connection: connection) }
                         .accessibilityLabel("Replace the credentials of \(connection.name)")
                     if provider?.manualWebhook == true {
-                        ChannelRowButton(title: "New address") { askRotate(connection) }
+                        ChannelRowButton(title: String(localized: "New address")) { askRotate(connection) }
                             .accessibilityLabel("Make a new webhook address for \(connection.name)")
                     }
                     Spacer(minLength: 0)
@@ -117,10 +117,10 @@ struct PhoneSettings: View {
 
     private func calls(_ connection: PhoneConnection) -> some View {
         let provider = store.provider(connection.provider)
-        return AccountSection(title: "Calls from \(connection.name)", footer: "Where a call goes, and what it does there.") {
+        return AccountSection(title: String(localized: "Calls from \(connection.name)"), footer: String(localized: "Where a call goes, and what it does there.")) {
             ChannelMenuRow(
-                title: "Use a recently solved ticket",
-                subtitle: connection.reuseDays > 0 ? "When the caller has no open ticket, the call goes on their latest ticket solved in the chosen time." : "When the caller has no open ticket, the call opens a new one.",
+                title: String(localized: "Use a recently solved ticket"),
+                subtitle: connection.reuseDays > 0 ? String(localized: "When the caller has no open ticket, the call goes on their latest ticket solved in the chosen time.") : String(localized: "When the caller has no open ticket, the call opens a new one."),
                 value: PhoneSettingsStore.reuseLabel(connection.reuseDays),
                 disabled: !admin
             ) {
@@ -129,28 +129,28 @@ struct PhoneSettings: View {
                 }
             }
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Assign answered calls", subtitle: "A ticket nobody has goes to the teammate who took the call. Teammates are matched by their email.", isOn: Binding(get: { connection.assignAnswered }, set: { update(connection, ["assign_answered": .bool($0)]) }), disabled: !admin)
+            AccountToggleRow(title: String(localized: "Assign answered calls"), subtitle: String(localized: "A ticket nobody has goes to the teammate who took the call. Teammates are matched by their email."), isOn: Binding(get: { connection.assignAnswered }, set: { update(connection, ["assign_answered": .bool($0)]) }), disabled: !admin)
             if provider?.insightCards == true {
                 AccountDivider(tiles: false)
-                AccountToggleRow(title: "Show the caller in \(provider?.name ?? "Aircall")", subtitle: "While a call rings, \(provider?.name ?? "Aircall") shows the caller, the ticket the call goes on and their latest tickets.", isOn: Binding(get: { connection.insightCards }, set: { update(connection, ["insight_cards": .bool($0)]) }), disabled: !admin)
+                AccountToggleRow(title: String(localized: "Show the caller in \(provider?.name ?? "Aircall")"), subtitle: String(localized: "While a call rings, \(provider?.name ?? "Aircall") shows the caller, the ticket the call goes on and their latest tickets."), isOn: Binding(get: { connection.insightCards }, set: { update(connection, ["insight_cards": .bool($0)]) }), disabled: !admin)
             }
             AccountDivider(tiles: false)
-            AccountRow(title: "Call from opendesk", subtitle: "Phone numbers on contacts and tickets open your phone app. Set \(provider?.name ?? connection.name) as the default app for phone links to call with it.")
+            AccountRow(title: String(localized: "Call from opendesk"), subtitle: String(localized: "Phone numbers on contacts and tickets open your phone app. Set \(provider?.name ?? connection.name) as the default app for phone links to call with it."))
         }
     }
 
     private var automations: some View {
         let guide = store.connections.first?.provider == "voys" ? "voys" : "aircall"
-        return AccountSection(title: "Automations", footer: "Automations can run when a call ends, with its outcome, direction, line, labels and whether it came outside business hours.") {
+        return AccountSection(title: String(localized: "Automations"), footer: String(localized: "Automations can run when a call ends, with its outcome, direction, line, labels and whether it came outside business hours.")) {
             if admin {
-                ChannelActionRow(title: "Missed call outside opening hours", subtitle: "Reopen the caller's ticket, add a note and raise its priority. Created switched off, for you to review.", button: "Create", busy: creatingAutomation) { createAutomation() }
+                ChannelActionRow(title: String(localized: "Missed call outside opening hours"), subtitle: String(localized: "Reopen the caller's ticket, add a note and raise its priority. Created switched off, for you to review."), button: "Create", busy: creatingAutomation) { createAutomation() }
             } else {
-                AccountRow(title: "Missed call outside opening hours", subtitle: "Reopen the caller's ticket, add a note and raise its priority. Created switched off, for you to review.")
+                AccountRow(title: String(localized: "Missed call outside opening hours"), subtitle: String(localized: "Reopen the caller's ticket, add a note and raise its priority. Created switched off, for you to review."))
             }
             AccountDivider(tiles: false)
             if let url = env.session.links.docs("guides/\(guide)/") {
                 Link(destination: url) {
-                    AccountRow(title: "Phone guide", subtitle: "Setup steps and automation examples.") {
+                    AccountRow(title: String(localized: "Phone guide"), subtitle: String(localized: "Setup steps and automation examples.")) {
                         Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
                     }
                 }
@@ -160,7 +160,7 @@ struct PhoneSettings: View {
     }
 
     private var available: some View {
-        AccountSection(title: "Phone systems you can connect", footer: admin ? "Pick one to connect it with its API key." : "An admin can connect a phone system.") {
+        AccountSection(title: String(localized: "Phone systems you can connect"), footer: admin ? String(localized: "Pick one to connect it with its API key.") : String(localized: "An admin can connect a phone system.")) {
             ForEach(Array(store.unconnected.enumerated()), id: \.element.id) { index, provider in
                 if index > 0 { AccountDivider() }
                 Button { connecting = PhoneCredentialsEdit(provider: provider, connection: nil) } label: {
@@ -181,7 +181,7 @@ struct PhoneSettings: View {
             do {
                 try await store.patch(connection.id, body)
             } catch {
-                env.toasts.show("Couldn't save the change.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't save the change."), kind: .error)
             }
         }
     }
@@ -191,9 +191,9 @@ struct PhoneSettings: View {
         Task {
             do {
                 let tested = try await store.test(connection.id)
-                env.toasts.show(tested.healthStatus == "healthy" ? "The connection works." : "The connection needs attention.", kind: tested.healthStatus == "healthy" ? .success : .info)
+                env.toasts.show(tested.healthStatus == "healthy" ? String(localized: "The connection works.") : String(localized: "The connection needs attention."), kind: tested.healthStatus == "healthy" ? .success : .info)
             } catch {
-                env.toasts.show("Couldn't test the connection.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't test the connection."), kind: .error)
             }
             busy = nil
         }
@@ -201,11 +201,11 @@ struct PhoneSettings: View {
 
     private func askRotate(_ connection: PhoneConnection) {
         let name = store.provider(connection.provider)?.name ?? connection.name
-        confirm = AccountConfirm(title: "Make a new webhook address?", message: "The current address stops working at once. Paste the new one in \(name) to keep receiving calls.", confirmTitle: "Make a new address") {
+        confirm = AccountConfirm(title: String(localized: "Make a new webhook address?"), message: String(localized: "The current address stops working at once. Paste the new one in \(name) to keep receiving calls."), confirmTitle: String(localized: "Make a new address")) {
             do {
                 webhook = try await store.rotate(connection.id)
             } catch {
-                env.toasts.show("Couldn't make a new webhook address.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't make a new webhook address."), kind: .error)
             }
         }
     }
@@ -216,13 +216,13 @@ struct PhoneSettings: View {
         let message = provider?.manualWebhook == true
             ? "opendesk stops documenting new calls from \(name). Remove the call notification in \(name) as well. Calls already on tickets stay."
             : "opendesk removes its own webhook from \(name) and stops documenting new calls. Calls already on tickets stay."
-        confirm = AccountConfirm(title: "Disconnect the phone system?", message: message, confirmTitle: "Disconnect") {
+        confirm = AccountConfirm(title: String(localized: "Disconnect the phone system?"), message: message, confirmTitle: String(localized: "Disconnect")) {
             do {
                 try await store.remove(connection.id)
                 Haptics.success()
-                env.toasts.show("Phone system disconnected.", kind: .success)
+                env.toasts.show(String(localized: "Phone system disconnected."), kind: .success)
             } catch {
-                env.toasts.show("Couldn't disconnect the phone system.", kind: .error)
+                env.toasts.show(String(localized: "Couldn't disconnect the phone system."), kind: .error)
             }
         }
     }
@@ -233,7 +233,7 @@ struct PhoneSettings: View {
             do {
                 try await store.createMissedCallAutomation()
                 Haptics.success()
-                env.toasts.show("Automation created, switched off.", kind: .success)
+                env.toasts.show(String(localized: "Automation created, switched off."), kind: .success)
                 if let id = store.lastAutomationID { env.router.openSetting(.automations, id: id) }
             } catch {
                 env.toasts.error(error)
@@ -333,12 +333,12 @@ private struct PhoneCredentialsSheet: View {
     private var ready: Bool { fields.allSatisfy { !(values[$0.name] ?? "").trimmingCharacters(in: .whitespaces).isEmpty } }
 
     var body: some View {
-        ChannelSheet(title: edit.connection == nil ? "Connect \(name)" : "Replace the credentials of \(edit.connection?.name ?? name)", subtitle: PhoneSettingsStore.setup(edit.provider)) {
+        ChannelSheet(title: edit.connection == nil ? String(localized: "Connect \(name)") : String(localized: "Replace the credentials of \(edit.connection?.name ?? name)"), subtitle: PhoneSettingsStore.setup(edit.provider)) {
             ForEach(fields, id: \.name) { field in
                 ODTextField(label: field.label, text: Binding(get: { values[field.name] ?? "" }, set: { values[field.name] = $0 }), prompt: "", secure: field.secret, keyboard: .asciiCapable)
             }
             FormError(text: error)
-            Button(action: submit) { ButtonLabel(title: edit.connection == nil ? "Connect" : "Replace", busy: saving) }
+            Button(action: submit) { ButtonLabel(title: edit.connection == nil ? String(localized: "Connect") : String(localized: "Replace"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(!ready || saving)
         }
@@ -354,10 +354,10 @@ private struct PhoneCredentialsSheet: View {
                 let connection: PhoneConnection
                 if let existing = edit.connection {
                     connection = try await store.patch(existing.id, ["credentials": .object(credentials.mapValues(JSONValue.string))])
-                    env.toasts.show("Credentials replaced.", kind: .success)
+                    env.toasts.show(String(localized: "Credentials replaced."), kind: .success)
                 } else {
                     connection = try await store.connect(provider: provider.key, credentials: credentials)
-                    env.toasts.show("\(provider.name) connected.", kind: .success)
+                    env.toasts.show(String(localized: "\(provider.name) connected."), kind: .success)
                 }
                 Haptics.success()
                 dismiss()
@@ -381,7 +381,7 @@ private struct PhoneWebhookSheet: View {
 
     var body: some View {
         let name = provider?.name ?? connection.name
-        ChannelSheet(title: "Add opendesk in \(name)", subtitle: "\(name) sends calls to this address once you add it as a call notification.") {
+        ChannelSheet(title: String(localized: "Add opendesk in \(name)"), subtitle: String(localized: "\(name) sends calls to this address once you add it as a call notification.")) {
             if let url = connection.webhookURL { ChannelCopyField(text: url, copiedMessage: "Webhook address copied") }
             if provider?.key == "voys" { PhoneVoysSteps() }
             Button("Done") { dismiss() }.buttonStyle(InkButtonStyle())
@@ -494,8 +494,8 @@ final class PhoneSettingsStore {
 
     static func blurb(_ provider: PhoneProvider) -> String? {
         switch provider.key {
-        case "aircall": "Cloud phone system. Calls, recordings and AI summaries land on tickets."
-        case "voys": "Dutch cloud phone system. Calls, Voys Intelligence transcripts and summaries land on tickets."
+        case "aircall": String(localized: "Cloud phone system. Calls, recordings and AI summaries land on tickets.")
+        case "voys": String(localized: "Dutch cloud phone system. Calls, Voys Intelligence transcripts and summaries land on tickets.")
         default: nil
         }
     }

@@ -48,7 +48,7 @@ struct MailCommentRow: View {
             Avatar(name: comment.author?.name ?? "A former teammate", url: comment.author?.avatarURL, seed: comment.author?.id ?? comment.id, size: 26)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(comment.author?.name ?? "A former teammate").font(ODFont.sans(13.5, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Text(comment.author?.name ?? String(localized: "A former teammate")).font(ODFont.sans(13.5, weight: .semibold)).foregroundStyle(Theme.fg)
                     Text(Format.relShort(comment.createdAt)).font(ODFont.sans(12)).foregroundStyle(Theme.fg3)
                     if comment.edited { Text("edited").font(ODFont.sans(11.5)).foregroundStyle(Theme.fg4) }
                     Spacer(minLength: 0)
@@ -87,10 +87,10 @@ struct MailCommentParentQuote: View {
 
     var body: some View {
         if comment.parentDeleted {
-            line(Text("Original comment deleted").italic(), label: "Original comment deleted")
+            line(Text("Original comment deleted").italic(), label: String(localized: "Original comment deleted"))
         } else if comment.replyTo != nil, let parent = comment.parent {
             let name = parent.author?.name ?? "A former teammate"
-            line(Text(name).font(ODFont.sans(12.5, weight: .semibold)).foregroundColor(Theme.fg3) + Text("  " + parent.excerpt), label: "Reply to \(name): \(parent.excerpt)")
+            line(Text(name).font(ODFont.sans(12.5, weight: .semibold)).foregroundColor(Theme.fg3) + Text("  " + parent.excerpt), label: String(localized: "Reply to \(name): \(parent.excerpt)"))
         }
     }
 
@@ -235,7 +235,7 @@ struct MailCommentBar: View {
             }
             .buttonStyle(.plain)
             .disabled(count == 0)
-            .accessibilityLabel(count == 0 ? "No comments yet" : Format.plural(count, "comment"))
+            .accessibilityLabel(count == 0 ? String(localized: "No comments yet") : Format.plural(count, "comment"))
             TextField(text: $text, axis: .vertical) {
                 Text("Comment, @ to mention a teammate").foregroundStyle(Theme.fg4)
             }
@@ -261,7 +261,7 @@ struct MailCommentBar: View {
                 .buttonStyle(TapScaleStyle(scale: 0.9))
                 .disabled(!canSend)
                 .padding(.bottom, 3)
-                .accessibilityLabel(editing == nil ? "Comment" : "Save")
+                .accessibilityLabel(editing == nil ? String(localized: "Comment") : String(localized: "Save"))
             }
         }
         .padding(.leading, 10)
@@ -373,13 +373,13 @@ struct MailCommentBar: View {
     }
 
     private var shareTitle: String {
-        confirmShare.count == 1 ? "Share with \(confirmShare[0].user.name)?" : "Share with \(confirmShare.count) teammates?"
+        confirmShare.count == 1 ? String(localized: "Share with \(confirmShare[0].user.name)?")
+            : String(localized: "Share with \(confirmShare.count) teammates?")
     }
 
     private func names(_ list: [Member]) -> String {
         let names = list.map(\.user.name)
-        guard names.count > 1 else { return names.first ?? "" }
-        return names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+        return names.formatted(.list(type: .and))
     }
 
     // MARK: Sending

@@ -365,7 +365,7 @@ struct TicketCallEntry: View {
                                 .frame(height: 19)
                         }
                         if call.outsideHours {
-                            TonePill(text: "Outside business hours", tone: .amber, height: 19)
+                            TonePill(text: String(localized: "Outside business hours"), tone: .amber, height: 19)
                         }
                     }
                     if let meta = meta(call) {
@@ -484,10 +484,10 @@ struct TicketCallEntry: View {
         let voicemail = call.voicemail ? call.playLink(call.voicemailURL) : nil
         if recording != nil || voicemail != nil || call.assetURL != nil {
             FlowLayout(spacing: 6) {
-                if let recording { link("Play recording", symbol: "play.fill", url: recording) }
-                if let voicemail { link("Play voicemail", symbol: "recordingtape", url: voicemail) }
+                if let recording { link(String(localized: "Play recording"), symbol: "play.fill", url: recording) }
+                if let voicemail { link(String(localized: "Play voicemail"), symbol: "recordingtape", url: voicemail) }
                 // The provider's lasting page for the call's media is also where it opens there.
-                if let asset = call.assetURL { link("Open in \(call.providerName)", symbol: "arrow.up.right.square", url: asset) }
+                if let asset = call.assetURL { link(String(localized: "Open in \(call.providerName)"), symbol: "arrow.up.right.square", url: asset) }
             }
         }
     }

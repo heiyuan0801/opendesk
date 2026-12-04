@@ -31,7 +31,7 @@ struct CompanyDetailView: View {
             if let company = store.company {
                 content(company)
             } else if let error = store.error {
-                ErrorState(title: "Couldn't load this company", message: error) { Task { await store.load() } }
+                ErrorState(title: String(localized: "Couldn't load this company"), message: error) { Task { await store.load() } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ContactDetailSkeleton()
@@ -74,7 +74,7 @@ struct CompanyDetailView: View {
             if let company = store.company {
                 ContactEditSheet(contact: nil, defaultCompany: company.ref) { body in
                     let contact: Contact = try await DirectoryRequests.create(.contact, body, api: env.session.api)
-                    env.toasts.show(Toast(message: "\(contact.displayName) added", kind: .success, actionTitle: "Open") {
+                    env.toasts.show(Toast(message: String(localized: "\(contact.displayName) added"), kind: .success, actionTitle: String(localized: "Open")) {
                         env.router.push(.contact(contact.id))
                     })
                     await store.loadPeople()
@@ -106,15 +106,15 @@ struct CompanyDetailView: View {
                 let fields = store.fields
                 if !fields.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        DirectorySectionHeader(title: "Fields")
+                        DirectorySectionHeader(title: String(localized: "Fields"))
                         DirectoryFieldsPanel(fields: fields, values: company.fields, canEdit: canWrite, members: env.directory.members) { key, value in
                             Task { await run { try await store.setField(key, value) } }
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    DirectorySectionHeader(title: "Notes")
-                    DirectoryNotes(notes: company.notes, canEdit: canWrite, placeholder: "Add a note your team will see on the company and its people") { editingNotes = true }
+                    DirectorySectionHeader(title: String(localized: "Notes"))
+                    DirectoryNotes(notes: company.notes, canEdit: canWrite, placeholder: String(localized: "Add a note your team will see on the company and its people")) { editingNotes = true }
                 }
                 people(company)
                 tickets
@@ -183,7 +183,7 @@ struct CompanyDetailView: View {
     private func logoMenu(_ company: Company) -> some View {
         Menu {
             Button { pickingLogo = true } label: {
-                Label(company.avatarSource == "upload" ? "Choose another logo" : "Choose logo", systemImage: "photo")
+                Label(company.avatarSource == "upload" ? String(localized: "Choose another logo") : String(localized: "Choose logo"), systemImage: "photo")
             }
             if company.avatarSource == "upload" {
                 Button(role: .destructive) { Task { await removeLogo() } } label: { Label("Remove logo", systemImage: "trash") }
@@ -202,13 +202,13 @@ struct CompanyDetailView: View {
 
     private func quickActions(_ company: Company) -> some View {
         HStack(spacing: 8) {
-            DirectoryQuickAction(title: "Website", symbol: "safari", enabled: !company.domain.isEmpty) {
+            DirectoryQuickAction(title: String(localized: "Website"), symbol: "safari", enabled: !company.domain.isEmpty) {
                 DirectoryActions.open(DirectoryActions.website(company.domain))
             }
-            DirectoryQuickAction(title: "Copy domain", symbol: "doc.on.doc", enabled: !company.domain.isEmpty) {
+            DirectoryQuickAction(title: String(localized: "Copy domain"), symbol: "doc.on.doc", enabled: !company.domain.isEmpty) {
                 DirectoryActions.copy(company.domain, what: "Domain", toasts: env.toasts)
             }
-            DirectoryQuickAction(title: "Add person", symbol: "person.badge.plus", enabled: canWrite) {
+            DirectoryQuickAction(title: String(localized: "Add person"), symbol: "person.badge.plus", enabled: canWrite) {
                 addingPerson = true
             }
         }
@@ -219,15 +219,15 @@ struct CompanyDetailView: View {
         let people = store.peopleLoaded ? store.people.count : company.contactCount
         let tickets = store.people.reduce(0) { $0 + $1.ticketCount }
         return [
-            .init(label: "People", value: "\(max(people, company.contactCount))"),
-            .init(label: "Tickets", value: store.peopleLoaded ? "\(tickets)" : "–"),
-            .init(label: "Open", value: store.ticketsLoaded ? "\(open)" : "–", tone: open > 0 ? .amber : nil),
+            .init(label: String(localized: "People"), value: "\(max(people, company.contactCount))"),
+            .init(label: String(localized: "Tickets"), value: store.peopleLoaded ? "\(tickets)" : "–"),
+            .init(label: String(localized: "Open"), value: store.ticketsLoaded ? "\(open)" : "–", tone: open > 0 ? .amber : nil),
         ]
     }
 
     private func details(_ company: Company) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            DirectorySectionHeader(title: "Details") {
+            DirectorySectionHeader(title: String(localized: "Details")) {
                 if canWrite {
                     Button("Edit") { editing = true }
                         .font(ODFont.sans(13, weight: .medium))
@@ -235,13 +235,13 @@ struct CompanyDetailView: View {
                 }
             }
             Panel {
-                DirectoryInfoRow(label: "Domain", symbol: "globe", action: company.domain.isEmpty ? nil : { DirectoryActions.open(DirectoryActions.website(company.domain)) }) {
+                DirectoryInfoRow(label: String(localized: "Domain"), symbol: "globe", action: company.domain.isEmpty ? nil : { DirectoryActions.open(DirectoryActions.website(company.domain)) }) {
                     if company.domain.isEmpty { DirectoryNone() } else {
                         Text(company.domain).font(ODFont.mono(13.5)).foregroundStyle(Theme.fg).lineLimit(1)
                     }
                 }
                 Hairline(inset: 46)
-                DirectoryInfoRow(label: "Created", symbol: "calendar") {
+                DirectoryInfoRow(label: String(localized: "Created"), symbol: "calendar") {
                     Text(company.createdAt.formatted(date: .long, time: .omitted)).font(ODFont.sans(14.5)).foregroundStyle(Theme.fg2).lineLimit(1)
                 }
             }
@@ -257,7 +257,7 @@ struct CompanyDetailView: View {
     private func people(_ company: Company) -> some View {
         let shown = allPeople ? store.people : Array(store.people.prefix(6))
         return VStack(alignment: .leading, spacing: 8) {
-            DirectorySectionHeader(title: "People", count: store.peopleLoaded ? store.people.count : nil) {
+            DirectorySectionHeader(title: String(localized: "People"), count: store.peopleLoaded ? store.people.count : nil) {
                 if canWrite {
                     Button { addingPerson = true } label: { Label("Add", systemImage: "plus").labelStyle(.titleAndIcon) }
                         .font(ODFont.sans(13, weight: .medium))
@@ -286,7 +286,7 @@ struct CompanyDetailView: View {
                             allPeople.toggle()
                         } label: {
                             HStack {
-                                Text(allPeople ? "Show fewer" : "Show all \(store.people.count)").font(ODFont.sans(14, weight: .medium))
+                                Text(allPeople ? String(localized: "Show fewer") : String(localized: "Show all \(store.people.count)")).font(ODFont.sans(14, weight: .medium))
                                 Spacer()
                                 Image(systemName: allPeople ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .semibold))
                             }
@@ -307,7 +307,7 @@ struct CompanyDetailView: View {
 
     private var tickets: some View {
         VStack(alignment: .leading, spacing: 8) {
-            DirectorySectionHeader(title: "Recent tickets", count: store.ticketsLoaded && !store.tickets.isEmpty ? store.tickets.count : nil)
+            DirectorySectionHeader(title: String(localized: "Recent tickets"), count: store.ticketsLoaded && !store.tickets.isEmpty ? store.tickets.count : nil)
             if !store.ticketsLoaded {
                 Panel { SkeletonRows(count: 2) }
             } else if store.tickets.isEmpty {
@@ -371,7 +371,7 @@ struct CompanyDetailView: View {
         if let company = store.company {
             CompanyEditSheet(company: company, focusNotes: focusNotes, onSave: { body in
                 try await store.save(body)
-                env.toasts.show("Company saved", kind: .success)
+                env.toasts.show(String(localized: "Company saved"), kind: .success)
             }, onDelete: { Task { await delete() } })
             .presentationCornerRadius(Theme.Radius.sheet)
         }
@@ -391,7 +391,7 @@ struct CompanyDetailView: View {
         await run {
             try await store.delete()
             Haptics.success()
-            env.toasts.show("Company deleted", kind: .success)
+            env.toasts.show(String(localized: "Company deleted"), kind: .success)
         }
     }
 
@@ -402,7 +402,7 @@ struct CompanyDetailView: View {
             let (body, type) = ContactDetailView.prepare(data)
             try await store.uploadAvatar(body, mimeType: type)
             Haptics.success()
-            env.toasts.show("Logo updated", kind: .success)
+            env.toasts.show(String(localized: "Logo updated"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -411,7 +411,7 @@ struct CompanyDetailView: View {
     private func removeLogo() async {
         await run {
             try await store.removeAvatar()
-            env.toasts.show("Logo removed", kind: .success)
+            env.toasts.show(String(localized: "Logo removed"), kind: .success)
         }
     }
 

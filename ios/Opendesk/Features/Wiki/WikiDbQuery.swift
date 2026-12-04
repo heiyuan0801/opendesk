@@ -79,7 +79,7 @@ enum WikiDbValue {
         case "edited_by": answer = row.updatedBy?.displayName
         case "unique_id":
             answer = number(property, row).map { (property.prefix.map { $0.isEmpty ? "" : $0 + "-" } ?? "") + String(Int($0)) }
-        case "checkbox": answer = raw(property, row)?.bool.map { $0 ? "Yes" : "No" }
+        case "checkbox": answer = raw(property, row)?.bool.map { $0 ? String(localized: "Yes") : String(localized: "No") }
         case "select", "status": answer = property.option(raw(property, row)?.string)?.name ?? raw(property, row)?.string
         case "multi_select":
             let names = ids(property, row).map { id in property.option(id)?.name ?? id }
@@ -87,7 +87,7 @@ enum WikiDbValue {
         case "date":
             guard let range = dates(property, row) else { return nil }
             let start = dateText(range.start, time: property.dateTime == true)
-            answer = range.end == range.start ? start : "\(start) to \(dateText(range.end, time: property.dateTime == true))"
+            answer = range.end == range.start ? start : String(localized: "\(start) to \(dateText(range.end, time: property.dateTime == true))")
         case "person":
             let names = ids(property, row).map { people($0) ?? "Someone" }
             answer = names.isEmpty ? nil : names.joined(separator: ", ")
@@ -339,14 +339,14 @@ enum WikiDbQuery {
                 out.append(Group(id: option.id, title: option.name, tone: option.tone, rows: rows.filter { WikiDbValue.ids(property, $0).contains(option.id) }))
             }
         case "checkbox":
-            out.append(Group(id: "true", title: "Checked", tone: .green, rows: rows.filter { $0.props[property.id]?.bool == true }))
-            out.append(Group(id: "false", title: "Unchecked", tone: .gray, rows: rows.filter { $0.props[property.id]?.bool != true }))
+            out.append(Group(id: "true", title: String(localized: "Checked"), tone: .green, rows: rows.filter { $0.props[property.id]?.bool == true }))
+            out.append(Group(id: "false", title: String(localized: "Unchecked"), tone: .gray, rows: rows.filter { $0.props[property.id]?.bool != true }))
             return out
         case "person", "created_by", "edited_by":
             var seen: [String] = []
             for row in rows { for id in WikiDbValue.ids(property, row) where !seen.contains(id) { seen.append(id) } }
             for id in seen {
-                out.append(Group(id: id, title: people(id) ?? "Someone", tone: .gray, rows: rows.filter { WikiDbValue.ids(property, $0).contains(id) }))
+                out.append(Group(id: id, title: people(id) ?? String(localized: "Someone"), tone: .gray, rows: rows.filter { WikiDbValue.ids(property, $0).contains(id) }))
             }
         default:
             var seen: [String] = []
@@ -358,7 +358,7 @@ enum WikiDbQuery {
             }
         }
         let rest = rows.filter { isEmpty(property, $0) }
-        out.append(Group(id: "", title: "No \(property.name)", tone: .gray, rows: rest))
+        out.append(Group(id: "", title: String(localized: "No \(property.name)"), tone: .gray, rows: rest))
         return hideEmpty ? out.filter { !$0.rows.isEmpty } : out
     }
 }

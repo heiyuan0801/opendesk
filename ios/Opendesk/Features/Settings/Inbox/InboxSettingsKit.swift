@@ -115,7 +115,7 @@ struct InboxToneGrid: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(TapScaleStyle(scale: 0.9))
-        .accessibilityLabel(tone?.rawValue.capitalized ?? "No colour")
+        .accessibilityLabel(tone?.rawValue.capitalized ?? String(localized: "No colour"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

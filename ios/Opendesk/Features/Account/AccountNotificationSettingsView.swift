@@ -11,7 +11,7 @@ struct AccountNotificationSettingsView: View {
     private var workspaceName: String { env.session.workspace?.workspace.name ?? "this workspace" }
 
     var body: some View {
-        AccountPage(title: "Notifications") {
+        AccountPage(title: String(localized: "Notifications")) {
             if let prefs = store.preferences {
                 holds(prefs)
                 cadence(prefs)
@@ -37,15 +37,15 @@ struct AccountNotificationSettingsView: View {
         if prefs.unsubscribedAt != nil {
             AccountHoldCard(
                 symbol: "envelope.badge.shield.half.filled", tone: .amber,
-                title: "Notification emails from \(workspaceName) are off",
-                message: "You used the unsubscribe link in one of our emails. Turning email back on restores the choices you had before.",
-                actionTitle: "Turn email back on", busy: resuming
+                title: String(localized: "Notification emails from \(workspaceName) are off"),
+                message: String(localized: "You used the unsubscribe link in one of our emails. Turning email back on restores the choices you had before."),
+                actionTitle: String(localized: "Turn email back on"), busy: resuming
             ) {
                 resuming = true
                 Task {
                     do {
                         try await store.resubscribe()
-                        env.toasts.show("Notification emails are back on", kind: .success)
+                        env.toasts.show(String(localized: "Notification emails are back on"), kind: .success)
                     } catch { env.toasts.error(error) }
                     resuming = false
                 }
@@ -54,9 +54,9 @@ struct AccountNotificationSettingsView: View {
         if prefs.isPaused(at: AppClock.now), let until = prefs.pausedUntil {
             AccountHoldCard(
                 symbol: "moon.zzz", tone: .indigo,
-                title: "Notifications are paused until \(Self.when(until))",
-                message: "Nothing reaches your email, phone or desktop until then. Everything still shows in Notifications.",
-                actionTitle: "Resume now", busy: resuming
+                title: String(localized: "Notifications are paused until \(Self.when(until))"),
+                message: String(localized: "Nothing reaches your email, phone or desktop until then. Everything still shows in Notifications."),
+                actionTitle: String(localized: "Resume now"), busy: resuming
             ) { resume() }
         }
     }
@@ -65,7 +65,7 @@ struct AccountNotificationSettingsView: View {
 
     private func cadence(_ prefs: NotificationPreferences) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Email").padding(.horizontal, 4)
+            SectionLabel(String(localized: "Email")).padding(.horizontal, 4)
             Panel {
                 ForEach(Array(EmailCadence.allCases.enumerated()), id: \.element) { index, value in
                     if index > 0 { AccountDivider() }
@@ -80,12 +80,12 @@ struct AccountNotificationSettingsView: View {
             }
             .motion(Motion.snappy, value: prefs.emailCadence)
             Panel {
-                AccountRow(symbol: "at", tone: .blue, title: prefs.email, subtitle: "Notification emails go here") {
+                AccountRow(symbol: "at", tone: .blue, title: prefs.email, subtitle: String(localized: "Notification emails go here")) {
                     TonePill(text: prefs.emailVerified ? "Confirmed" : "Not confirmed", tone: prefs.emailVerified ? .green : .amber)
                 }
                 AccountDivider()
                 Button(action: test) {
-                    AccountRow(symbol: "paperplane", tone: .gray, title: "Send me a test email") {
+                    AccountRow(symbol: "paperplane", tone: .gray, title: String(localized: "Send me a test email")) {
                         if testing { ProgressView().controlSize(.small) }
                     }
                 }
@@ -98,7 +98,7 @@ struct AccountNotificationSettingsView: View {
 
     private func digestRows(_ prefs: NotificationPreferences) -> some View {
         VStack(spacing: 0) {
-            AccountRow(title: "Send at") {
+            AccountRow(title: String(localized: "Send at")) {
                 Menu {
                     Picker("Hour", selection: Binding(get: { prefs.digestHour }, set: { hour in
                         update(NotificationPreferencesPatch(digestHour: hour)) { $0.digestHour = hour }
@@ -118,7 +118,7 @@ struct AccountNotificationSettingsView: View {
             }
             AccountDivider(tiles: false)
             let device = TimeZone.current.identifier
-            AccountRow(title: "Time zone", subtitle: prefs.timezone.replacingOccurrences(of: "_", with: " ")) {
+            AccountRow(title: String(localized: "Time zone"), subtitle: prefs.timezone.replacingOccurrences(of: "_", with: " ")) {
                 if device != prefs.timezone {
                     Button("Use this \(AppInfo.device)'s") {
                         update(NotificationPreferencesPatch(timezone: device)) { $0.timezone = device }
@@ -135,13 +135,13 @@ struct AccountNotificationSettingsView: View {
     @ViewBuilder
     private func pause(_ prefs: NotificationPreferences) -> some View {
         if !prefs.isPaused(at: AppClock.now) {
-            AccountSection(footer: "Stops email, phone and desktop notifications for a while. Notifications still collect in the app.") {
+            AccountSection(footer: String(localized: "Stops email, phone and desktop notifications for a while. Notifications still collect in the app.")) {
                 Menu {
                     Button("For 1 hour", systemImage: "clock") { pauseFor(AppClock.now.addingTimeInterval(3600)) }
                     Button("Until tomorrow morning", systemImage: "sunrise") { pauseFor(Self.tomorrowMorning()) }
                     Button("For 1 week", systemImage: "calendar") { pauseFor(AppClock.now.addingTimeInterval(7 * 86400)) }
                 } label: {
-                    AccountRow(symbol: "moon.zzz", tone: .indigo, title: "Pause notifications") {
+                    AccountRow(symbol: "moon.zzz", tone: .indigo, title: String(localized: "Pause notifications")) {
                         Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg4)
                     }
                 }
@@ -197,7 +197,7 @@ struct AccountNotificationSettingsView: View {
     @ViewBuilder
     private func teams(_ prefs: NotificationPreferences) -> some View {
         if !prefs.teams.isEmpty {
-            AccountSection(title: "Your teams", footer: "New tickets in a team, and replies nobody has picked up. Tickets assigned to you and mentions always reach you.") {
+            AccountSection(title: String(localized: "Your teams"), footer: String(localized: "New tickets in a team, and replies nobody has picked up. Tickets assigned to you and mentions always reach you.")) {
                 ForEach(Array(prefs.teams.enumerated()), id: \.element.id) { index, team in
                     if index > 0 { AccountDivider() }
                     AccountToggleRow(symbol: "person.2", tone: .gray, title: team.name, isOn: Binding(get: { team.notify }, set: { on in
@@ -229,7 +229,7 @@ struct AccountNotificationSettingsView: View {
     private func pauseFor(_ date: Date) {
         let stamp = date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: false))
         update(NotificationPreferencesPatch(pausedUntil: stamp)) { $0.pausedUntil = date }
-        env.toasts.show("Paused until \(Self.when(date))", kind: .success)
+        env.toasts.show(String(localized: "Paused until \(Self.when(date))"), kind: .success)
     }
 
     private func resume() {
@@ -251,9 +251,14 @@ struct AccountNotificationSettingsView: View {
             do {
                 try await store.sendTestEmail()
                 Haptics.success()
-                env.toasts.show("Test email sent to \(store.preferences?.email ?? "you")", kind: .success)
+                let message = if let email = store.preferences?.email, !email.isEmpty {
+                    String(localized: "Test email sent to \(email)")
+                } else {
+                    String(localized: "Test email sent")
+                }
+                env.toasts.show(message, kind: .success)
             } catch let failure as APIError where failure.code == "rate_limited" {
-                env.toasts.show("A few test emails an hour at most. Try again later.", kind: .error)
+                env.toasts.show(String(localized: "A few test emails an hour at most. Try again later."), kind: .error)
             } catch {
                 env.toasts.error(error)
             }
@@ -274,10 +279,10 @@ struct AccountNotificationSettingsView: View {
 
     static func hint(_ cadence: EmailCadence, _ prefs: NotificationPreferences) -> String {
         switch cadence {
-        case .instant: "After \(Format.plural(prefs.delayMinutes, "minute")) unread, paced so it never floods your inbox."
-        case .hourly: "One email an hour with what you have not read yet."
-        case .daily: "One email a day at the hour you choose, with what you have not read yet."
-        case .off: "No notification emails. You still see everything in the app."
+        case .instant: String(localized: "After \(prefs.delayMinutes) min unread, paced so it never floods your inbox.")
+        case .hourly: String(localized: "One email an hour with what you have not read yet.")
+        case .daily: String(localized: "One email a day at the hour you choose, with what you have not read yet.")
+        case .off: String(localized: "No notification emails. You still see everything in the app.")
         }
     }
 

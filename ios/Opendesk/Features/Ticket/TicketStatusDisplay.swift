@@ -42,8 +42,8 @@ struct StatusDisplay {
     var verb: Verb {
         let name = labels[TicketStatus.solved.rawValue]?.label?.trimmingCharacters(in: .whitespaces) ?? ""
         switch name.lowercased() {
-        case "", TicketStatus.solved.title.lowercased(): return .solve
-        case TicketStatus.closed.title.lowercased(): return .close
+        case "", TicketStatus.solved.rawValue: return .solve
+        case TicketStatus.closed.rawValue: return .close
         default: return .mark(name)
         }
     }
@@ -51,36 +51,38 @@ struct StatusDisplay {
     /// The ticket header's button.
     var finishTitle: String {
         switch verb {
-        case .solve: "Solve"
-        case .close: "Close"
-        case let .mark(status): "Mark as \(status)"
+        case .solve: String(localized: "Solve")
+        case .close: String(localized: "Close")
+        case let .mark(status): String(localized: "Mark as \(status)")
         }
     }
 
     /// A menu item that finishes the ticket.
     var finishCommand: String {
         switch verb {
-        case .solve: "Solve ticket"
-        case .close: "Close ticket"
-        case let .mark(status): "Mark ticket as \(status)"
+        case .solve: String(localized: "Solve ticket")
+        case .close: String(localized: "Close ticket")
+        case let .mark(status): String(localized: "Mark ticket as \(status)")
         }
     }
 
     func finishToast(_ number: Int) -> String {
         switch verb {
-        case .solve: "Solved #\(number)"
-        case .close: "Closed #\(number)"
-        case let .mark(status): "Marked #\(number) as \(status)"
+        case .solve: String(localized: "Solved #\(number)")
+        case .close: String(localized: "Closed #\(number)")
+        case let .mark(status): String(localized: "Marked #\(number) as \(status)")
         }
     }
 
     /// The composer's finish segment: "Send and solve", "Add note and close".
     func sendAndFinish(note: Bool) -> String {
-        let lead = note ? "Add note and" : "Send and"
         switch verb {
-        case .solve: return "\(lead) solve"
-        case .close: return "\(lead) close"
-        case let .mark(status): return "\(lead) mark as \(status)"
+        case .solve:
+            note ? String(localized: "Add note and solve") : String(localized: "Send and solve")
+        case .close:
+            note ? String(localized: "Add note and close") : String(localized: "Send and close")
+        case let .mark(status):
+            note ? String(localized: "Add note and mark as \(status)") : String(localized: "Send and mark as \(status)")
         }
     }
 
@@ -88,8 +90,8 @@ struct StatusDisplay {
     func statusToast(_ status: TicketStatus, number: Int) -> String {
         switch status {
         case finish: finishToast(number)
-        case .open: "Reopened #\(number)"
-        default: "Marked #\(number) \(title(status).lowercased())"
+        case .open: String(localized: "Reopened #\(number)")
+        default: String(localized: "Marked #\(number) \(title(status).lowercased())")
         }
     }
 }

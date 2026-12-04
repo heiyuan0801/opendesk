@@ -21,12 +21,12 @@ struct AccountShortcutsView: View {
     }
 
     var body: some View {
-        AccountPage(title: "Keyboard shortcuts") {
+        AccountPage(title: String(localized: "Keyboard shortcuts")) {
             ShortcutsList(search: $search, commands: matching, editable: true, onRecord: { recording = $0 })
             if search.isEmpty, ShortcutRegistry.commands.contains(where: store.isChanged) {
                 AccountSection {
                     Button { confirmReset = true } label: {
-                        AccountRow(symbol: "arrow.counterclockwise", tone: .gray, title: "Put every shortcut back on its usual keys", titleColor: Tone.red.text)
+                        AccountRow(symbol: "arrow.counterclockwise", tone: .gray, title: String(localized: "Put every shortcut back on its usual keys"), titleColor: Tone.red.text)
                     }
                     .buttonStyle(RowPressStyle())
                 }
@@ -80,7 +80,7 @@ struct ShortcutsList: View {
                 .padding(.horizontal, 4)
             if commands.isEmpty {
                 Panel {
-                    EmptyState(symbol: "keyboard", title: "No shortcut matches", message: "Try another word, or a key such as G or K.")
+                    EmptyState(symbol: "keyboard", title: String(localized: "No shortcut matches"), message: String(localized: "Try another word, or a key such as G or K."))
                 }
             }
             ForEach(ShortcutCommand.Group.allCases, id: \.self) { group in
@@ -183,7 +183,7 @@ struct ShortcutRecorderSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            AccountSheetHeader(title: command.title, subtitle: "Press the keys on your keyboard.", closeLabel: "Cancel") { dismiss() }
+            AccountSheetHeader(title: command.title, subtitle: String(localized: "Press the keys on your keyboard."), closeLabel: "Cancel") { dismiss() }
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Theme.sunken)
@@ -224,7 +224,7 @@ struct ShortcutRecorderSheet: View {
                 Button {
                     Task { await save() }
                 } label: {
-                    ButtonLabel(title: "Save", busy: saving)
+                    ButtonLabel(title: String(localized: "Save"), busy: saving)
                 }
                 .buttonStyle(InkButtonStyle())
                 .disabled(ShortcutBinding.steps(binding) == nil || saving)

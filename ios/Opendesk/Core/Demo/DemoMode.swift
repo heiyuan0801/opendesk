@@ -7,7 +7,7 @@ import Synchronization
 /// with no server in reach. Debug builds only, switched on with `OPENDESK_DEMO=1`
 /// in the launch environment:
 ///
-///     SIMCTL_CHILD_OPENDESK_DEMO=1 xcrun simctl launch <udid> sh.opendesk.app
+///     SIMCTL_CHILD_OPENDESK_DEMO=1 xcrun simctl launch <udid> com.heykefu.app
 ///
 /// or from the sign-in screen ("Explore the demo"), which `enter()`s it until
 /// sign-out `leave()`s it; that choice is kept across launches.

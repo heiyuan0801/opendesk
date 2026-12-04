@@ -316,15 +316,15 @@ enum SidebarRules {
 
     /// What the API would refuse, in words; nil when it can be saved.
     static func problem(in prefs: SidebarPrefs) -> String? {
-        if prefs.sections.count > sections { return "Keep to \(sections) sections of your own." }
+        if prefs.sections.count > sections { return String(localized: "Keep to \(sections) sections of your own.") }
         var total = 0
         for section in prefs.sections {
-            if SpaceRules.clean(section.title).count > SpaceRules.title { return "Keep section titles to \(SpaceRules.title) characters." }
-            if section.items.count > sectionItems { return "A section holds at most \(sectionItems) rows." }
+            if SpaceRules.clean(section.title).count > SpaceRules.title { return String(localized: "Keep section titles to \(SpaceRules.title) characters.") }
+            if section.items.count > sectionItems { return String(localized: "A section holds at most \(sectionItems) rows.") }
             total += section.items.count
         }
-        if total > items { return "Your sections hold at most \(items) rows together." }
-        if prefs.pinned.count > pins { return "Favorites hold at most \(pins) rows." }
+        if total > items { return String(localized: "Your sections hold at most \(items) rows together.") }
+        if prefs.pinned.count > pins { return String(localized: "Favorites hold at most \(pins) rows.") }
         return nil
     }
 

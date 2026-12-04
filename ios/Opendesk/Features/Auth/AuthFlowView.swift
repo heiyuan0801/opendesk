@@ -7,7 +7,7 @@ enum AuthRoute: Hashable {
     case link(token: String, email: String)
 }
 
-/// Sign-in: the server, then every way the server offers (OAuth providers,
+/// Every way HeyKefu offers to sign in (OAuth providers,
 /// passkeys on associated servers, email and password), then 2FA or account linking. The
 /// signed-out screen runs the session's own flow; "Add another account" runs
 /// one of its own in a sheet (`flow.adding`), beside the accounts already in.
@@ -16,7 +16,6 @@ struct AuthFlowView: View {
     /// Closes the sheet when adding an account.
     var onClose: (() -> Void)?
     @State private var path: [AuthRoute] = Self.debugPath
-    @State private var showServer = false
 
     /// Debug builds open a step with `OPENDESK_DEBUG_AUTH=register|forgot|mfa`, for screenshots.
     private static var debugPath: [AuthRoute] {
@@ -31,7 +30,7 @@ struct AuthFlowView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            SignInView(path: $path, showServer: $showServer, onClose: onClose)
+            SignInView(path: $path, onClose: onClose)
                 .navigationDestination(for: AuthRoute.self) { route in
                     switch route {
                     case .register: RegisterView(path: $path)
@@ -43,20 +42,6 @@ struct AuthFlowView: View {
         }
         .tint(Theme.fg)
         .environment(flow)
-        #if DEBUG
-        .sheet(isPresented: $showServer) {
-            ServerSheet()
-                .environment(flow)
-                .presentationDetents([.large])
-                .presentationCornerRadius(Theme.Radius.sheet)
-        }
-        .task {
-            if !flow.instance.isConfigured {
-                path = []
-                showServer = true
-            }
-        }
-        #endif
     }
 }
 
@@ -64,7 +49,6 @@ struct SignInView: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(SignInFlow.self) private var flow
     @Binding var path: [AuthRoute]
-    @Binding var showServer: Bool
     var onClose: (() -> Void)?
 
     @State private var email = AppInfo.debugValue("OPENDESK_DEBUG_EMAIL") ?? ""
@@ -101,25 +85,24 @@ struct SignInView: View {
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 26) {
-            if Instance.fixedHosted == nil || onClose != nil {
+            if let onClose {
                 HStack {
-                    if Instance.fixedHosted == nil { serverChip }
                     Spacer(minLength: 8)
-                    if let onClose { closeButton(onClose) }
+                    closeButton(onClose)
                 }
             }
             VStack(alignment: .leading, spacing: 14) {
                 ODWordmark(size: 22, color: .white)
                 if flow.adding {
                     HeroTitle(
-                        title: "Add another account.",
-                        subtitle: emailOpen ? nil : "Stay signed in to your accounts and switch between them from Account.",
+                        title: String(localized: "Add another account."),
+                        subtitle: emailOpen ? nil : String(localized: "Stay signed in to your accounts and switch between them from Account."),
                         size: 31
                     )
                 } else {
                     HeroTitle(
-                        title: "Every conversation, shared with your team.",
-                        subtitle: emailOpen ? nil : "Support email, live chat and your team's own mail in one inbox, with Ollie drafting replies.",
+                        title: String(localized: "Every conversation, shared with your team."),
+                        subtitle: emailOpen ? nil : String(localized: "Support email, live chat and your team's own mail in one inbox, with Ollie drafting replies."),
                         size: 31
                     )
                 }
@@ -156,8 +139,8 @@ struct SignInView: View {
             if !config.emailSignInAvailable, config.passwordLogin {
                 Notice(
                     text: config.providers.isEmpty
-                        ? "This server checks sign-ins with a captcha the app can't show. Sign in on the web, or ask your admin to turn on App Attest."
-                        : "Email sign-in needs the web on this server. Use one of the options above.",
+                        ? String(localized: "This server checks sign-ins with a captcha the app can't show. Sign in on the web, or ask your admin to turn on App Attest.")
+                        : String(localized: "Email sign-in needs the web on this server. Use one of the options above."),
                     tone: .amber,
                     symbol: "exclamationmark.triangle"
                 )
@@ -178,15 +161,10 @@ struct SignInView: View {
             }
             demoButton
         } else if !flow.instance.isConfigured {
-            #if DEBUG
-            Button { showServer = true } label: { ButtonLabel(title: "Choose a server", symbol: "server.rack") }
-                .buttonStyle(InkButtonStyle())
+            Notice(text: String(localized: "This build is missing its service settings."), tone: .amber, symbol: "exclamationmark.triangle")
             demoButton
-            #else
-            Notice(text: "This build is missing its service settings.", tone: .amber, symbol: "exclamationmark.triangle")
-            #endif
         } else if let failure = flow.authConfigError {
-            ErrorState(title: "Can't reach \(flow.instance.displayHost)", message: failure) {
+            ErrorState(title: String(localized: "Can't reach \(flow.instance.displayHost)"), message: failure) {
                 Task { await flow.loadAuthConfig() }
             }
             demoButton
@@ -230,7 +208,7 @@ struct SignInView: View {
                     emailOpen = true
                     error = nil
                 } label: {
-                    ButtonLabel(title: "Continue with email", symbol: "envelope")
+                    ButtonLabel(title: String(localized: "Continue with email"), symbol: "envelope")
                 }
                 .buttonStyle(InkButtonStyle(height: 50))
                 .disabled(busy != nil)
@@ -274,35 +252,11 @@ struct SignInView: View {
         .accessibilityLabel("Close")
     }
 
-    private var serverChip: some View {
-        Button {
-            showServer = true
-        } label: {
-            HStack(spacing: 8) {
-                ODLogoMark().fill(.white).frame(width: 15, height: 15)
-                Text(flow.instance.isConfigured ? flow.instance.displayHost : "Choose a server")
-                    .font(ODFont.sans(14, weight: .medium))
-                if flow.instance.isConfigured {
-                    Text(flow.instance.selfHosted ? "Self-hosted" : "Hosted")
-                        .font(ODFont.sans(11.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.78))
-                }
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.78))
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .frame(height: 38)
-            .glassEffect(.clear.interactive(), in: Capsule())
-        }
-        .buttonStyle(TapScaleStyle())
-        .accessibilityLabel(flow.instance.isConfigured ? "Server: \(flow.instance.displayHost). Change server" : "Choose a server")
-    }
-
     @ViewBuilder
     private func emailForm(_ config: AuthConfig) -> some View {
         VStack(spacing: 14) {
-            ODTextField(label: "Email", text: $email, prompt: "you@company.com", contentType: .username, keyboard: .emailAddress)
-            ODTextField(label: "Password", text: $password, secure: true, contentType: .password, submitLabel: .go) {
+            ODTextField(label: String(localized: "Email"), text: $email, prompt: "you@company.com", contentType: .username, keyboard: .emailAddress)
+            ODTextField(label: String(localized: "Password"), text: $password, secure: true, contentType: .password, submitLabel: .go) {
                 Task { await passwordSignIn() }
             }
             HStack {
@@ -314,7 +268,7 @@ struct SignInView: View {
             Button {
                 Task { await passwordSignIn() }
             } label: {
-                ButtonLabel(title: "Sign in", busy: busy == "password")
+                ButtonLabel(title: String(localized: "Sign in"), busy: busy == "password")
             }
             .buttonStyle(InkButtonStyle())
             .disabled(email.isEmpty || password.isEmpty || busy != nil)
@@ -430,13 +384,13 @@ struct MFAView: View {
 
     var body: some View {
         AuthPage(
-            title: "Two-factor code",
-            subtitle: recovery ? "Enter one of the recovery codes you saved when you turned on 2FA." : "Enter the 6-digit code from your authenticator app."
+            title: String(localized: "Two-factor code"),
+            subtitle: recovery ? String(localized: "Enter one of the recovery codes you saved when you turned on 2FA.") : String(localized: "Enter the 6-digit code from your authenticator app.")
         ) {
             ODTextField(
-                label: recovery ? "Recovery code" : "Code",
+                label: recovery ? String(localized: "Recovery code") : String(localized: "Code"),
                 text: $code,
-                prompt: recovery ? "xxxx-xxxx-xxxx-xxxx" : "123456",
+                prompt: recovery ? String(localized: "xxxx-xxxx-xxxx-xxxx") : "123456",
                 contentType: .oneTimeCode,
                 keyboard: recovery ? .asciiCapable : .numberPad,
                 submitLabel: .go
@@ -448,11 +402,11 @@ struct MFAView: View {
             Button {
                 Task { await verify() }
             } label: {
-                ButtonLabel(title: "Verify", busy: busy)
+                ButtonLabel(title: String(localized: "Verify"), busy: busy)
             }
             .buttonStyle(InkButtonStyle())
             .disabled(code.isEmpty || busy)
-            Button(recovery ? "Use an authenticator code" : "Use a recovery code") {
+            Button(recovery ? String(localized: "Use an authenticator code") : String(localized: "Use a recovery code")) {
                 recovery.toggle()
                 code = ""
                 error = nil
@@ -491,15 +445,15 @@ struct LinkAccountView: View {
     @State private var error: String?
 
     var body: some View {
-        AuthPage(title: "Link your account", subtitle: "\(email) already has a password on this server. Enter it once to sign in this way from now on.", painting: .skyFields) {
-            ODTextField(label: "Password", text: $password, secure: true, contentType: .password, submitLabel: .go) {
+        AuthPage(title: String(localized: "Link your account"), subtitle: String(localized: "\(email) already has a password on this server. Enter it once to sign in this way from now on."), painting: .skyFields) {
+            ODTextField(label: String(localized: "Password"), text: $password, secure: true, contentType: .password, submitLabel: .go) {
                 Task { await link() }
             }
             FormError(text: error)
             Button {
                 Task { await link() }
             } label: {
-                ButtonLabel(title: "Link and sign in", busy: busy)
+                ButtonLabel(title: String(localized: "Link and sign in"), busy: busy)
             }
             .buttonStyle(InkButtonStyle())
             .disabled(password.isEmpty || busy)
@@ -533,22 +487,22 @@ struct RegisterView: View {
     @State private var error: String?
 
     private var passwordHint: String? {
-        guard !password.isEmpty else { return "At least 12 characters." }
-        if password.count < 12 { return "\(12 - password.count) more characters." }
-        if password.count > 128 { return "At most 128 characters." }
+        guard !password.isEmpty else { return String(localized: "At least 12 characters.") }
+        if password.count < 12 { return String(localized: "\(12 - password.count) more characters.") }
+        if password.count > 128 { return String(localized: "At most 128 characters.") }
         return nil
     }
 
     var body: some View {
-        AuthPage(title: "Create your account", subtitle: "Your team's inbox on \(flow.instance.displayHost).", painting: .meadow) {
+        AuthPage(title: String(localized: "Create your account"), subtitle: String(localized: "Your team's inbox on \(flow.instance.displayHost)."), painting: .meadow) {
             if flow.authConfig?.emailSignInAvailable == false {
-                Notice(text: "This server checks new accounts with a captcha the app can't show. Create your account on the web.", tone: .amber, symbol: "exclamationmark.triangle")
+                Notice(text: String(localized: "This server checks new accounts with a captcha the app can't show. Create your account on the web."), tone: .amber, symbol: "exclamationmark.triangle")
             }
             VStack(spacing: 14) {
-                ODTextField(label: "Name", text: $name, prompt: "Ada Lovelace", contentType: .name)
-                ODTextField(label: "Work email", text: $email, prompt: "you@company.com", contentType: .username, keyboard: .emailAddress)
+                ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Ada Lovelace"), contentType: .name)
+                ODTextField(label: String(localized: "Work email"), text: $email, prompt: "you@company.com", contentType: .username, keyboard: .emailAddress)
                 VStack(alignment: .leading, spacing: 6) {
-                    ODTextField(label: "Password", text: $password, secure: true, contentType: .newPassword, submitLabel: .go) {
+                    ODTextField(label: String(localized: "Password"), text: $password, secure: true, contentType: .newPassword, submitLabel: .go) {
                         Task { await register() }
                     }
                     if let passwordHint {
@@ -560,7 +514,7 @@ struct RegisterView: View {
             Button {
                 Task { await register() }
             } label: {
-                ButtonLabel(title: "Create account", busy: busy)
+                ButtonLabel(title: String(localized: "Create account"), busy: busy)
             }
             .buttonStyle(InkButtonStyle())
             .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || email.isEmpty || passwordHint != nil || busy)
@@ -593,21 +547,21 @@ struct ForgotPasswordView: View {
 
     var body: some View {
         AuthPage(
-            title: sent ? "Check your email" : "Reset your password",
+            title: sent ? String(localized: "Check your email") : String(localized: "Reset your password"),
             subtitle: sent
-                ? "If \(email) has an account, a reset link is on its way. Open it on this phone or any browser to choose a new password."
-                : "We'll email you a link to choose a new one.",
+                ? String(localized: "If \(email) has an account, a reset link is on its way. Open it on this phone or any browser to choose a new password.")
+                : String(localized: "We'll email you a link to choose a new one."),
             painting: .bigCloud
         ) {
             if !sent {
-                ODTextField(label: "Email", text: $email, prompt: "you@company.com", contentType: .username, keyboard: .emailAddress, submitLabel: .send) {
+                ODTextField(label: String(localized: "Email"), text: $email, prompt: "you@company.com", contentType: .username, keyboard: .emailAddress, submitLabel: .send) {
                     Task { await send() }
                 }
                 FormError(text: error)
                 Button {
                     Task { await send() }
                 } label: {
-                    ButtonLabel(title: "Send reset link", busy: busy)
+                    ButtonLabel(title: String(localized: "Send reset link"), busy: busy)
                 }
                 .buttonStyle(InkButtonStyle())
                 .disabled(email.isEmpty || busy)

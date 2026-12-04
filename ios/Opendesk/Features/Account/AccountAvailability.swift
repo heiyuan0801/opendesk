@@ -12,9 +12,9 @@ extension Availability {
 
     var accountHint: String {
         switch self {
-        case .online: "You get new tickets and chats"
-        case .away: "Assignment skips you for now"
-        case .offline: "Assignment skips you until you're back"
+        case .online: String(localized: "You get new tickets and chats")
+        case .away: String(localized: "Assignment skips you for now")
+        case .offline: String(localized: "Assignment skips you until you're back")
         }
     }
 }

@@ -31,16 +31,16 @@ struct MailListView: View {
                 title: mail.title,
                 subtitle: subtitle,
                 query: $query,
-                searchPrompt: "Search mail",
+                searchPrompt: String(localized: "Search mail"),
                 searchFocused: $searchFocused,
-                menuLabel: "Areas",
+                menuLabel: String(localized: "Areas"),
                 searchable: hasAccounts,
                 onMenu: { showScopes = true }
             ) {
                 if hasAccounts {
-                    GlassCircleButton(symbol: "tray.2", label: "Mailboxes", badge: 0) { showBoxes = true }
+                    GlassCircleButton(symbol: "tray.2", label: String(localized: "Mailboxes"), badge: 0) { showBoxes = true }
                     if env.session.canWrite {
-                        HeaderPrimaryButton(symbol: "square.and.pencil", label: "Compose") { compose() }
+                        HeaderPrimaryButton(symbol: "square.and.pencil", label: String(localized: "Compose")) { compose() }
                     }
                 }
             }
@@ -83,7 +83,7 @@ struct MailListView: View {
     private var subtitle: Text? {
         guard hasAccounts else { return nil }
         if !mail.search.isEmpty {
-            return Text(mail.loading ? "Searching" : Format.plural(mail.threads.count, "conversation") + (mail.nextCursor == nil ? "" : "+"))
+            return Text(mail.loading ? String(localized: "Searching") : Format.plural(mail.threads.count, "conversation") + (mail.nextCursor == nil ? "" : "+"))
         }
         var parts: [String] = []
         if let to = mail.scope.to, mail.scope.accountID != nil {
@@ -120,13 +120,13 @@ struct MailListView: View {
         } else if mail.accounts.isEmpty {
             EmptyState(
                 symbol: "envelope.badge.person.crop",
-                title: "Bring your mail into opendesk",
-                message: "Connect your Google, Microsoft or IMAP account to read and answer it here, keep it private or share it with your team.",
-                actionTitle: "Connect an account"
+                title: String(localized: "Bring your mail into opendesk"),
+                message: String(localized: "Connect your Google, Microsoft or IMAP account to read and answer it here, keep it private or share it with your team."),
+                actionTitle: String(localized: "Connect an account")
             ) { openSettings() }
                 .frame(maxHeight: .infinity)
         } else if let error = mail.error, mail.threads.isEmpty {
-            ErrorState(title: "Couldn't load mail", message: error) { mail.reload() }
+            ErrorState(title: String(localized: "Couldn't load mail"), message: error) { mail.reload() }
                 .frame(maxHeight: .infinity)
         } else {
             list
@@ -136,9 +136,9 @@ struct MailListView: View {
     @ViewBuilder
     private var off: some View {
         if mail.status?.reason == "disabled" {
-            EmptyState(symbol: "envelope", title: "Collab is off", message: "Collab is turned off on this instance.")
+            EmptyState(symbol: "envelope", title: String(localized: "Collab is off"), message: String(localized: "Collab is turned off on this instance."))
         } else {
-            EmptyState(symbol: "envelope", title: "Collab is not on this plan", message: "Connect your own mail accounts on the Pro or Premium plan.", actionTitle: env.session.isAdmin ? "See plans" : nil) {
+            EmptyState(symbol: "envelope", title: String(localized: "Collab is not on this plan"), message: String(localized: "Connect your own mail accounts on the Pro or Premium plan."), actionTitle: env.session.isAdmin ? String(localized: "See plans") : nil) {
                 if let url = env.session.instance.webURL(path: "/settings/billing") { webPage = MailWebPage(url: url) }
             }
         }
@@ -239,7 +239,7 @@ struct MailListView: View {
         }
         if mail.status?.storage?.full == true {
             noticeRow {
-                Notice(text: "New mail is waiting at the provider: the workspace's Collab storage is full.", tone: .amber, symbol: "externaldrive.badge.exclamationmark")
+                Notice(text: String(localized: "New mail is waiting at the provider: the workspace's Collab storage is full."), tone: .amber, symbol: "externaldrive.badge.exclamationmark")
             }
         }
         if !mail.search.isEmpty, let since = mail.searchCoveredFrom, !mail.accountsInView.allSatisfy({ $0.history?.importedAll == true }) {
@@ -263,9 +263,9 @@ struct MailListView: View {
 
     /// What is wrong with an account, a sentence of its own: the provider's message ends its own.
     private func problem(_ account: MailAccount) -> String {
-        if account.reconnect { return "\(account.email) needs to be connected again to keep syncing." }
+        if account.reconnect { return String(localized: "\(account.email) needs to be connected again to keep syncing.") }
         let reason = account.lastError.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !reason.isEmpty else { return "\(account.email) did not sync. See what went wrong in its settings." }
+        guard !reason.isEmpty else { return String(localized: "\(account.email) did not sync. See what went wrong in its settings.") }
         let sentence = reason.last.map { ".!?".contains($0) } == true ? reason : reason + "."
         return "\(account.email): \(sentence)"
     }
@@ -280,33 +280,33 @@ struct MailListView: View {
     @ViewBuilder
     private var emptyState: some View {
         if !mail.search.isEmpty {
-            EmptyState(symbol: "magnifyingglass", title: "No conversations match", message: "Check the spelling, or search for a name or an address.")
+            EmptyState(symbol: "magnifyingglass", title: String(localized: "No conversations match"), message: String(localized: "Check the spelling, or search for a name or an address."))
         } else if let folder = mail.folder(mail.scope.folderID) {
-            EmptyState(symbol: folder.isLabel ? "tag" : "folder", title: "Nothing in \(folder.name)", message: "Conversations you file here show up in this list.")
+            EmptyState(symbol: folder.isLabel ? "tag" : "folder", title: String(localized: "Nothing in \(folder.name)"), message: String(localized: "Conversations you file here show up in this list."))
         } else if let key = mail.activeCategory, key != MailCategory.primary, let tab = mail.categoryTabs.first(where: { $0.id == key }) {
-            EmptyState(symbol: "tray", title: "Nothing in \(tab.category.name)", message: tab.category.description.isEmpty ? "Mail sorted into this tab shows up here." : tab.category.description)
+            EmptyState(symbol: "tray", title: String(localized: "Nothing in \(tab.category.name)"), message: tab.category.description.isEmpty ? String(localized: "Mail sorted into this tab shows up here.") : tab.category.description)
         } else {
             switch mail.scope.box {
             case .inbox, .unread:
-                EmptyState(symbol: "tray", title: "Inbox zero", message: "Nothing waits for you here. New mail shows up the moment it syncs.")
+                EmptyState(symbol: "tray", title: String(localized: "Inbox zero"), message: String(localized: "Nothing waits for you here. New mail shows up the moment it syncs."))
             case .shared:
-                EmptyState(symbol: "person.2", title: "Nothing shared with you", message: "When a teammate shares a conversation or an account with you, it shows up here.")
+                EmptyState(symbol: "person.2", title: String(localized: "Nothing shared with you"), message: String(localized: "When a teammate shares a conversation or an account with you, it shows up here."))
             case .assigned:
-                EmptyState(symbol: "person.crop.circle.badge.checkmark", title: "Nothing assigned to you", message: "Conversations a teammate asks you to answer show up here.")
+                EmptyState(symbol: "person.crop.circle.badge.checkmark", title: String(localized: "Nothing assigned to you"), message: String(localized: "Conversations a teammate asks you to answer show up here."))
             case .needsAction:
-                EmptyState(symbol: "checkmark.circle", title: "Nothing needs action", message: "New mail in a shared inbox that tracks handling waits here until someone marks it done.")
+                EmptyState(symbol: "checkmark.circle", title: String(localized: "Nothing needs action"), message: String(localized: "New mail in a shared inbox that tracks handling waits here until someone marks it done."))
             case .starred:
-                EmptyState(symbol: "star", title: "No starred conversations", message: "Star a conversation to keep it close.")
+                EmptyState(symbol: "star", title: String(localized: "No starred conversations"), message: String(localized: "Star a conversation to keep it close."))
             case .drafts:
-                EmptyState(symbol: "doc.text", title: "No drafts", message: "Mail you start and don't send waits here, saved at the provider.")
+                EmptyState(symbol: "doc.text", title: String(localized: "No drafts"), message: String(localized: "Mail you start and don't send waits here, saved at the provider."))
             case .sent:
-                EmptyState(symbol: "paperplane", title: "Nothing sent yet", message: "Mail you send from these accounts shows up here.")
+                EmptyState(symbol: "paperplane", title: String(localized: "Nothing sent yet"), message: String(localized: "Mail you send from these accounts shows up here."))
             case .archive, .all:
-                EmptyState(symbol: "archivebox", title: "Nothing here", message: "Archived conversations stay here, out of the inbox.")
+                EmptyState(symbol: "archivebox", title: String(localized: "Nothing here"), message: String(localized: "Archived conversations stay here, out of the inbox."))
             case .trash:
-                EmptyState(symbol: "trash", title: "Trash is empty", message: "Conversations you delete wait here before the provider removes them.")
+                EmptyState(symbol: "trash", title: String(localized: "Trash is empty"), message: String(localized: "Conversations you delete wait here before the provider removes them."))
             case .spam:
-                EmptyState(symbol: "xmark.shield", title: "No spam", message: "Mail the provider marks as spam is kept here, out of the way.")
+                EmptyState(symbol: "xmark.shield", title: String(localized: "No spam"), message: String(localized: "Mail the provider marks as spam is kept here, out of the way."))
             }
         }
     }
@@ -344,11 +344,11 @@ struct MailListView: View {
     @ViewBuilder
     private func leading(_ thread: MailThread) -> some View {
         Button { act(thread, thread.unread ? .read : .unread) } label: {
-            Label(thread.unread ? "Mark as read" : "Mark as unread", systemImage: thread.unread ? "envelope.open" : "envelope.badge")
+            Label(thread.unread ? String(localized: "Mark as read") : String(localized: "Mark as unread"), systemImage: thread.unread ? "envelope.open" : "envelope.badge")
         }
         .tint(Tone.blue.solid)
         Button { act(thread, thread.starred ? .unstar : .star) } label: {
-            Label(thread.starred ? "Unstar" : "Star", systemImage: thread.starred ? "star.slash" : "star")
+            Label(thread.starred ? String(localized: "Unstar") : String(localized: "Star"), systemImage: thread.starred ? "star.slash" : "star")
         }
         .tint(Tone.amber.solid)
     }
@@ -356,14 +356,14 @@ struct MailListView: View {
     @ViewBuilder
     private func menu(_ thread: MailThread) -> some View {
         Button { act(thread, thread.unread ? .read : .unread) } label: {
-            Label(thread.unread ? "Mark as read" : "Mark as unread", systemImage: thread.unread ? "envelope.open" : "envelope.badge")
+            Label(thread.unread ? String(localized: "Mark as read") : String(localized: "Mark as unread"), systemImage: thread.unread ? "envelope.open" : "envelope.badge")
         }
         Button { act(thread, thread.starred ? .unstar : .star) } label: {
-            Label(thread.starred ? "Unstar" : "Star", systemImage: thread.starred ? "star.slash" : "star")
+            Label(thread.starred ? String(localized: "Unstar") : String(localized: "Star"), systemImage: thread.starred ? "star.slash" : "star")
         }
         if mail.account(thread.accountID)?.handles == true {
             Button { act(thread, thread.needsAction ? .done : .needsAction) } label: {
-                Label(thread.needsAction ? "Mark as done" : "Mark as needing action", systemImage: thread.needsAction ? "checkmark.circle" : "circle.badge.exclamationmark")
+                Label(thread.needsAction ? String(localized: "Mark as done") : String(localized: "Mark as needing action"), systemImage: thread.needsAction ? "checkmark.circle" : "circle.badge.exclamationmark")
             }
         }
         let tabs = mail.categories(of: thread.accountID).filter { $0.key != mail.categoryKey(of: thread) }
@@ -378,7 +378,7 @@ struct MailListView: View {
         }
         Divider()
         if box == .archive || box == .trash || box == .spam {
-            Button { act(thread, box == .spam ? .notSpam : .inbox) } label: { Label(box == .spam ? "Not spam" : "Move to inbox", systemImage: "tray.and.arrow.down") }
+            Button { act(thread, box == .spam ? .notSpam : .inbox) } label: { Label(box == .spam ? String(localized: "Not spam") : String(localized: "Move to inbox"), systemImage: "tray.and.arrow.down") }
         } else {
             Button { act(thread, .archive) } label: { Label("Archive", systemImage: "archivebox") }
         }
@@ -396,7 +396,7 @@ struct MailListView: View {
             do {
                 _ = try await mail.act([thread.id], action, known: [thread])
                 guard let done = action.done(1), let undo = action.undo else { return }
-                env.toasts.show(Toast(message: done, kind: .success, actionTitle: "Undo") {
+                env.toasts.show(Toast(message: done, kind: .success, actionTitle: String(localized: "Undo")) {
                     Task { _ = try? await mail.act([thread.id], undo, known: [thread]) }
                 })
             } catch {
@@ -412,7 +412,7 @@ struct MailListView: View {
         Task {
             do {
                 _ = try await mail.act([thread.id], .categorize, category: category.key, known: [thread])
-                env.toasts.show(Toast(message: "Conversation moved to \(category.name)", kind: .success, actionTitle: "Undo") {
+                env.toasts.show(Toast(message: String(localized: "Conversation moved to \(category.name)"), kind: .success, actionTitle: String(localized: "Undo")) {
                     Task { _ = try? await mail.act([thread.id], .categorize, category: back, known: [thread]) }
                 })
             } catch {
@@ -517,7 +517,7 @@ struct MailTabs: View {
                     }
                     ForEach(boxes) { box in
                         let selected = mail.scope.folderID == nil && mail.scope.box == box
-                        tab(id: box.rawValue, title: box == .inbox && mail.spansAccounts ? "All inboxes" : box.title, symbol: box.symbol, count: mail.unread(for: box), selected: selected) {
+                        tab(id: box.rawValue, title: box == .inbox && mail.spansAccounts ? String(localized: "All inboxes") : box.title, symbol: box.symbol, count: mail.unread(for: box), selected: selected) {
                             Haptics.selection()
                             mail.setBox(box)
                         }
@@ -598,7 +598,7 @@ struct MailCategoryBar: View {
                         }
                         .buttonStyle(TapScaleStyle())
                         .id(tab.id)
-                        .accessibilityLabel(tab.unread > 0 ? "\(tab.category.name), \(tab.unread) unread" : tab.category.name)
+                        .accessibilityLabel(tab.unread > 0 ? String(localized: "\(tab.category.name), \(tab.unread) unread") : tab.category.name)
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }

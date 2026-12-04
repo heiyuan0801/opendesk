@@ -40,13 +40,13 @@ struct WikiListView: View {
                 title: area.title,
                 subtitle: subtitle,
                 query: $query,
-                searchPrompt: "Search pages",
+                searchPrompt: String(localized: "Search pages"),
                 searchFocused: $searchFocused,
-                menuLabel: "Folders and views",
+                menuLabel: String(localized: "Folders and views"),
                 onMenu: { showScopes = true }
             ) {
                 if env.session.canWrite, !pagesHere.isEmpty {
-                    HeaderPrimaryButton(symbol: "plus", label: "New page") { adding = WikiNewPagePlace(area: area) }
+                    HeaderPrimaryButton(symbol: "plus", label: String(localized: "New page")) { adding = WikiNewPagePlace(area: area) }
                         .disabled(creating)
                 }
             }
@@ -89,7 +89,7 @@ struct WikiListView: View {
                 .scrollDisabled(true)
                 .panelSurface()
         } else if let error = store.error, !store.loadedOnce {
-            ErrorState(title: area == .pages ? "Couldn't load Pages" : "Couldn't load the wiki", message: error) { store.reload() }
+            ErrorState(title: area == .pages ? String(localized: "Couldn't load Pages") : String(localized: "Couldn't load the wiki"), message: error) { store.reload() }
                 .frame(maxHeight: .infinity)
         } else if pagesHere.isEmpty && term.isEmpty {
             ScrollView { firstRun }
@@ -173,7 +173,7 @@ struct WikiListView: View {
             if let node = WikiRandom.pick(in: area, besides: nil) {
                 env.router.pick(.wikiPage(node.id))
             } else {
-                env.toasts.show("There are no pages to pick from yet.", kind: .info)
+                env.toasts.show(String(localized: "There are no pages to pick from yet."), kind: .info)
             }
         }
         placeRow("Trash", symbol: "trash", picked: env.router.picked == .wikiTrash(area)) { env.router.pick(.wikiTrash(area)) }
@@ -253,9 +253,9 @@ struct WikiListView: View {
                 if searching {
                     ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
                 } else if let searchError {
-                    EmptyState(symbol: "exclamationmark.triangle", title: "Couldn't search", message: searchError)
+                    EmptyState(symbol: "exclamationmark.triangle", title: String(localized: "Couldn't search"), message: searchError)
                 } else {
-                    EmptyState(symbol: "magnifyingglass", title: "No pages match \u{201C}\(term)\u{201D}", message: "Search looks at page titles and text.")
+                    EmptyState(symbol: "magnifyingglass", title: String(localized: "No pages match \u{201C}\(term)\u{201D}"), message: String(localized: "Search looks at page titles and text."))
                 }
             }
             .listRowSeparator(.hidden)
@@ -310,10 +310,10 @@ struct WikiListView: View {
         VStack(spacing: 8) {
             EmptyState(
                 symbol: "doc.richtext",
-                title: "Your workspace\u{2019}s own pages",
+                title: String(localized: "Your workspace\u{2019}s own pages"),
                 message: env.session.canWrite
-                    ? "Docs, notes, plans and projects, beside the wiki. Start with a page, a database or a canvas."
-                    : "No one has added a page yet. Agents and admins can add the first one."
+                    ? String(localized: "Docs, notes, plans and projects, beside the wiki. Start with a page, a database or a canvas.")
+                    : String(localized: "No one has added a page yet. Agents and admins can add the first one.")
             )
             if env.session.canWrite {
                 WikiStartPanel(area: area, busy: creating) { start in
@@ -341,15 +341,15 @@ struct WikiListView: View {
         VStack(spacing: 8) {
             EmptyState(
                 symbol: "book.pages",
-                title: "Write down how your team works",
+                title: String(localized: "Write down how your team works"),
                 message: env.session.canWrite
-                    ? "The wiki holds your team's runbooks, policies and how-tos. Only members see it: customers, the help center and the chat widget never do."
-                    : "Your team hasn't written any pages yet. Agents and admins can add the first one.",
-                actionTitle: env.session.canWrite ? "Create the first page" : nil
+                    ? String(localized: "The wiki holds your team's runbooks, policies and how-tos. Only members see it: customers, the help center and the chat widget never do.")
+                    : String(localized: "Your team hasn't written any pages yet. Agents and admins can add the first one."),
+                actionTitle: env.session.canWrite ? String(localized: "Create the first page") : nil
             ) { create(WikiPageCreate(area: area)) }
             if env.session.canWrite {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Start from a template")
+                    SectionLabel(String(localized: "Start from a template"))
                     Panel {
                         ForEach(Array(WikiTemplate.all.enumerated()), id: \.element.id) { index, template in
                             if index > 0 { Hairline(inset: 52) }

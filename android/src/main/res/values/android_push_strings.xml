@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_push_checking">"Checking background notifications…"</string>
+    <string name="android_push_active">"Background notifications are on for this account."</string>
+    <string name="android_push_permission">"Allow HeyKefu notifications in Android settings."</string>
+    <string name="android_push_unavailable">"Background notifications are unavailable for this installation."</string>
+    <string name="android_push_failed">"Couldn’t register this phone. Check your connection and Google Play services."</string>
+    <string name="android_push_retry">"Refresh registration"</string>
+</resources>

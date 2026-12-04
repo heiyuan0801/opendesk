@@ -53,7 +53,7 @@ struct WikiCommentsSheet: View {
     @ViewBuilder
     private var content: some View {
         if comments == nil, let error {
-            ErrorState(title: "Couldn't load the comments", message: error) { Task { await load() } }
+            ErrorState(title: String(localized: "Couldn't load the comments"), message: error) { Task { await load() } }
                 .frame(maxHeight: .infinity)
         } else if comments == nil {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -61,11 +61,11 @@ struct WikiCommentsSheet: View {
             ScrollView {
                 EmptyState(
                     symbol: "text.bubble",
-                    title: resolvedCount > 0 ? "No open comments" : "No comments yet",
+                    title: resolvedCount > 0 ? String(localized: "No open comments") : String(localized: "No comments yet"),
                     message: canWrite
-                        ? "Comment on this page to discuss it with your team. People who follow it hear about new comments."
-                        : "Comments your team leaves on this page show up here.",
-                    actionTitle: resolvedCount > 0 ? "Show \(Format.plural(resolvedCount, "resolved thread"))" : nil
+                        ? String(localized: "Comment on this page to discuss it with your team. People who follow it hear about new comments.")
+                        : String(localized: "Comments your team leaves on this page show up here."),
+                    actionTitle: resolvedCount > 0 ? String(localized: "Show \(Format.plural(resolvedCount, "resolved thread"))") : nil
                 ) { withAnimation(Motion.snappy) { showResolved = true } }
                     .padding(.top, 40)
             }
@@ -116,7 +116,7 @@ struct WikiCommentsSheet: View {
             ForEach(thread.comments) { comment in commentRow(comment) }
             HStack(spacing: 16) {
                 if thread.resolved {
-                    Label(thread.resolvedBy.map { "Resolved by \($0.displayName)" } ?? "Resolved", systemImage: "checkmark.circle.fill")
+                    Label(thread.resolvedBy.map { String(localized: "Resolved by \($0.displayName)") } ?? String(localized: "Resolved"), systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Tone.green.text)
                         .lineLimit(1)
                 }
@@ -127,7 +127,7 @@ struct WikiCommentsSheet: View {
                         if busy == thread.id {
                             ProgressView().controlSize(.small)
                         } else {
-                            Label(thread.resolved ? "Reopen" : "Resolve", systemImage: thread.resolved ? "arrow.uturn.backward.circle" : "checkmark.circle")
+                            Label(thread.resolved ? String(localized: "Reopen") : String(localized: "Resolve"), systemImage: thread.resolved ? "arrow.uturn.backward.circle" : "checkmark.circle")
                         }
                     }
                     .disabled(busy != nil)
@@ -150,7 +150,7 @@ struct WikiCommentsSheet: View {
             Avatar(name: comment.author?.displayName ?? "A former teammate", url: comment.author?.avatarURL, seed: comment.author?.id ?? comment.id, size: 26)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(comment.author?.displayName ?? "A former teammate")
+                    Text(comment.author?.displayName ?? String(localized: "A former teammate"))
                         .font(ODFont.sans(13.5, weight: .semibold))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
@@ -185,7 +185,7 @@ struct WikiCommentsSheet: View {
             }
             HStack(alignment: .bottom, spacing: 6) {
                 TextField(text: $text, axis: .vertical) {
-                    Text(replyTo == nil ? "Comment on this page" : "Reply").foregroundStyle(Theme.fg4)
+                    Text(replyTo == nil ? String(localized: "Comment on this page") : String(localized: "Reply")).foregroundStyle(Theme.fg4)
                 }
                 .font(ODFont.sans(15))
                 .foregroundStyle(Theme.fg)
@@ -207,7 +207,7 @@ struct WikiCommentsSheet: View {
                 .buttonStyle(TapScaleStyle(scale: 0.9))
                 .disabled(!canSend)
                 .padding(.bottom, 3)
-                .accessibilityLabel(replyTo == nil ? "Comment" : "Reply")
+                .accessibilityLabel(replyTo == nil ? String(localized: "Comment") : String(localized: "Reply"))
             }
             .padding(.leading, 14)
             .padding(.trailing, 4)

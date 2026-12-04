@@ -141,10 +141,10 @@ struct MailThreadScreen: View {
     @ViewBuilder
     private var content: some View {
         if store.notFound {
-            EmptyState(symbol: "envelope.badge.shield.half.filled", title: "This conversation isn't here", message: "It was deleted, or it is no longer shared with you.", actionTitle: "Back to mail") { dismiss() }
+            EmptyState(symbol: "envelope.badge.shield.half.filled", title: String(localized: "This conversation isn't here"), message: String(localized: "It was deleted, or it is no longer shared with you."), actionTitle: String(localized: "Back to mail")) { dismiss() }
                 .padding(.top, 80)
         } else if let error = store.error, store.detail == nil {
-            ErrorState(title: "Couldn't load this conversation", message: error) { Task { await store.load() } }
+            ErrorState(title: String(localized: "Couldn't load this conversation"), message: error) { Task { await store.load() } }
                 .padding(.top, 80)
         } else if let detail = store.detail {
             VStack(alignment: .leading, spacing: 10) {
@@ -349,7 +349,7 @@ struct MailThreadScreen: View {
             do {
                 preview = try await MailFiles.local(attachment, apiURL: env.session.instance.apiURL)
             } catch {
-                env.toasts.show("Couldn't open \(attachment.filename)", kind: .error)
+                env.toasts.show(String(localized: "Couldn't open \(attachment.filename)"), kind: .error)
             }
         }
     }
@@ -383,14 +383,14 @@ struct MailThreadScreen: View {
                     Button { perform(thread.needsAction ? .done : .needsAction) } label: {
                         Image(systemName: thread.needsAction ? "checkmark.circle" : "checkmark.circle.fill")
                     }
-                    .accessibilityLabel(thread.needsAction ? "Mark as done" : "Mark as needing action")
+                    .accessibilityLabel(thread.needsAction ? String(localized: "Mark as done") : String(localized: "Mark as needing action"))
                 }
                 if inInbox {
                     Button { perform(.archive) } label: { Image(systemName: "archivebox") }
                         .accessibilityLabel("Archive")
                 } else {
                     Button { perform(inRole(.spam) ? .notSpam : .inbox) } label: { Image(systemName: "tray.and.arrow.down") }
-                        .accessibilityLabel(inRole(.spam) ? "Not spam" : "Move to inbox")
+                        .accessibilityLabel(inRole(.spam) ? String(localized: "Not spam") : String(localized: "Move to inbox"))
                 }
                 Menu {
                     menu(thread)
@@ -406,14 +406,14 @@ struct MailThreadScreen: View {
     private func menu(_ thread: MailThread) -> some View {
         Section {
             Button { perform(thread.unread ? .read : .unread) } label: {
-                Label(thread.unread ? "Mark as read" : "Mark as unread", systemImage: thread.unread ? "envelope.open" : "envelope.badge")
+                Label(thread.unread ? String(localized: "Mark as read") : String(localized: "Mark as unread"), systemImage: thread.unread ? "envelope.open" : "envelope.badge")
             }
             Button { perform(thread.starred ? .unstar : .star) } label: {
-                Label(thread.starred ? "Unstar" : "Star", systemImage: thread.starred ? "star.slash" : "star")
+                Label(thread.starred ? String(localized: "Unstar") : String(localized: "Star"), systemImage: thread.starred ? "star.slash" : "star")
             }
             if store.handles {
                 Button { perform(thread.needsAction ? .done : .needsAction) } label: {
-                    Label(thread.needsAction ? "Mark as done" : "Mark as needing action", systemImage: thread.needsAction ? "checkmark.circle" : "circle.badge.exclamationmark")
+                    Label(thread.needsAction ? String(localized: "Mark as done") : String(localized: "Mark as needing action"), systemImage: thread.needsAction ? "checkmark.circle" : "circle.badge.exclamationmark")
                 }
             }
         }
@@ -451,7 +451,7 @@ struct MailThreadScreen: View {
         Task {
             do {
                 try await store.syncAccount()
-                env.toasts.show("Syncing \(account.label)", kind: .info)
+                env.toasts.show(String(localized: "Syncing \(account.label)"), kind: .info)
             } catch {
                 env.toasts.error(error)
             }
@@ -484,13 +484,13 @@ struct MailThreadScreen: View {
                 if always, let sender {
                     do {
                         try await mail.addCategoryRule(account: thread.accountID, sender: sender, category: category.key)
-                        env.toasts.show("Mail from \(sender) now goes to \(category.name)", kind: .success)
+                        env.toasts.show(String(localized: "Mail from \(sender) now goes to \(category.name)"), kind: .success)
                     } catch {
                         env.toasts.error(error)
                     }
                     return
                 }
-                env.toasts.show(Toast(message: "Conversation moved to \(category.name)", kind: .success, actionTitle: "Undo") {
+                env.toasts.show(Toast(message: String(localized: "Conversation moved to \(category.name)"), kind: .success, actionTitle: String(localized: "Undo")) {
                     Task { _ = try? await mail.act([id], .categorize, category: back, known: [thread]) }
                 })
             } catch {
@@ -519,7 +519,7 @@ struct MailThreadScreen: View {
                 guard action.removes else { return }
                 if let done = action.done(1, folder: mail.folder(folderID)?.name) {
                     let undo = action.undo
-                    env.toasts.show(Toast(message: done, kind: .success, actionTitle: undo == nil ? nil : "Undo") {
+                    env.toasts.show(Toast(message: done, kind: .success, actionTitle: undo == nil ? nil : String(localized: "Undo")) {
                         guard let undo else { return }
                         Task { _ = try? await mail.act([id], undo, known: known) }
                     })
@@ -662,19 +662,19 @@ struct MailThreadHeader: View {
             FlowLayout(spacing: 6) {
                 accountChip
                 if let alias = detail.thread.toAddress, alias.lowercased() != detail.account.email.lowercased() {
-                    Button { onAlias?() } label: { MarkPill(symbol: "at", text: "To \(alias)", tone: .blue).frame(height: 24) }
+                    Button { onAlias?() } label: { MarkPill(symbol: "at", text: String(localized: "To \(alias)"), tone: .blue).frame(height: 24) }
                         .buttonStyle(TapScaleStyle())
                         .disabled(onAlias == nil)
                         .accessibilityHint("Shows the mail written to this address")
                 }
                 if let ticket = detail.ticket {
-                    Button { onTicket(ticket) } label: { MarkPill(symbol: "ticket", text: "On ticket #\(ticket.number)").frame(height: 24) }
+                    Button { onTicket(ticket) } label: { MarkPill(symbol: "ticket", text: String(localized: "On ticket #\(ticket.number)")).frame(height: 24) }
                         .buttonStyle(TapScaleStyle())
                         .accessibilityLabel("On ticket #\(ticket.number), \(ticket.subject)")
                         .accessibilityHint("Opens the ticket")
                 }
                 if needsAction {
-                    MarkPill(symbol: "circle.badge.exclamationmark", text: "Needs action", tone: .amber).frame(height: 24)
+                    MarkPill(symbol: "circle.badge.exclamationmark", text: String(localized: "Needs action"), tone: .amber).frame(height: 24)
                 }
                 ForEach(labels) { label in
                     Button(action: onLabels) { MailLabelChip(name: label.name, color: label.color, height: 24) }
@@ -693,7 +693,7 @@ struct MailThreadHeader: View {
                 }
             }
             if !canAct {
-                Notice(text: "You can read this conversation. Agents and above can act on it.", symbol: "eye")
+                Notice(text: String(localized: "You can read this conversation. Agents and above can act on it."), symbol: "eye")
             }
         }
     }
@@ -715,17 +715,23 @@ struct MailThreadHeader: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.pill, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.pill, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(detail.account.label), \(detail.account.email), \(account == nil ? "shared with you" : (shared ? "shared account" : "private account"))")
+        .accessibilityLabel("\(detail.account.label), \(detail.account.email), \(accountAccess)")
+    }
+
+    private var accountAccess: String {
+        guard let account = mail.account(detail.account.id) else { return String(localized: "shared with you") }
+        return account.isPrivate ? String(localized: "private account") : String(localized: "shared account")
     }
 
     private var shareText: String {
         let shares = detail.shares
-        if shares.everyone { return "Shared with everyone" }
+        if shares.everyone { return String(localized: "Shared with everyone") }
         let directory = MailDirectoryNames.shared
         let names = shares.userIDs.compactMap { directory.member($0)?.user.name.split(separator: " ").first.map(String.init) }
             + shares.teamIDs.compactMap { directory.team($0)?.name }
-        if names.isEmpty { return "Shared" }
-        return "Shared with " + (names.count > 2 ? "\(names[0]) +\(names.count - 1)" : names.joined(separator: ", "))
+        if names.isEmpty { return String(localized: "Shared") }
+        let people = names.count > 2 ? "\(names[0]) +\(names.count - 1)" : names.joined(separator: ", ")
+        return String(localized: "Shared with \(people)")
     }
 
     private var assignees: some View {
@@ -736,7 +742,7 @@ struct MailThreadHeader: View {
                     Avatar(name: person.name, url: person.avatarURL, seed: person.id, size: 18, ring: Theme.surface)
                 }
             }
-            Text(people.count == 1 ? "Assigned to \(people[0].name)" : "\(people.count) assignees")
+            Text(people.count == 1 ? String(localized: "Assigned to \(people[0].name)") : String(localized: "\(people.count) assignees"))
                 .font(ODFont.sans(12, weight: .medium))
         }
         .foregroundStyle(Tone.violet.text)
@@ -967,7 +973,7 @@ struct MailDraftCard: View {
 
     private var recipients: String {
         let people = (draft.to + draft.cc).map { $0.name.isEmpty ? $0.email : $0.short }
-        return people.isEmpty ? "No recipients yet" : "To " + people.joined(separator: ", ")
+        return people.isEmpty ? String(localized: "No recipients yet") : String(localized: "To \(people.joined(separator: ", "))")
     }
 
     var body: some View {
@@ -986,17 +992,17 @@ struct MailDraftCard: View {
                 .background(tone.soft, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(draft.draftedByAI.map { "AI draft by \($0)" } ?? "Draft")
+                        Text(draft.draftedByAI.map { String(localized: "AI draft by \($0)") } ?? String(localized: "Draft"))
                             .font(ODFont.sans(14, weight: .semibold))
                             .foregroundStyle(tone.text)
                             .lineLimit(1)
                         Text(Format.relShort(draft.sentAt)).font(ODFont.sans(12)).foregroundStyle(Theme.fg3)
                     }
                     Text(recipients).font(ODFont.sans(12.5)).foregroundStyle(Theme.fg2).lineLimit(1)
-                    Text(draft.snippet.isEmpty ? "Empty draft" : draft.snippet).font(ODFont.sans(13)).foregroundStyle(Theme.fg3).lineLimit(1)
+                    Text(draft.snippet.isEmpty ? String(localized: "Empty draft") : draft.snippet).font(ODFont.sans(13)).foregroundStyle(Theme.fg3).lineLimit(1)
                 }
                 Spacer(minLength: 6)
-                Text(draft.draftedByAI != nil && replying ? "Use it" : "Continue").font(ODFont.sans(13, weight: .semibold)).foregroundStyle(Theme.fg)
+                Text(draft.draftedByAI != nil && replying ? String(localized: "Use it") : String(localized: "Continue")).font(ODFont.sans(13, weight: .semibold)).foregroundStyle(Theme.fg)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -1004,6 +1010,6 @@ struct MailDraftCard: View {
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(tone.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
         }
         .buttonStyle(TapScaleStyle())
-        .accessibilityHint(draft.draftedByAI == nil ? "Continues the draft" : "Opens the draft for you to check and send")
+        .accessibilityHint(draft.draftedByAI == nil ? String(localized: "Continues the draft") : String(localized: "Opens the draft for you to check and send"))
     }
 }

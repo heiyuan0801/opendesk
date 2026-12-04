@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_media_photos_videos">"Photos et vidéos"</string>
+    <string name="ticket_media_files">"Fichiers"</string>
+    <string name="ticket_media_photo">"Photo"</string>
+    <string name="ticket_media_video">"Vidéo"</string>
+    <string name="ticket_media_upload_failed">"Échec du téléversement"</string>
+    <string name="ticket_media_limit">"Vous pouvez joindre jusqu’à %1$d fichiers."</string>
+    <string name="ticket_media_preview_unavailable">"Impossible d’afficher l’aperçu de la pièce jointe."</string>
+    <string name="ticket_media_remove">"Retirer %1$s"</string>
+    <string name="ticket_media_count">"Pièces jointes (%1$d)"</string>
+    <string name="ticket_media_translate_reply">"Traduire la réponse"</string>
+    <string name="ticket_media_customer_language">"Langue du client"</string>
+    <string name="ticket_media_choose_reply_language">"Choisissez la langue de la réponse."</string>
+    <string name="ticket_media_translation_unavailable">"La traduction est indisponible dans cet espace de travail."</string>
+</resources>

@@ -16,16 +16,16 @@ struct WidgetDetailView: View {
     private var widget: ChatWidget? { store.widget(widgetID) }
 
     var body: some View {
-        AccountPage(title: widget?.name ?? "Chat widget") {
+        AccountPage(title: widget?.name ?? String(localized: "Chat widget")) {
             if !env.session.isAdmin {
-                EmptyState(symbol: "lock", title: "Only admins can see chat widgets", message: "Ask a workspace admin to change this widget.")
+                EmptyState(symbol: "lock", title: String(localized: "Only admins can see chat widgets"), message: String(localized: "Ask a workspace admin to change this widget."))
                     .padding(.top, 20)
             } else {
                 ChannelLoading(loaded: store.loaded, error: widget == nil ? store.error : nil, retry: reload) {
                     if let widget, let draft = Binding($draft) {
                         content(widget, draft)
                     } else if store.loaded {
-                        EmptyState(symbol: "bubble.left", title: "This widget is gone", message: "It was deleted, or the link is wrong.")
+                        EmptyState(symbol: "bubble.left", title: String(localized: "This widget is gone"), message: String(localized: "It was deleted, or the link is wrong."))
                             .padding(.top, 30)
                     }
                 }
@@ -67,18 +67,18 @@ struct WidgetDetailView: View {
         }
         .padding(.horizontal, 4)
 
-        AccountSection(title: "Preview and pictures") {
-            ChannelWebRow(symbol: "rectangle.on.rectangle", title: "Open in the web app", subtitle: "See the real widget with your saved settings, and upload its avatar and launcher icon.", path: "/settings/brands/\(widget.brandID)/widgets/\(widget.id)") { reload() }
+        AccountSection(title: String(localized: "Preview and pictures")) {
+            ChannelWebRow(symbol: "rectangle.on.rectangle", title: String(localized: "Open in the web app"), subtitle: String(localized: "See the real widget with your saved settings, and upload its avatar and launcher icon."), path: "/settings/brands/\(widget.brandID)/widgets/\(widget.id)") { reload() }
         }
 
-        AccountSection(title: "Widget", footer: "Its name and where its conversations go.") {
+        AccountSection(title: String(localized: "Widget"), footer: String(localized: "Its name and where its conversations go.")) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    ODTextField(label: "Name", text: Binding(get: { draft.wrappedValue.name }, set: { draft.wrappedValue.name = String($0.prefix(60)) }), prompt: "Marketing site")
-                    if draft.wrappedValue.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: "Give the widget a name.") } else { ChannelHint("Usually the website, like Marketing site.") }
+                    ODTextField(label: String(localized: "Name"), text: Binding(get: { draft.wrappedValue.name }, set: { draft.wrappedValue.name = String($0.prefix(60)) }), prompt: String(localized: "Marketing site"))
+                    if draft.wrappedValue.name.trimmingCharacters(in: .whitespaces).isEmpty { FormError(text: String(localized: "Give the widget a name.")) } else { ChannelHint(String(localized: "Usually the website, like Marketing site.")) }
                 }
-                ChannelTeamMenu(label: "Team", teamID: draft.teamID, none: "No team", hint: "New conversations go to this team, unless a topic or rule says otherwise.")
-                ChannelMenuField(label: "Bot", value: store.bots.first { $0.id == draft.wrappedValue.botID }?.name ?? "Ollie", hint: env.directory.ai.enabled ? "Who answers visitors here first. Manage bots in AI agent settings." : "The bot visitors see when the AI agent is on. Manage bots in AI agent settings.") {
+                ChannelTeamMenu(label: String(localized: "Team"), teamID: draft.teamID, none: "No team", hint: String(localized: "New conversations go to this team, unless a topic or rule says otherwise."))
+                ChannelMenuField(label: String(localized: "Bot"), value: store.bots.first { $0.id == draft.wrappedValue.botID }?.name ?? "Ollie", hint: env.directory.ai.enabled ? String(localized: "Who answers visitors here first. Manage bots in AI agent settings.") : String(localized: "The bot visitors see when the AI agent is on. Manage bots in AI agent settings.")) {
                     Button("Ollie") { draft.wrappedValue.botID = nil }
                     ForEach(store.bots) { bot in Button(bot.name) { draft.wrappedValue.botID = bot.id } }
                 }
@@ -86,53 +86,53 @@ struct WidgetDetailView: View {
             .padding(14)
         }
 
-        AccountSection(title: "Appearance", footer: "Colour, theme and where the launcher sits on your site.") {
+        AccountSection(title: String(localized: "Appearance"), footer: String(localized: "Colour, theme and where the launcher sits on your site.")) {
             VStack(alignment: .leading, spacing: 14) {
-                ChannelColorField(label: "Accent colour", hex: s.color, hint: "Leave it to use the brand colour.", fallback: brand?.color.isEmpty == false ? brand?.color : env.session.workspace?.workspace.settings?.brandColor)
-                labelled("Theme", hint: "Auto follows the visitor's system.") {
+                ChannelColorField(label: String(localized: "Accent colour"), hex: s.color, hint: String(localized: "Leave it to use the brand colour."), fallback: brand?.color.isEmpty == false ? brand?.color : env.session.workspace?.workspace.settings?.brandColor)
+                labelled("Theme", hint: String(localized: "Auto follows the visitor's system.")) {
                     AccountSegmented(options: ["auto", "light", "dark"], selection: s.theme) { ["auto": "Auto", "light": "Light", "dark": "Dark"][$0] ?? $0 }
                 }
-                labelled("Position", hint: "Which bottom corner the launcher sits in.") {
+                labelled("Position", hint: String(localized: "Which bottom corner the launcher sits in.")) {
                     AccountSegmented(options: ["left", "right"], selection: s.position) { $0 == "left" ? "Left" : "Right" }
                 }
-                labelled("Corners", hint: "Of the panel, the bubbles and the launcher.") {
+                labelled("Corners", hint: String(localized: "Of the panel, the bubbles and the launcher.")) {
                     AccountSegmented(options: ["square", "soft", "round"], selection: s.radius) { $0.capitalized }
                 }
-                labelled("Launcher", hint: "A round button, or a button with a short label.") {
+                labelled("Launcher", hint: String(localized: "A round button, or a button with a short label.")) {
                     AccountSegmented(options: ["icon", "label"], selection: s.launcher) { $0 == "icon" ? "Icon" : "Icon and label" }
                 }
                 if s.wrappedValue.launcher == "label" {
-                    WidgetTextField(label: "Launcher label", text: s.launcherLabel, prompt: "Chat with us", max: 24)
+                    WidgetTextField(label: String(localized: "Launcher label"), text: s.launcherLabel, prompt: String(localized: "Chat with us"), max: 24)
                 }
             }
             .padding(14)
             AccountDivider(tiles: false)
-            ChannelStepperRow(title: "Distance from the side", subtitle: "0 to 200 px", value: s.offsetX, range: 0 ... 200, step: 4, suffix: " px")
+            ChannelStepperRow(title: String(localized: "Distance from the side"), subtitle: String(localized: "0 to 200 px"), value: s.offsetX, range: 0 ... 200, step: 4, suffix: " px")
             AccountDivider(tiles: false)
-            ChannelStepperRow(title: "Distance from the bottom", subtitle: "0 to 200 px", value: s.offsetY, range: 0 ... 200, step: 4, suffix: " px")
+            ChannelStepperRow(title: String(localized: "Distance from the bottom"), subtitle: String(localized: "0 to 200 px"), value: s.offsetY, range: 0 ... 200, step: 4, suffix: " px")
         }
 
-        AccountSection(title: "Header", footer: "The top of the open widget.") {
+        AccountSection(title: String(localized: "Header"), footer: String(localized: "The top of the open widget.")) {
             VStack(alignment: .leading, spacing: 14) {
-                WidgetTextField(label: "Title", text: s.title, prompt: brand?.name ?? "", max: 40, hint: "Up to 40 characters. Empty shows the brand name.")
-                WidgetTextField(label: "Subtitle", text: s.subtitle, prompt: "We usually reply in a few minutes", max: 80, hint: "Leave empty to show how fast you usually reply.")
+                WidgetTextField(label: String(localized: "Title"), text: s.title, prompt: brand?.name ?? "", max: 40, hint: String(localized: "Up to 40 characters. Empty shows the brand name."))
+                WidgetTextField(label: String(localized: "Subtitle"), text: s.subtitle, prompt: String(localized: "We usually reply in a few minutes"), max: 80, hint: String(localized: "Leave empty to show how fast you usually reply."))
             }
             .padding(14)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Show team faces", subtitle: team.map { "Shows people on \($0.name), available ones first." } ?? "Up to three teammates, first names only, available people first.", isOn: s.showTeam)
+            AccountToggleRow(title: String(localized: "Show team faces"), subtitle: team.map { "Shows people on \($0.name), available ones first." } ?? String(localized: "Up to three teammates, first names only, available people first."), isOn: s.showTeam)
         }
 
-        AccountSection(title: "Home screen", footer: "What visitors see before they start a conversation.") {
+        AccountSection(title: String(localized: "Home screen"), footer: String(localized: "What visitors see before they start a conversation.")) {
             VStack(alignment: .leading, spacing: 14) {
-                WidgetTextField(label: "Greeting", text: s.greeting, prompt: "Hi there. How can we help?", max: 300, hint: "The first thing visitors read on the home screen.", area: true)
-                WidgetTextField(label: "Chat intro", text: s.intro, prompt: "Ask us anything. We'll reply here, and by email if you leave one.", max: 200, hint: "Under the greeting when a visitor starts a new chat. Empty uses a translated default.", area: true)
+                WidgetTextField(label: String(localized: "Greeting"), text: s.greeting, prompt: String(localized: "Hi there. How can we help?"), max: 300, hint: String(localized: "The first thing visitors read on the home screen."), area: true)
+                WidgetTextField(label: String(localized: "Chat intro"), text: s.intro, prompt: String(localized: "Ask us anything. We'll reply here, and by email if you leave one."), max: 200, hint: String(localized: "Under the greeting when a visitor starts a new chat. Empty uses a translated default."), area: true)
             }
             .padding(14)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Welcome text in a new chat", subtitle: "Shows the greeting and intro at the top of a new chat. Off, the chat opens empty.", isOn: s.chatWelcome)
+            AccountToggleRow(title: String(localized: "Welcome text in a new chat"), subtitle: String(localized: "Shows the greeting and intro at the top of a new chat. Off, the chat opens empty."), isOn: s.chatWelcome)
             AccountDivider(tiles: false)
             VStack(alignment: .leading, spacing: 6) {
-                ChannelChipEditor(label: "Suggested questions", items: s.suggestions, placeholder: "Where is my order?", empty: "No suggestions. Visitors start with an empty message.", max: 4, mono: false, keyboard: .default) { text, items in
+                ChannelChipEditor(label: String(localized: "Suggested questions"), items: s.suggestions, placeholder: String(localized: "Where is my order?"), empty: "No suggestions. Visitors start with an empty message.", max: 4, mono: false, keyboard: .default) { text, items in
                     let value = WidgetDraft.tidy(text)
                     if value.count < 2 { return .failure(ChannelChipProblem("At least 2 characters")) }
                     if value.count > 60 { return .failure(ChannelChipProblem("Up to 60 characters")) }
@@ -140,70 +140,70 @@ struct WidgetDetailView: View {
                     if items.contains(where: { $0.caseInsensitiveCompare(value) == .orderedSame }) { return .failure(ChannelChipProblem("Already in the list")) }
                     return .success(value)
                 }
-                ChannelHint("Up to four. A tap starts a conversation with that question.")
+                ChannelHint(String(localized: "Up to four. A tap starts a conversation with that question."))
             }
             .padding(14)
         }
 
-        AccountSection(title: "Topics", footer: "When you add topics, the widget asks what the visitor needs before the first message, and the pick sends the conversation to its team.") {
+        AccountSection(title: String(localized: "Topics"), footer: String(localized: "When you add topics, the widget asks what the visitor needs before the first message, and the pick sends the conversation to its team.")) {
             WidgetTopicsEditor(topics: s.topics)
                 .padding(14)
         }
 
-        AccountSection(title: "When you're closed", footer: "What visitors see outside business hours.") {
+        AccountSection(title: String(localized: "When you're closed"), footer: String(localized: "What visitors see outside business hours.")) {
             VStack(alignment: .leading, spacing: 6) {
-                WidgetTextField(label: "Offline message", text: s.offlineMessage, prompt: "We're away right now. Leave a message and we'll reply by email.", max: 300, hint: team.map { "Shown while \($0.name) is closed, by its own hours." } ?? "Shown while the workspace is closed. Empty uses a translated default.", area: true)
+                WidgetTextField(label: String(localized: "Offline message"), text: s.offlineMessage, prompt: String(localized: "We're away right now. Leave a message and we'll reply by email."), max: 300, hint: team.map { "Shown while \($0.name) is closed, by its own hours." } ?? String(localized: "Shown while the workspace is closed. Empty uses a translated default."), area: true)
             }
             .padding(14)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Reply by email when they leave", subtitle: "A visitor who left an email and is no longer on the site gets your replies by email, from the brand's address for the team.", isOn: s.emailFollowUp)
+            AccountToggleRow(title: String(localized: "Reply by email when they leave"), subtitle: String(localized: "A visitor who left an email and is no longer on the site gets your replies by email, from the brand's address for the team."), isOn: s.emailFollowUp)
             if s.wrappedValue.emailFollowUp, !hasFollowUpMailbox(widget) {
                 AccountDivider(tiles: false)
-                ChannelActionRow(title: "No sending address", subtitle: "Add an active sending mailbox to this brand to send follow-up emails.", button: "Add mailbox") {
+                ChannelActionRow(title: String(localized: "No sending address"), subtitle: String(localized: "Add an active sending mailbox to this brand to send follow-up emails."), button: "Add mailbox") {
                     env.router.openSetting(.mailboxes, id: "new/\(widget.brandID)")
                 }
             }
         }
 
-        AccountSection(title: "Behaviour", footer: "When the widget shows, what it asks for and where it may load.") {
-            AccountToggleRow(title: "Show the widget", subtitle: "Off hides the launcher everywhere, even with the script installed.", isOn: s.enabled)
+        AccountSection(title: String(localized: "Behaviour"), footer: String(localized: "When the widget shows, what it asks for and where it may load.")) {
+            AccountToggleRow(title: String(localized: "Show the widget"), subtitle: String(localized: "Off hides the launcher everywhere, even with the script installed."), isOn: s.enabled)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Ask for an email first", subtitle: "Visitors leave an address before chatting, so you can follow up by email.", isOn: s.requireEmail)
+            AccountToggleRow(title: String(localized: "Ask for an email first"), subtitle: String(localized: "Visitors leave an address before chatting, so you can follow up by email."), isOn: s.requireEmail)
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Let visitors send files", subtitle: "Visitors can attach, drop or paste files of up to 25 MB.", isOn: s.attachments)
+            AccountToggleRow(title: String(localized: "Let visitors send files"), subtitle: String(localized: "Visitors can attach, drop or paste files of up to 25 MB."), isOn: s.attachments)
             if s.wrappedValue.attachments {
                 AccountDivider(tiles: false)
                 WidgetFileTypes(limit: draft.limitTypes, types: s.attachmentTypes)
                     .padding(14)
             }
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Let visitors send voice messages", subtitle: "Visitors record from their microphone, listen back, then send or delete the recording. Works with files turned off.", isOn: s.voiceMessages)
+            AccountToggleRow(title: String(localized: "Let visitors send voice messages"), subtitle: String(localized: "Visitors record from their microphone, listen back, then send or delete the recording. Works with files turned off."), isOn: s.voiceMessages)
             if s.wrappedValue.voiceMessages {
                 AccountDivider(tiles: false)
-                ChannelStepperRow(title: "Longest voice message", subtitle: "In seconds, from 5 to 300. Recording stops on its own at this length.", value: s.voiceMaxSeconds, range: 5 ... 300, step: 5, suffix: " s")
+                ChannelStepperRow(title: String(localized: "Longest voice message"), subtitle: String(localized: "In seconds, from 5 to 300. Recording stops on its own at this length."), value: s.voiceMaxSeconds, range: 5 ... 300, step: 5, suffix: " s")
             }
             AccountDivider(tiles: false)
-            AccountToggleRow(title: "Sound for new replies", subtitle: "A soft chime when a reply arrives while the visitor's tab is in the background.", isOn: s.sound)
+            AccountToggleRow(title: String(localized: "Sound for new replies"), subtitle: String(localized: "A soft chime when a reply arrives while the visitor's tab is in the background."), isOn: s.sound)
             AccountDivider(tiles: false)
             VStack(alignment: .leading, spacing: 6) {
-                ChannelChipEditor(label: "Allowed sites", items: s.allowedOrigins, placeholder: "https://www.example.com", empty: "Loads on any site for now.", max: 20, keyboard: .URL) { text, items in
+                ChannelChipEditor(label: String(localized: "Allowed sites"), items: s.allowedOrigins, placeholder: "https://www.example.com", empty: "Loads on any site for now.", max: 20, keyboard: .URL) { text, items in
                     guard let origin = WidgetDraft.origin(text) else { return .failure(ChannelChipProblem("Enter a site address like https://example.com")) }
                     if items.contains(origin) { return .failure(ChannelChipProblem("Already in the list")) }
                     return .success(origin)
                 }
-                ChannelHint("The widget only loads on these origins. Leave empty to allow any site.")
+                ChannelHint(String(localized: "The widget only loads on these origins. Leave empty to allow any site."))
             }
             .padding(14)
             if env.directory.ai.enabled {
                 AccountDivider(tiles: false)
                 Button { env.router.accountPath.append(.setting(.behaviour)) } label: {
-                    AccountRow(symbol: "sparkles", tone: .violet, title: "Ollie answers new chats first", subtitle: "Name, instructions, tools and guardrails are in AI agent settings.") { Chevron() }
+                    AccountRow(symbol: "sparkles", tone: .violet, title: String(localized: "Ollie answers new chats first"), subtitle: String(localized: "Name, instructions, tools and guardrails are in AI agent settings.")) { Chevron() }
                 }
                 .buttonStyle(RowPressStyle())
             }
         }
 
-        AccountSection(title: "Install", footer: "Paste this before </body> on every page of this site.") {
+        AccountSection(title: String(localized: "Install"), footer: String(localized: "Paste this before </body> on every page of this site.")) {
             VStack(alignment: .leading, spacing: 10) {
                 ChannelCopyField(text: snippet(widget), copiedMessage: "Snippet copied")
                 HStack(spacing: 6) {
@@ -214,7 +214,7 @@ struct WidgetDetailView: View {
             .padding(14)
         }
 
-        AccountSection(title: "Identify signed-in users", footer: "Optional. Links chats to the right contact and keeps their history across devices.") {
+        AccountSection(title: String(localized: "Identify signed-in users"), footer: String(localized: "Optional. Links chats to the right contact and keeps their history across devices.")) {
             VStack(alignment: .leading, spacing: 10) {
                 ChannelCopyField(text: WidgetDraft.identify, copiedMessage: "Snippet copied")
                 Text("Compute user_hash on your server as the hex HMAC-SHA256 of the user_id, keyed with your widget secret. Never put the secret in browser code. Sessions without a valid hash still work, but are marked unverified.")
@@ -224,12 +224,12 @@ struct WidgetDetailView: View {
             .padding(14)
         }
 
-        AccountSection(title: "Delete") {
-            ChannelActionRow(title: "Delete \(widget.name)", subtitle: "The widget stops loading on your site. Past conversations stay.", button: "Delete widget", buttonTone: .red) {
-                typed = ChannelTypedConfirm(title: "Delete \(widget.name)", message: "\(widget.name) stops loading on your site right away. Past conversations stay in the inbox.", name: widget.name, confirmTitle: "Delete widget") {
+        AccountSection(title: String(localized: "Delete")) {
+            ChannelActionRow(title: String(localized: "Delete \(widget.name)"), subtitle: String(localized: "The widget stops loading on your site. Past conversations stay."), button: "Delete widget", buttonTone: .red) {
+                typed = ChannelTypedConfirm(title: String(localized: "Delete \(widget.name)"), message: String(localized: "\(widget.name) stops loading on your site right away. Past conversations stay in the inbox."), name: widget.name, confirmTitle: String(localized: "Delete widget")) {
                     do {
                         try await store.deleteWidget(widget.id)
-                        env.toasts.show("\(widget.name) deleted", kind: .success)
+                        env.toasts.show(String(localized: "\(widget.name) deleted"), kind: .success)
                         env.router.accountPath.removeLast()
                     } catch { env.toasts.error(error) }
                 }
@@ -274,10 +274,10 @@ struct WidgetDetailView: View {
                 self.draft = WidgetDraft(saved)
                 self.base = self.draft
                 Haptics.success()
-                env.toasts.show("Widget settings saved", kind: .success)
+                env.toasts.show(String(localized: "Widget settings saved"), kind: .success)
             } catch {
                 Haptics.error()
-                env.toasts.show("Couldn't save the widget settings. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Couldn't save the widget settings. \(error.userMessage)"), kind: .error)
             }
             saving = false
         }
@@ -408,12 +408,12 @@ private struct WidgetFileTypes: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                if types.isEmpty { FormError(text: "Pick at least one file type, or accept any file.") }
+                if types.isEmpty { FormError(text: String(localized: "Pick at least one file type, or accept any file.")) }
             }
-            ChannelHint("Each file is checked by its contents, not only its name. Programs and scripts are always refused.")
+            ChannelHint(String(localized: "Each file is checked by its contents, not only its name. Programs and scripts are always refused."))
         }
         .sheet(isPresented: $picking) {
-            ChannelSheet(title: "Accepted files") {
+            ChannelSheet(title: String(localized: "Accepted files")) {
                 ForEach(WidgetDraft.fileGroups, id: \.0) { group in
                     VStack(alignment: .leading, spacing: 0) {
                         SectionLabel(group.1)
@@ -430,8 +430,8 @@ private struct WidgetFileTypes: View {
     }
 
     private var summary: String {
-        if types.count == WidgetDraft.fileTypes.count { return "All file types" }
-        if types.isEmpty { return "Pick file types" }
+        if types.count == WidgetDraft.fileTypes.count { return String(localized: "All file types") }
+        if types.isEmpty { return String(localized: "Pick file types") }
         return WidgetDraft.fileTypes.filter { types.contains($0.id) }.map { $0.extensions[0] }.joined(separator: " ")
     }
 }
@@ -448,8 +448,8 @@ private struct WidgetRotateSecret: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ChannelActionRow(symbol: "key", title: "Widget secret", subtitle: "Signs identify calls for \(widget.name). Each widget has its own.", button: "Rotate secret") {
-                confirm = AccountConfirm(title: "Rotate the widget secret?", message: "The current secret for \(widget.name) stops working at once. Update your server before visitors sign in again.", confirmTitle: "Rotate secret") {
+            ChannelActionRow(symbol: "key", title: String(localized: "Widget secret"), subtitle: String(localized: "Signs identify calls for \(widget.name). Each widget has its own."), button: "Rotate secret") {
+                confirm = AccountConfirm(title: String(localized: "Rotate the widget secret?"), message: String(localized: "The current secret for \(widget.name) stops working at once. Update your server before visitors sign in again."), confirmTitle: String(localized: "Rotate secret")) {
                     await rotate()
                 }
             }
@@ -459,7 +459,7 @@ private struct WidgetRotateSecret: View {
         }
         .accountConfirm($confirm)
         .sheet(item: Binding(get: { secret.map { WidgetSecret(value: $0) } }, set: { secret = $0?.value })) { item in
-            ChannelSheet(title: "New widget secret", subtitle: "Copy it now and store it on your server. You won't see it again.") {
+            ChannelSheet(title: String(localized: "New widget secret"), subtitle: String(localized: "Copy it now and store it on your server. You won't see it again.")) {
                 ChannelCopyField(text: item.value, copiedMessage: "Secret copied")
                 Notice(text: "Treat it like a password. Anyone with it can impersonate your users in chat.", tone: .amber)
                 Button("I've saved it") { secret = nil }.buttonStyle(InkButtonStyle())
@@ -484,7 +484,7 @@ private struct WidgetRotateSecret: View {
         } catch let error as APIError where error.code == "reauth_required" {
             blocked = "This needs a sign-in from the last 12 hours. Sign in again to confirm it's you."
         } catch {
-            env.toasts.show("Couldn't rotate the secret. \(error.userMessage)", kind: .error)
+            env.toasts.show(String(localized: "Couldn't rotate the secret. \(error.userMessage)"), kind: .error)
         }
     }
 }

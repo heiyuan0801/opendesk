@@ -31,10 +31,10 @@ struct NotificationsPushNotice: View {
                     .frame(width: 30, height: 30)
                     .background(kind == .denied ? Tone.amber.soft : Tone.blue.soft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(kind == .denied ? "Notifications are off" : "Hear about it on this \(AppInfo.device)")
+                    Text(kind == .denied ? String(localized: "Notifications are off") : String(localized: "Hear about it on this \(AppInfo.device)"))
                         .font(ODFont.sans(14, weight: .semibold))
                         .foregroundStyle(Theme.fg)
-                    Text(kind == .denied ? "Turn them on in Settings to know when you're needed." : "Assignments, mentions and replies, even when the app is closed.")
+                    Text(kind == .denied ? String(localized: "Turn them on in Settings to know when you're needed.") : String(localized: "Assignments, mentions and replies, even when the app is closed."))
                         .font(ODFont.sans(12.5))
                         .foregroundStyle(Theme.fg3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -43,7 +43,7 @@ struct NotificationsPushNotice: View {
                 Button {
                     fix(kind)
                 } label: {
-                    ButtonLabel(title: kind == .denied ? "Settings" : "Turn on", busy: asking)
+                    ButtonLabel(title: kind == .denied ? String(localized: "Settings") : String(localized: "Turn on"), busy: asking)
                 }
                 .buttonStyle(ChipButtonStyle(filled: true))
                 .disabled(asking)

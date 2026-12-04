@@ -69,7 +69,7 @@ struct WikiDatabaseRows: View {
     private var header: some View {
         HStack(spacing: 6) {
             Image(systemName: view?.symbol ?? "tablecells").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.fg3)
-            Text(title ?? view?.name ?? "Rows")
+            Text(title ?? view?.name ?? String(localized: "Rows"))
                 .font(ODFont.sans(12.5, weight: .medium))
                 .foregroundStyle(Theme.fg3)
                 .lineLimit(1)
@@ -85,7 +85,7 @@ struct WikiDatabaseRows: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(searching ? Theme.fg : Theme.fg3)
-            .accessibilityLabel(searching ? "Stop searching the rows" : "Search the rows")
+            .accessibilityLabel(searching ? String(localized: "Stop searching the rows") : String(localized: "Search the rows"))
             if canWrite, view?.type != "form" {
                 Button { editing = WikiRowEdit(row: nil) } label: {
                     Label("New", systemImage: "plus").font(ODFont.sans(13, weight: .medium))
@@ -105,7 +105,7 @@ struct WikiDatabaseRows: View {
                         Haptics.selection()
                         viewID = item.id
                     } label: {
-                        Label(item.name.isEmpty ? "View" : item.name, systemImage: item.symbol)
+                        Label(item.name.isEmpty ? String(localized: "View") : item.name, systemImage: item.symbol)
                     }
                     .buttonStyle(ChipButtonStyle(filled: on))
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -135,7 +135,7 @@ struct WikiDatabaseRows: View {
     }
 
     private var emptyLine: some View {
-        Text(rows.isEmpty ? (canWrite ? "No rows yet. Add one with New." : "No rows yet.") : "No row matches this view.")
+        Text(rows.isEmpty ? (canWrite ? String(localized: "No rows yet. Add one with New.") : String(localized: "No rows yet.")) : String(localized: "No row matches this view."))
             .font(ODFont.sans(14))
             .foregroundStyle(Theme.fg3)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -347,7 +347,7 @@ struct WikiDatabaseRows: View {
             }
             if !undated.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    SectionLabel("No \(property.name)")
+                    SectionLabel(String(localized: "No \(property.name)"))
                     rowsPanel(undated)
                 }
             }
@@ -394,7 +394,7 @@ struct WikiDatabaseRows: View {
         let settings = view?.settings?["form"]
         Panel(padding: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(settings?["title"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? view?.name ?? "Form")
+                Text(settings?["title"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? view?.name ?? String(localized: "Form"))
                     .font(ODFont.sans(16, weight: .semibold))
                     .foregroundStyle(Theme.fg)
                 if let description = settings?["description"]?.string, !description.isEmpty {

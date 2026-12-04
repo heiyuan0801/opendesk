@@ -39,16 +39,16 @@ struct KBListView: View {
     var body: some View {
         VStack(spacing: 0) {
             GlassHeaderBar(
-                title: "Knowledge base",
+                title: String(localized: "Knowledge base"),
                 subtitle: subtitle,
                 query: $query,
-                searchPrompt: store.mode == .changelog ? "Search updates" : "Search articles",
+                searchPrompt: store.mode == .changelog ? String(localized: "Search updates") : String(localized: "Search articles"),
                 searchFocused: $searchFocused,
-                menuLabel: "Folders and views",
+                menuLabel: String(localized: "Folders and views"),
                 onMenu: { showScopes = true }
             ) {
                 if env.session.canWrite {
-                    HeaderPrimaryButton(symbol: "plus", label: store.mode == .changelog ? "New update" : "New article") {
+                    HeaderPrimaryButton(symbol: "plus", label: store.mode == .changelog ? String(localized: "New update") : String(localized: "New article")) {
                         Haptics.tap()
                         env.router.pick(store.mode == .changelog ? .changelogEntry("new") : .article("new"))
                     }
@@ -97,8 +97,8 @@ struct KBListView: View {
             Button("Delete collection", role: .destructive) { delete(collection) }
         } message: { collection in
             Text(collection.articleCount > 0
-                ? "Its \(Format.plural(collection.articleCount, "article")) stay in the knowledge base, without a collection."
-                : "The collection is empty.")
+                ? String(localized: "Its \(Format.plural(collection.articleCount, "article")) stay in the knowledge base, without a collection.")
+                : String(localized: "The collection is empty."))
         }
         .confirmationDialog(
             "Delete \u{201C}\(deletingArticle?.displayTitle ?? "")\u{201D}?",
@@ -108,7 +108,7 @@ struct KBListView: View {
         ) { article in
             Button("Delete article", role: .destructive) { delete(article) }
         } message: { article in
-            Text(article.status == .published ? "It comes off the help center right away. This can't be undone." : "This can't be undone.")
+            Text(article.status == .published ? String(localized: "It comes off the help center right away. This can't be undone.") : String(localized: "This can't be undone."))
         }
         #if DEBUG
         .onChange(of: env.router.demoAction) { _, action in demo(action) }
@@ -137,7 +137,7 @@ struct KBListView: View {
                 .scrollDisabled(true)
                 .panelSurface()
         } else if let error = store.error, !store.loadedOnce {
-            ErrorState(title: "Couldn't load the knowledge base", message: error) { store.reload() }
+            ErrorState(title: String(localized: "Couldn't load the knowledge base"), message: error) { store.reload() }
                 .frame(maxHeight: .infinity)
         } else {
             List {
@@ -208,7 +208,7 @@ struct KBListView: View {
                             Button { deletingArticle = article } label: { Label("Delete", systemImage: "trash") }
                                 .tint(Theme.danger)
                             Button { toggle(article) } label: {
-                                Label(article.status == .published ? "Unpublish" : "Publish", systemImage: article.status == .published ? "eye.slash" : "paperplane")
+                                Label(article.status == .published ? String(localized: "Unpublish") : String(localized: "Publish"), systemImage: article.status == .published ? "eye.slash" : "paperplane")
                             }
                             .tint(article.status == .published ? Tone.amber.solid : Tone.green.solid)
                         }
@@ -242,24 +242,24 @@ struct KBListView: View {
     @ViewBuilder
     private var emptyState: some View {
         if !store.search.isEmpty {
-            EmptyState(symbol: "magnifyingglass", title: "No articles match \u{201C}\(store.search)\u{201D}", message: "Search looks at titles, excerpts and the article text.")
+            EmptyState(symbol: "magnifyingglass", title: String(localized: "No articles match \u{201C}\(store.search)\u{201D}"), message: String(localized: "Search looks at titles, excerpts and the article text."))
         } else if store.everything.isEmpty {
             EmptyState(
                 symbol: "book.closed",
-                title: "Write your first article",
-                message: "Articles answer the questions customers ask most. Published ones show on your help center and help Ollie answer.",
-                actionTitle: env.session.canWrite ? "New article" : nil
+                title: String(localized: "Write your first article"),
+                message: String(localized: "Articles answer the questions customers ask most. Published ones show on your help center and help Ollie answer."),
+                actionTitle: env.session.canWrite ? String(localized: "New article") : nil
             ) { env.router.pick(.article("new")) }
         } else if store.status == .draft {
-            EmptyState(symbol: "doc.badge.ellipsis", title: "No drafts", message: "Articles you save without publishing wait here.")
+            EmptyState(symbol: "doc.badge.ellipsis", title: String(localized: "No drafts"), message: String(localized: "Articles you save without publishing wait here."))
         } else if store.status == .published {
-            EmptyState(symbol: "doc.text", title: "Nothing published here yet", message: "Publish a draft to put it on the help center.")
+            EmptyState(symbol: "doc.text", title: String(localized: "Nothing published here yet"), message: String(localized: "Publish a draft to put it on the help center."))
         } else {
             EmptyState(
                 symbol: "folder",
-                title: "This collection is empty",
-                message: "Move an article here from its details, or write a new one.",
-                actionTitle: env.session.canWrite ? "New article" : nil
+                title: String(localized: "This collection is empty"),
+                message: String(localized: "Move an article here from its details, or write a new one."),
+                actionTitle: env.session.canWrite ? String(localized: "New article") : nil
             ) { env.router.pick(.article("new")) }
         }
     }
@@ -271,13 +271,13 @@ struct KBListView: View {
             Link(destination: url) { Label("Open in help center", systemImage: "arrow.up.right.square") }
             Button {
                 UIPasteboard.general.url = url
-                env.toasts.show("Link copied", kind: .success)
+                env.toasts.show(String(localized: "Link copied"), kind: .success)
             } label: { Label("Copy link", systemImage: "link") }
         }
         if env.session.canWrite {
             Divider()
             Button { toggle(article) } label: {
-                Label(article.status == .published ? "Unpublish" : "Publish", systemImage: article.status == .published ? "eye.slash" : "paperplane")
+                Label(article.status == .published ? String(localized: "Unpublish") : String(localized: "Publish"), systemImage: article.status == .published ? "eye.slash" : "paperplane")
             }
             Button(role: .destructive) { deletingArticle = article } label: { Label("Delete", systemImage: "trash") }
         }
@@ -308,7 +308,7 @@ struct KBListView: View {
             do {
                 _ = try await store.save(input, id: article.id)
                 Haptics.success()
-                env.toasts.show(status == .published ? "Published" : "Moved to drafts", kind: .success)
+                env.toasts.show(status == .published ? String(localized: "Published") : String(localized: "Moved to drafts"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -320,7 +320,7 @@ struct KBListView: View {
             do {
                 try await store.delete(article)
                 Haptics.success()
-                env.toasts.show("Article deleted", kind: .success)
+                env.toasts.show(String(localized: "Article deleted"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -332,7 +332,7 @@ struct KBListView: View {
             do {
                 try await store.deleteCollection(collection)
                 Haptics.success()
-                env.toasts.show("Collection deleted", kind: .success)
+                env.toasts.show(String(localized: "Collection deleted"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -348,7 +348,7 @@ struct KBListView: View {
                 .scrollDisabled(true)
                 .panelSurface()
         } else if let error = changelog.error, !changelog.loadedOnce {
-            ErrorState(title: "Updates couldn't load", message: error) { changelog.reload() }
+            ErrorState(title: String(localized: "Updates couldn't load"), message: error) { changelog.reload() }
                 .frame(maxHeight: .infinity)
         } else {
             changelogList(changelog.list())
@@ -413,16 +413,16 @@ struct KBListView: View {
     @ViewBuilder
     private var changelogEmpty: some View {
         if !changelog.search.isEmpty {
-            EmptyState(symbol: "magnifyingglass", title: "No updates match \u{201C}\(changelog.search)\u{201D}", message: "Search looks at titles, summaries and the update text.")
+            EmptyState(symbol: "magnifyingglass", title: String(localized: "No updates match \u{201C}\(changelog.search)\u{201D}"), message: String(localized: "Search looks at titles, summaries and the update text."))
         } else if changelog.entries.isEmpty {
             EmptyState(
                 symbol: "megaphone",
-                title: "No updates yet",
-                message: "Tell customers what's new, improved and fixed. Updates show on your help center's changelog and in its feed.",
-                actionTitle: env.session.canWrite ? "New update" : nil
+                title: String(localized: "No updates yet"),
+                message: String(localized: "Tell customers what's new, improved and fixed. Updates show on your help center's changelog and in its feed."),
+                actionTitle: env.session.canWrite ? String(localized: "New update") : nil
             ) { env.router.pick(.changelogEntry("new")) }
         } else {
-            EmptyState(symbol: "line.3.horizontal.decrease", title: "Nothing here", message: "No updates match these filters.", actionTitle: "Show all updates") {
+            EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "Nothing here"), message: String(localized: "No updates match these filters."), actionTitle: String(localized: "Show all updates")) {
                 withAnimation(Motion.snappy) {
                     changelog.filter = .all
                     changelog.category = nil
@@ -438,7 +438,7 @@ struct KBListView: View {
             Link(destination: url) { Label("Open in help center", systemImage: "arrow.up.right.square") }
             Button {
                 UIPasteboard.general.url = url
-                env.toasts.show("Link copied", kind: .success)
+                env.toasts.show(String(localized: "Link copied"), kind: .success)
             } label: { Label("Copy link", systemImage: "link") }
         }
     }

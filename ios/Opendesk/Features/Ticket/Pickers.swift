@@ -4,7 +4,7 @@ import SwiftUI
 struct PickerSheet<Content: View>: View {
     let title: String
     @Binding var query: String
-    var prompt = "Search"
+    var prompt = String(localized: "Search")
     var trailing: (title: String, action: () -> Void)?
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
@@ -63,7 +63,7 @@ struct AssigneePicker: View {
     }
 
     var body: some View {
-        PickerSheet(title: "Assign to", query: $query, prompt: "Search people") {
+        PickerSheet(title: String(localized: "Assign to"), query: $query, prompt: String(localized: "Search people")) {
             Panel {
                 if query.isEmpty {
                     row(id: nil, name: "Unassigned", subtitle: nil) {
@@ -124,7 +124,7 @@ struct TeamPicker: View {
 
     var body: some View {
         let teams = env.directory.teams.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
-        PickerSheet(title: "Team", query: $query, prompt: "Search teams") {
+        PickerSheet(title: String(localized: "Team"), query: $query, prompt: String(localized: "Search teams")) {
             Panel {
                 row(id: nil, name: "No team")
                 ForEach(teams) { team in
@@ -169,7 +169,7 @@ struct LabelPicker: View {
         let tags = env.directory.tags.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         let exists = env.directory.tag(named: trimmed) != nil || selected.contains(trimmed.lowercased())
-        PickerSheet(title: "Labels", query: $query, prompt: "Search or add a label", trailing: ("Save", save)) {
+        PickerSheet(title: String(localized: "Labels"), query: $query, prompt: String(localized: "Search or add a label"), trailing: ("Save", save)) {
             Panel {
                 if !trimmed.isEmpty, !exists {
                     Button {
@@ -311,7 +311,7 @@ struct StatusPicker: View {
 
     var body: some View {
         let display = env.statusDisplay
-        ChoiceSheet(title: "Status", footnote: "Pending waits on the customer; their next message opens the ticket again.") {
+        ChoiceSheet(title: String(localized: "Status"), footnote: "Pending waits on the customer; their next message opens the ticket again.") {
             // The workspace's hidden statuses stay out, but the ticket's own is always there.
             ForEach(Array(display.offered(current: current).enumerated()), id: \.element) { index, status in
                 if index > 0 { Hairline(inset: 48) }
@@ -328,7 +328,7 @@ struct PriorityPicker: View {
     let onPick: (Priority) -> Void
 
     var body: some View {
-        ChoiceSheet(title: "Priority") {
+        ChoiceSheet(title: String(localized: "Priority")) {
             ForEach(Array(Priority.allCases.enumerated()), id: \.element) { index, priority in
                 if index > 0 { Hairline(inset: 48) }
                 ChoiceRow(title: priority.title, selected: priority == current, action: { onPick(priority) }) {
@@ -344,8 +344,8 @@ struct SeverityPicker: View {
     let onPick: (Severity?) -> Void
 
     var body: some View {
-        ChoiceSheet(title: "Severity", footnote: "How much of the customer's work is affected, from a full outage to a small annoyance.") {
-            ChoiceRow(title: "No severity", selected: current == nil, action: { onPick(nil) }) {
+        ChoiceSheet(title: String(localized: "Severity"), footnote: "How much of the customer's work is affected, from a full outage to a small annoyance.") {
+            ChoiceRow(title: String(localized: "No severity"), selected: current == nil, action: { onPick(nil) }) {
                 Image(systemName: "minus").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.fg4)
             }
             ForEach(Severity.allCases) { severity in
@@ -361,11 +361,11 @@ struct SeverityPicker: View {
 extension TicketStatus {
     var hint: String {
         switch self {
-        case .open: "Needs an answer from the team"
-        case .pending: "Waiting on the customer"
-        case .onHold: "Waiting on someone else, or snoozed"
-        case .solved: "Answered; a reply opens it again"
-        case .closed: "Done and kept for reference"
+        case .open: String(localized: "Needs an answer from the team")
+        case .pending: String(localized: "Waiting on the customer")
+        case .onHold: String(localized: "Waiting on someone else, or snoozed")
+        case .solved: String(localized: "Answered; a reply opens it again")
+        case .closed: String(localized: "Done and kept for reference")
         }
     }
 }

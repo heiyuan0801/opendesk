@@ -14,7 +14,7 @@ struct AuditLogSettings: View {
         if env.session.isAdmin {
             page
         } else {
-            DevNoAccess(title: "Audit log", what: "the audit log")
+            DevNoAccess(title: String(localized: "Audit log"), what: "the audit log")
         }
     }
 
@@ -45,7 +45,7 @@ struct AuditLogSettings: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.chrome.ignoresSafeArea())
         .accountTitle("Audit log")
-        .searchable(text: $term, placement: .navigationBarDrawer(displayMode: .always), prompt: "Filter by person, action or IP")
+        .searchable(text: $term, placement: .navigationBarDrawer(displayMode: .always), prompt: String(localized: "Filter by person, action or IP"))
         .task { if !pager.loaded { await pager.load(api: env.session.api, path: "v1/audit-logs") } }
         .refreshable { await pager.load(api: env.session.api, path: "v1/audit-logs") }
     }
@@ -88,16 +88,16 @@ struct AuditLogSettings: View {
                 if filtered {
                     EmptyState(
                         symbol: "line.3.horizontal.decrease.circle",
-                        title: "Nothing matches",
-                        message: pager.hasMore ? "Older entries load as you scroll." : "Try another category or search.",
-                        actionTitle: "Clear filters"
+                        title: String(localized: "Nothing matches"),
+                        message: pager.hasMore ? String(localized: "Older entries load as you scroll.") : String(localized: "Try another category or search."),
+                        actionTitle: String(localized: "Clear filters")
                     ) {
                         category = .all
                         term = ""
                     }
                 } else {
                     VStack(spacing: 6) {
-                        EmptyState(symbol: "list.bullet.clipboard", title: "Nothing logged yet", message: "Sign-ins and admin changes appear here.")
+                        EmptyState(symbol: "list.bullet.clipboard", title: String(localized: "Nothing logged yet"), message: String(localized: "Sign-ins and admin changes appear here."))
                         VStack(alignment: .leading, spacing: 8) {
                             tip("checkmark.shield", "Sign-ins, 2FA and role changes are recorded")
                             tip("laptopcomputer.and.iphone", "Each entry keeps the person and IP address")
@@ -260,12 +260,12 @@ enum AuditCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .all: "All"
-        case .access: "Sign-ins"
-        case .security: "Security"
-        case .people: "People"
-        case .integrations: "Integrations"
-        case .workspace: "Workspace"
+        case .all: String(localized: "All")
+        case .access: String(localized: "Sign-ins")
+        case .security: String(localized: "Security")
+        case .people: String(localized: "People")
+        case .integrations: String(localized: "Integrations")
+        case .workspace: String(localized: "Workspace")
         }
     }
 

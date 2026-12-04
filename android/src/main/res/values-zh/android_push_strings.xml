@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_push_checking">"正在检查后台推送…"</string>
+    <string name="android_push_active">"当前账号已开启后台推送。"</string>
+    <string name="android_push_permission">"请在 Android 系统设置中允许 HeyKefu 通知。"</string>
+    <string name="android_push_unavailable">"服务器尚未为此安装包配置后台推送。"</string>
+    <string name="android_push_failed">"无法注册这部手机。请检查网络和 Google Play 服务。"</string>
+    <string name="android_push_retry">"刷新推送注册"</string>
+</resources>

@@ -36,8 +36,8 @@ struct KBBodyEditor<Form: KBBodyForm>: View {
                 .transition(.opacity)
             } else if form.raw {
                 VStack(alignment: .leading, spacing: 10) {
-                    Notice(text: "This \(noun) has formatting the text editor can't show, like a table or an image, so you're editing its HTML. Nothing is lost.", tone: .blue, symbol: "chevron.left.forwardslash.chevron.right")
-                    editor(text: $form.html, mono: true, prompt: "<p>Write HTML here</p>")
+                    Notice(text: String(localized: "This \(noun) has formatting the text editor can't show, like a table or an image, so you're editing its HTML. Nothing is lost."), tone: .blue, symbol: "chevron.left.forwardslash.chevron.right")
+                    editor(text: $form.html, mono: true, prompt: String(localized: "<p>Write HTML here</p>"))
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 12)

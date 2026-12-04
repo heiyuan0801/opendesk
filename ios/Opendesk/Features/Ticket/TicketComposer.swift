@@ -116,13 +116,13 @@ struct TicketComposerView: View {
     @ViewBuilder private var banners: some View {
         let others = replying.filter { $0.userID != me }
         if !others.isEmpty, composer.mode == .reply {
-            ComposerBanner(tone: .amber, symbol: "exclamationmark.bubble", text: "\(ListFormatter.localizedString(byJoining: others.map(\.name))) \(others.count == 1 ? "is" : "are") replying to this ticket right now.", actionTitle: "Leave a note instead") {
+            ComposerBanner(tone: .amber, symbol: "exclamationmark.bubble", text: String(localized: "\(ListFormatter.localizedString(byJoining: others.map(\.name))) \(others.count == 1 ? "is" : "are") replying to this ticket right now."), actionTitle: String(localized: "Leave a note instead")) {
                 composer.mode = .note
                 focused.wrappedValue = true
             }
         }
         if let draft = store.sharedDraft, composer.text.isEmpty {
-            ComposerBanner(tone: .blue, symbol: "doc.text", text: draftLine(draft), actionTitle: "Use") { actions.useDraft(draft) }
+            ComposerBanner(tone: .blue, symbol: "doc.text", text: draftLine(draft), actionTitle: String(localized: "Use")) { actions.useDraft(draft) }
                 .overlay(alignment: .topTrailing) {
                     Button(action: actions.discardDraft) {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.fg3)
@@ -135,16 +135,16 @@ struct TicketComposerView: View {
                 }
         }
         if composer.fromNoteID != nil {
-            ComposerBanner(tone: .gray, symbol: "arrowshape.turn.up.left", text: "Writing a reply from your note. Sending it removes the note.", actionTitle: "Keep the note") {
+            ComposerBanner(tone: .gray, symbol: "arrowshape.turn.up.left", text: String(localized: "Writing a reply from your note. Sending it removes the note."), actionTitle: String(localized: "Keep the note")) {
                 composer.cancelFromNote()
             }
         }
     }
 
     private func draftLine(_ draft: SharedDraft) -> String {
-        let who = draft.by.user?.id == me ? "You" : (draft.by.name.isEmpty ? "Someone" : draft.by.name)
+        let who = draft.by.user?.id == me ? String(localized: "You") : (draft.by.name.isEmpty ? String(localized: "Someone") : draft.by.name)
         let flat = draft.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return "\(who) staged a reply: \u{201C}\(flat.prefix(90))\u{201D}"
+        return String(localized: "\(who) staged a reply: \u{201C}\(flat.prefix(90))\u{201D}")
     }
 
     // MARK: The box
@@ -218,9 +218,9 @@ struct TicketComposerView: View {
 
     private var placeholder: String {
         switch composer.mode {
-        case .reply: ticket.channel == .chat ? "Reply in the chat" : "Reply to \(ticket.contact?.name.split(separator: " ").first.map(String.init) ?? ticket.contactName)"
-        case .note: "Write an internal note, @ to mention"
-        case .side: composer.sideThreadID == nil ? "Write the first message" : "Write to the side conversation"
+        case .reply: ticket.channel == .chat ? String(localized: "Reply in the chat") : String(localized: "Reply to \(ticket.contact?.name.split(separator: " ").first.map(String.init) ?? ticket.contactName)")
+        case .note: String(localized: "Write an internal note, @ to mention")
+        case .side: composer.sideThreadID == nil ? String(localized: "Write the first message") : String(localized: "Write to the side conversation")
         }
     }
 
@@ -292,12 +292,12 @@ struct TicketComposerView: View {
         case .reply:
             VStack(alignment: .leading, spacing: 6) {
                 if ticket.channel == .email {
-                    RecipientLine(label: "To") {
+                    RecipientLine(label: String(localized: "To")) {
                         Text(ticket.contact?.email ?? ticket.contactName).font(ODFont.sans(13)).foregroundStyle(Theme.fg).lineLimit(1)
                     }
                     if composer.showCopies {
-                        RecipientLine(label: "Cc") { AddressField(text: $composer.cc, prompt: "Add people") }
-                        RecipientLine(label: "Bcc") { AddressField(text: $composer.bcc, prompt: "Add people") }
+                        RecipientLine(label: String(localized: "Cc")) { AddressField(text: $composer.cc, prompt: String(localized: "Add people")) }
+                        RecipientLine(label: String(localized: "Bcc")) { AddressField(text: $composer.bcc, prompt: String(localized: "Add people")) }
                     }
                     if store.replyAddress != nil || !senders.all.isEmpty {
                         ReplyFromLine(senders: senders, address: store.replyAddress)
@@ -305,7 +305,7 @@ struct TicketComposerView: View {
                 } else {
                     HStack(spacing: 6) {
                         Image(systemName: ticket.channel.symbol).font(.system(size: 10.5, weight: .semibold))
-                        Text(ticket.channel == .chat ? "Replying in the live chat" : "Replying on the \(ticket.channel.title.lowercased()) ticket")
+                        Text(ticket.channel == .chat ? String(localized: "Replying in the live chat") : String(localized: "Replying on the \(ticket.channel.title.lowercased()) ticket"))
                     }
                     .font(ODFont.sans(12.5))
                     .foregroundStyle(Theme.fg3)
@@ -337,10 +337,10 @@ struct TicketComposerView: View {
                 if !open.isEmpty { Divider() }
                 Button {
                     composer.sideThreadID = nil
-                } label: { Label("New side conversation", systemImage: "plus") }
+                } label: { Label(String(localized: "New side conversation"), systemImage: "plus") }
             } label: {
                 HStack(spacing: 5) {
-                    Text(open.first { $0.id == composer.sideThreadID }.map { $0.displaySubject } ?? "New side conversation")
+                    Text(open.first { $0.id == composer.sideThreadID }.map { $0.displaySubject } ?? String(localized: "New side conversation"))
                         .font(ODFont.sans(13, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
@@ -351,8 +351,8 @@ struct TicketComposerView: View {
                 Text("With " + (thread.to + thread.cc).joined(separator: ", "))
                     .font(ODFont.sans(12.5)).foregroundStyle(Theme.fg3).lineLimit(1)
             } else {
-                RecipientLine(label: "To") { AddressField(text: $composer.sideTo, prompt: "name@company.com") }
-                RecipientLine(label: "Subject") {
+                RecipientLine(label: String(localized: "To")) { AddressField(text: $composer.sideTo, prompt: "name@company.com") }
+                RecipientLine(label: String(localized: "Subject")) {
                     TextField(text: $composer.sideSubject) { Text(ticket.subject).foregroundStyle(Theme.fg4) }
                         .font(ODFont.sans(13))
                 }
@@ -412,7 +412,7 @@ struct TicketComposerView: View {
     private var ollieMenu: some View {
         Menu {
             if composer.mode == .reply {
-                Button { actions.ollie(.draft) } label: { Label(composer.trimmed.isEmpty ? "Draft a reply" : "Draft a new reply", systemImage: "sparkles") }
+                Button { actions.ollie(.draft) } label: { Label(composer.trimmed.isEmpty ? String(localized: "Draft a reply") : String(localized: "Draft a new reply"), systemImage: "sparkles") }
                 Button { actions.ollie(.guidedDraft) } label: { Label("Draft with instructions", systemImage: "text.and.command.macwindow") }
             }
             if !composer.trimmed.isEmpty {
@@ -445,7 +445,7 @@ struct TicketComposerView: View {
 
     @ViewBuilder private func sendButton(compact: Bool) -> some View {
         let enabled = composer.canSend
-        let title = composer.mode == .note ? "Add note" : "Send"
+        let title = composer.mode == .note ? String(localized: "Add note") : String(localized: "Send")
         if compact {
             Button { actions.send(nil) } label: {
                 Image(systemName: "arrow.up")
@@ -461,7 +461,7 @@ struct TicketComposerView: View {
             .accessibilityLabel(title)
         } else if composer.mode == .side {
             Button { actions.send(nil) } label: {
-                Text(composer.sideThreadID == nil ? "Start" : "Send")
+                Text(composer.sideThreadID == nil ? String(localized: "Start") : String(localized: "Send"))
                     .font(ODFont.sans(14, weight: .semibold))
                     .foregroundStyle(Theme.inverseFg)
                     .padding(.horizontal, 16)
@@ -497,7 +497,7 @@ struct TicketComposerView: View {
                     .accessibilityLabel(display.sendAndFinish(note: note))
                 }
                 Menu {
-                    Section(note ? "Add the note and" : "Send and") {
+                    Section(note ? String(localized: "Add the note and") : String(localized: "Send and")) {
                         ForEach([TicketStatus.pending, .onHold, .solved].filter { !display.hidden($0) }) { status in
                             Button { actions.send(status) } label: {
                                 Label(status == display.finish ? display.finishTitle : "Mark \(display.title(status).lowercased())", systemImage: symbol(for: status))

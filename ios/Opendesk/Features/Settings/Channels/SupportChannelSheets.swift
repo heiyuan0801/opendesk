@@ -23,12 +23,12 @@ struct SupportConnectSheet: View {
 
     var body: some View {
         ChannelSheet(
-            title: connection == nil ? "Connect \(provider.name)" : "Rotate credentials for \(connection?.name ?? provider.name)",
-            subtitle: connection == nil ? SupportChannelsStore.setup(provider) : "Enter the replacement credentials for the same provider account. Destinations and ticket threads stay connected."
+            title: connection == nil ? String(localized: "Connect \(provider.name)") : String(localized: "Rotate credentials for \(connection?.name ?? provider.name)"),
+            subtitle: connection == nil ? SupportChannelsStore.setup(provider) : String(localized: "Enter the replacement credentials for the same provider account. Destinations and ticket threads stay connected.")
         ) {
             if connection == nil {
-                ODTextField(label: "Connection name", text: $name, prompt: provider.name)
-                ChannelHint("Optional.")
+                ODTextField(label: String(localized: "Connection name"), text: $name, prompt: provider.name)
+                ChannelHint(String(localized: "Optional."))
             }
             ForEach(provider.typed, id: \.name) { field in
                 ODTextField(label: field.label, text: Binding(get: { values[field.name] ?? "" }, set: {
@@ -43,7 +43,7 @@ struct SupportConnectSheet: View {
                     Notice(text: "This bot is not installed in any servers yet.", tone: .amber, symbol: "exclamationmark.triangle")
                 } else {
                     HStack(alignment: .bottom, spacing: 8) {
-                        ChannelMenuField(label: provider.discovered?.label ?? "Server", value: servers.first { $0.id == server }?.name ?? "Choose a server") {
+                        ChannelMenuField(label: provider.discovered?.label ?? String(localized: "Server"), value: servers.first { $0.id == server }?.name ?? "Choose a server") {
                             ForEach(servers) { option in Button(option.name.isEmpty ? option.id : option.name) { server = option.id } }
                         }
                         Button(action: find) {
@@ -55,11 +55,11 @@ struct SupportConnectSheet: View {
             }
             FormError(text: error)
             if needsServer && server == nil {
-                Button(action: find) { ButtonLabel(title: "Find servers", busy: finding) }
+                Button(action: find) { ButtonLabel(title: String(localized: "Find servers"), busy: finding) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(!filled || finding)
             } else {
-                Button(action: submit) { ButtonLabel(title: connection == nil ? "Connect" : "Rotate credentials", busy: saving) }
+                Button(action: submit) { ButtonLabel(title: connection == nil ? String(localized: "Connect") : String(localized: "Rotate credentials"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(!filled || saving)
             }
@@ -96,12 +96,12 @@ struct SupportConnectSheet: View {
             do {
                 if let connection {
                     try await store.rotate(connection.id, credentials: credentials)
-                    env.toasts.show("Credentials rotated.", kind: .success)
+                    env.toasts.show(String(localized: "Credentials rotated."), kind: .success)
                     dismiss()
                 } else {
                     let made = try await store.connect(provider: provider.key, name: name.trimmingCharacters(in: .whitespaces), credentials: credentials)
                     Haptics.success()
-                    env.toasts.show("\(provider.name) connected.", kind: .success)
+                    env.toasts.show(String(localized: "\(provider.name) connected."), kind: .success)
                     dismiss()
                     try? await Task.sleep(for: .milliseconds(450))
                     connected(made)
@@ -121,20 +121,20 @@ enum SupportConditionFields {
     static func all(env: AppEnvironment, mailboxes: [SettingsMailbox], brands: [SettingsBrand]) -> [ChannelConditionField] {
         let text = ["contains", "not_contains", "equals", "not_equals"]
         var fields = [
-            ChannelConditionField(key: "subject", label: "Subject", group: "Message", ops: text, value: .text("refund")),
-            ChannelConditionField(key: "from_email", label: "Sender email", group: "Message", ops: text, value: .text("@acme.com")),
-            ChannelConditionField(key: "received_at", label: "Address written to", group: "Message", ops: ["equals", "not_equals", "contains"], value: .text("support@company.com")),
-            ChannelConditionField(key: "mailbox_id", label: "Mailbox", group: "Ticket", ops: ["equals", "not_equals"], value: .choice(mailboxes.map { ChannelChoice(value: $0.id, label: $0.email) })),
+            ChannelConditionField(key: "subject", label: String(localized: "Subject"), group: "Message", ops: text, value: .text("refund")),
+            ChannelConditionField(key: "from_email", label: String(localized: "Sender email"), group: "Message", ops: text, value: .text("@acme.com")),
+            ChannelConditionField(key: "received_at", label: String(localized: "Address written to"), group: "Message", ops: ["equals", "not_equals", "contains"], value: .text("support@company.com")),
+            ChannelConditionField(key: "mailbox_id", label: String(localized: "Mailbox"), group: "Ticket", ops: ["equals", "not_equals"], value: .choice(mailboxes.map { ChannelChoice(value: $0.id, label: $0.email) })),
         ]
         if brands.count > 1 {
-            fields.append(ChannelConditionField(key: "brand_id", label: "Brand", group: "Ticket", ops: ["equals", "not_equals"], value: .choice(brands.map { ChannelChoice(value: $0.id, label: $0.name) })))
+            fields.append(ChannelConditionField(key: "brand_id", label: String(localized: "Brand"), group: "Ticket", ops: ["equals", "not_equals"], value: .choice(brands.map { ChannelChoice(value: $0.id, label: $0.name) })))
         }
         fields += [
-            ChannelConditionField(key: "severity", label: "Severity", group: "Ticket", ops: ["equals", "not_equals"], value: .choice(Severity.allCases.map { ChannelChoice(value: $0.rawValue, label: $0.title) })),
-            ChannelConditionField(key: "sentiment", label: "Sentiment", group: "Ticket", ops: ["equals", "not_equals"], value: .choice(["positive", "neutral", "negative", "frustrated"].map { ChannelChoice(value: $0, label: $0.capitalized) })),
-            ChannelConditionField(key: "tag", label: "Label", group: "Ticket", ops: ["equals", "not_equals"], value: .choice(env.directory.tags.map { ChannelChoice(value: $0.name, label: $0.name) })),
-            ChannelConditionField(key: "time", label: "Business hours", group: "Ticket", ops: ["equals", "not_equals"], value: .choice([
-                ChannelChoice(value: "business_hours", label: "Within business hours"), ChannelChoice(value: "outside_business_hours", label: "Outside business hours"),
+            ChannelConditionField(key: "severity", label: String(localized: "Severity"), group: "Ticket", ops: ["equals", "not_equals"], value: .choice(Severity.allCases.map { ChannelChoice(value: $0.rawValue, label: $0.title) })),
+            ChannelConditionField(key: "sentiment", label: String(localized: "Sentiment"), group: "Ticket", ops: ["equals", "not_equals"], value: .choice(["positive", "neutral", "negative", "frustrated"].map { ChannelChoice(value: $0, label: $0.capitalized) })),
+            ChannelConditionField(key: "tag", label: String(localized: "Label"), group: "Ticket", ops: ["equals", "not_equals"], value: .choice(env.directory.tags.map { ChannelChoice(value: $0.name, label: $0.name) })),
+            ChannelConditionField(key: "time", label: String(localized: "Business hours"), group: "Ticket", ops: ["equals", "not_equals"], value: .choice([
+                ChannelChoice(value: "business_hours", label: String(localized: "Within business hours")), ChannelChoice(value: "outside_business_hours", label: String(localized: "Outside business hours")),
             ])),
         ]
         return fields
@@ -158,30 +158,30 @@ private struct SupportRoutingFields: View {
             Text("Posting").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
             AccountSegmented(options: ["route", "copy"], selection: $mode) { $0 == "route" ? "Route here" : "Also post here" }
             ChannelHint(mode == "route"
-                ? "A connection posts each ticket to its most specific matching route: team first, then priority, then the route with more conditions."
-                : "Posts every matching ticket as well as its route, such as urgent tickets in an escalation channel.")
+                ? String(localized: "A connection posts each ticket to its most specific matching route: team first, then priority, then the route with more conditions.")
+                : String(localized: "Posts every matching ticket as well as its route, such as urgent tickets in an escalation channel."))
         }
         VStack(alignment: .leading, spacing: 8) {
             Text("Only when").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
-            ChannelHint("Conditions choose where a ticket's thread starts. Once a ticket has a thread here, it keeps following the ticket.")
+            ChannelHint(String(localized: "Conditions choose where a ticket's thread starts. Once a ticket has a thread here, it keeps following the ticket."))
             ChannelConditionsEditor(conditions: $conditions, fields: fields, joiner: "and", max: 10, newField: "tag")
-            if !SupportConditionFields.complete(conditions) { FormError(text: "Fill in every condition, or remove it.") }
+            if !SupportConditionFields.complete(conditions) { FormError(text: String(localized: "Fill in every condition, or remove it.")) }
         }
         VStack(alignment: .leading, spacing: 0) {
             Text("Show in threads").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2).padding(.bottom, 4)
-            ChannelHint("The ticket card always stays current.").padding(.bottom, 6)
+            ChannelHint(String(localized: "The ticket card always stays current.")).padding(.bottom, 6)
             VStack(spacing: 0) {
-                mirrorToggle("customer_replies", "Customer replies")
+                mirrorToggle("customer_replies", String(localized: "Customer replies"))
                 Hairline()
-                mirrorToggle("agent_replies", "Agent replies")
+                mirrorToggle("agent_replies", String(localized: "Agent replies"))
                 Hairline()
-                AccountToggleRow(title: "Include internal notes", subtitle: "Off by default. When on, notes are posted to this channel and Ollie can use them in its answers there.", isOn: $includeNotes)
+                AccountToggleRow(title: String(localized: "Include internal notes"), subtitle: String(localized: "Off by default. When on, notes are posted to this channel and Ollie can use them in its answers there."), isOn: $includeNotes)
                 Hairline()
-                mirrorToggle("status_changes", "Status changes")
+                mirrorToggle("status_changes", String(localized: "Status changes"))
                 Hairline()
-                mirrorToggle("assignee_changes", "Assignee changes")
+                mirrorToggle("assignee_changes", String(localized: "Assignee changes"))
                 Hairline()
-                mirrorToggle("priority_changes", "Priority changes")
+                mirrorToggle("priority_changes", String(localized: "Priority changes"))
             }
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
@@ -225,22 +225,22 @@ struct SupportDestinationSheet: View {
     }
 
     var body: some View {
-        ChannelSheet(title: "Add destination", subtitle: "Choose which email tickets go to this channel: a public team, a priority and any conditions. More specific routes take precedence.") {
-            ChannelTeamMenu(label: "Team", teamID: $teamID, none: "All public teams")
-            ChannelMenuField(label: "Priority", value: priority?.capitalized ?? "All priorities") {
+        ChannelSheet(title: String(localized: "Add destination"), subtitle: String(localized: "Choose which email tickets go to this channel: a public team, a priority and any conditions. More specific routes take precedence.")) {
+            ChannelTeamMenu(label: String(localized: "Team"), teamID: $teamID, none: "All public teams")
+            ChannelMenuField(label: String(localized: "Priority"), value: priority?.capitalized ?? "All priorities") {
                 Button("All priorities") { priority = nil }
                 ForEach(["low", "normal", "high", "urgent"], id: \.self) { value in Button(value.capitalized) { priority = value } }
             }
-            if duplicate { FormError(text: "A destination already uses this team and priority.") }
+            if duplicate { FormError(text: String(localized: "A destination already uses this team and priority.")) }
             channel
             SupportRoutingFields(mode: $mode, conditions: $conditions, mirror: $mirror, includeNotes: $includeNotes, fields: SupportConditionFields.all(env: env, mailboxes: store.mailboxes, brands: store.brands))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Message length").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                 AccountSegmented(options: [1000, 2000, 3500], selection: $limit) { "\($0) characters" }
-                ChannelHint("Longer messages are shortened with a View in opendesk link. Providers may use a lower limit.")
+                ChannelHint(String(localized: "Longer messages are shortened with a View in opendesk link. Providers may use a lower limit."))
             }
             FormError(text: error)
-            Button(action: submit) { ButtonLabel(title: "Add destination", busy: saving) }
+            Button(action: submit) { ButtonLabel(title: String(localized: "Add destination"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(saving || duplicate || channelID.trimmingCharacters(in: .whitespaces).isEmpty || !SupportConditionFields.complete(conditions))
         }
@@ -251,12 +251,12 @@ struct SupportDestinationSheet: View {
     private var channel: some View {
         VStack(alignment: .leading, spacing: 6) {
             if typing {
-                ODTextField(label: "Channel ID", text: $channelID, prompt: "C0123ABCD", keyboard: .asciiCapable)
-                ChannelHint("The provider's ID for the channel, such as C0123ABCD in Slack or -1001234567890 in Telegram.")
+                ODTextField(label: String(localized: "Channel ID"), text: $channelID, prompt: String(localized: "C0123ABCD"), keyboard: .asciiCapable)
+                ChannelHint(String(localized: "The provider's ID for the channel, such as C0123ABCD in Slack or -1001234567890 in Telegram."))
             } else {
                 let options = (channels ?? []).filter { !used.contains($0.id) && $0.available }
                 HStack(alignment: .bottom, spacing: 8) {
-                    ChannelMenuField(label: "Provider channel", value: channels == nil ? "Loading channels" : (options.first { $0.id == channelID }.map { "#\($0.name.isEmpty ? $0.id : $0.name)" } ?? "Choose a channel")) {
+                    ChannelMenuField(label: String(localized: "Provider channel"), value: channels == nil ? "Loading channels" : (options.first { $0.id == channelID }.map { "#\($0.name.isEmpty ? $0.id : $0.name)" } ?? "Choose a channel")) {
                         ForEach(options) { option in
                             Button("#\(option.name.isEmpty ? option.id : option.name)") {
                                 channelID = option.id
@@ -270,11 +270,11 @@ struct SupportDestinationSheet: View {
                     .accessibilityLabel("Refresh channels")
                 }
                 if channelsFailed {
-                    FormError(text: "Couldn't load channels from the provider.")
+                    FormError(text: String(localized: "Couldn't load channels from the provider."))
                 } else if channels != nil, options.isEmpty {
                     ChannelHint(SupportChannelsStore.emptyChannels(connection.provider))
                 } else {
-                    ChannelHint("Channels the bot can post in.")
+                    ChannelHint(String(localized: "Channels the bot can post in."))
                 }
             }
             Button(typing ? "Choose from the list instead" : "Enter a channel ID instead") {
@@ -316,7 +316,7 @@ struct SupportDestinationSheet: View {
             do {
                 try await store.addDestination(body)
                 Haptics.success()
-                env.toasts.show("Destination added.", kind: .success)
+                env.toasts.show(String(localized: "Destination added."), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()
@@ -342,10 +342,10 @@ struct SupportRoutingSheet: View {
     @State private var error: String?
 
     var body: some View {
-        ChannelSheet(title: "Routing for #\(destination.label)", subtitle: "Choose which tickets start a thread in this channel and what their threads show.") {
+        ChannelSheet(title: String(localized: "Routing for #\(destination.label)"), subtitle: String(localized: "Choose which tickets start a thread in this channel and what their threads show.")) {
             SupportRoutingFields(mode: $mode, conditions: $conditions, mirror: $mirror, includeNotes: $includeNotes, fields: SupportConditionFields.all(env: env, mailboxes: store.mailboxes, brands: store.brands))
             FormError(text: error)
-            Button(action: save) { ButtonLabel(title: "Save", busy: saving) }
+            Button(action: save) { ButtonLabel(title: String(localized: "Save"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(saving || !SupportConditionFields.complete(conditions))
         }
@@ -366,7 +366,7 @@ struct SupportRoutingSheet: View {
                     "mirror": .chStrings(mirror), "include_notes": .bool(includeNotes),
                 ])
                 Haptics.success()
-                env.toasts.show("Routing saved.", kind: .success)
+                env.toasts.show(String(localized: "Routing saved."), kind: .success)
                 dismiss()
             } catch {
                 self.error = "Couldn't save the routing."
@@ -393,24 +393,24 @@ struct SupportOllieSheet: View {
     private var valid: Bool { ChannelValidate.plain(personality) && personality.count <= 500 }
 
     var body: some View {
-        ChannelSheet(title: "Ollie in #\(destination.label)", subtitle: "How Ollie works in this channel's ticket threads.") {
+        ChannelSheet(title: String(localized: "Ollie in #\(destination.label)"), subtitle: String(localized: "How Ollie works in this channel's ticket threads.")) {
             VStack(spacing: 0) {
-                AccountToggleRow(symbol: "text.append", tone: .violet, title: "Summarize new threads", subtitle: "Ollie posts what the customer needs, what they've tried, their sentiment and urgency when a ticket's thread opens. Uses AI credits.", isOn: $summary)
+                AccountToggleRow(symbol: "text.append", tone: .violet, title: String(localized: "Summarize new threads"), subtitle: String(localized: "Ollie posts what the customer needs, what they've tried, their sentiment and urgency when a ticket's thread opens. Uses AI credits."), isOn: $summary)
                 Hairline(inset: 56)
-                AccountToggleRow(symbol: "exclamationmark.bubble", tone: .violet, title: "SLA and sentiment warnings", subtitle: "Ollie warns in the thread when an SLA target is near or missed, and when the customer sounds unhappy.", isOn: $warnings)
+                AccountToggleRow(symbol: "exclamationmark.bubble", tone: .violet, title: String(localized: "SLA and sentiment warnings"), subtitle: String(localized: "Ollie warns in the thread when an SLA target is near or missed, and when the customer sounds unhappy."), isOn: $warnings)
             }
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Response length").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                 AccountSegmented(options: ["brief", "standard", "detailed"], selection: $length) { $0.capitalized }
-                ChannelHint("How long Ollie's answers and suggestions are in this channel.")
+                ChannelHint(String(localized: "How long Ollie's answers and suggestions are in this channel."))
             }
-            AccountTextEditor(label: "Personality", text: $personality, prompt: "Friendly and upbeat, plain words, no jargon", minHeight: 90)
-            ChannelHint("How Ollie sounds here. It shapes tone only and never changes what Ollie may do.")
-            if !ChannelValidate.plain(personality) { FormError(text: "The personality can't contain < or >.") }
+            AccountTextEditor(label: String(localized: "Personality"), text: $personality, prompt: String(localized: "Friendly and upbeat, plain words, no jargon"), minHeight: 90)
+            ChannelHint(String(localized: "How Ollie sounds here. It shapes tone only and never changes what Ollie may do."))
+            if !ChannelValidate.plain(personality) { FormError(text: String(localized: "The personality can't contain < or >.")) }
             FormError(text: error)
-            Button(action: save) { ButtonLabel(title: "Save", busy: saving) }
+            Button(action: save) { ButtonLabel(title: String(localized: "Save"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(saving || !valid)
         }
@@ -431,7 +431,7 @@ struct SupportOllieSheet: View {
                     "ollie_personality": .string(personality.trimmingCharacters(in: .whitespacesAndNewlines)),
                 ])
                 Haptics.success()
-                env.toasts.show("Ollie settings saved.", kind: .success)
+                env.toasts.show(String(localized: "Ollie settings saved."), kind: .success)
                 dismiss()
             } catch {
                 self.error = "Couldn't save Ollie's settings."

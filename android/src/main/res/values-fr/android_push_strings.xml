@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_push_checking">"Vérification des notifications en arrière-plan…"</string>
+    <string name="android_push_active">"Les notifications en arrière-plan sont activées pour ce compte."</string>
+    <string name="android_push_permission">"Autorisez les notifications HeyKefu dans les paramètres Android."</string>
+    <string name="android_push_unavailable">"Les notifications en arrière-plan sont indisponibles pour cette installation."</string>
+    <string name="android_push_failed">"Impossible d’enregistrer ce téléphone. Vérifiez la connexion et les services Google Play."</string>
+    <string name="android_push_retry">"Actualiser l’enregistrement"</string>
+</resources>

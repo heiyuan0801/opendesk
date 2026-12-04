@@ -24,12 +24,12 @@ struct MailAccountDetailView: View {
     private var item: SettingsMailAccount? { store.account(id) }
 
     var body: some View {
-        AccountPage(title: item?.account.label ?? "Mail account") {
+        AccountPage(title: item?.account.label ?? String(localized: "Mail account")) {
             ChannelLoading(loaded: store.loaded, error: item == nil ? store.error : nil, retry: reload) {
                 if let item, let draft = Binding($draft) {
                     content(item, draft)
                 } else if store.loaded {
-                    EmptyState(symbol: "tray", title: "This account is gone", message: "It was disconnected, or you no longer have access to it.")
+                    EmptyState(symbol: "tray", title: String(localized: "This account is gone"), message: String(localized: "It was disconnected, or you no longer have access to it."))
                         .padding(.top, 30)
                 }
             }
@@ -89,18 +89,18 @@ struct MailAccountDetailView: View {
         let account = item.account
         let manage = account.canManage
         header(account)
-        if !manage { SettingsReadOnlyNote(text: "Only whoever connected this account, or a workspace admin for a shared one, can change it.") }
-        if let failure { ChannelBanner(tone: .red, title: "The account was not connected.", message: failure, mono: true) }
+        if !manage { SettingsReadOnlyNote(text: String(localized: "Only whoever connected this account, or a workspace admin for a shared one, can change it.")) }
+        if let failure { ChannelBanner(tone: .red, title: String(localized: "The account was not connected."), message: failure, mono: true) }
 
-        AccountSection(title: "Status") {
-            AccountRow(title: "Status", subtitle: account.lastSyncedAt.map { "Synced \(Format.relLong($0))" } ?? "Not synced yet") {
+        AccountSection(title: String(localized: "Status")) {
+            AccountRow(title: String(localized: "Status"), subtitle: account.lastSyncedAt.map { "Synced \(Format.relLong($0))" } ?? String(localized: "Not synced yet")) {
                 MailAccountStatusPill(account: account)
             }
             AccountDivider(tiles: false)
-            ChannelRowButton(title: "Sync now", busy: syncing) { sync(account) }
+            ChannelRowButton(title: String(localized: "Sync now"), busy: syncing) { sync(account) }
             if account.reconnect, manage {
                 AccountDivider(tiles: false)
-                ChannelActionRow(title: "Reconnect", subtitle: "The provider refused the saved sign-in. Connect it again to resume syncing.", button: account.provider == .imap ? "Update password" : "Reconnect", buttonTone: .red) {
+                ChannelActionRow(title: String(localized: "Reconnect"), subtitle: String(localized: "The provider refused the saved sign-in. Connect it again to resume syncing."), button: account.provider == .imap ? "Update password" : "Reconnect", buttonTone: .red) {
                     reconnect(account)
                 }
             }
@@ -118,18 +118,18 @@ struct MailAccountDetailView: View {
         MailAccountHistorySection(store: store, item: item)
 
         if manage, env.canHandOver(account) {
-            AccountSection(title: "Ticket inbox", footer: "Only mail that arrives from now on becomes tickets. What is already there stays in Mail.") {
-                ChannelActionRow(title: "Use for tickets", subtitle: "New mail to \(account.email) becomes tickets your team answers, read with the connection it already has.", button: "Use for tickets") {
+            AccountSection(title: String(localized: "Ticket inbox"), footer: String(localized: "Only mail that arrives from now on becomes tickets. What is already there stays in Mail.")) {
+                ChannelActionRow(title: String(localized: "Use for tickets"), subtitle: String(localized: "New mail to \(account.email) becomes tickets your team answers, read with the connection it already has."), button: "Use for tickets") {
                     handingOver = true
                 }
             }
         }
 
-        AccountSection(title: "General") {
+        AccountSection(title: String(localized: "General")) {
             VStack(alignment: .leading, spacing: 14) {
-                ODTextField(label: "Name in the sidebar", text: draft.name, prompt: account.email)
+                ODTextField(label: String(localized: "Name in the sidebar"), text: draft.name, prompt: account.email)
                 VStack(alignment: .leading, spacing: 8) {
-                    ODTextField(label: "From name", text: draft.displayName, prompt: env.session.user?.name ?? "Your name")
+                    ODTextField(label: String(localized: "From name"), text: draft.displayName, prompt: env.session.user?.name ?? String(localized: "Your name"))
                     FlowLayout(spacing: 6) {
                         ForEach(["{agent}", "{agent_first}", "{mailbox}", "{workspace}"], id: \.self) { variable in
                             Button(variable) {
@@ -140,10 +140,10 @@ struct MailAccountDetailView: View {
                             .font(ODFont.mono(12))
                         }
                     }
-                    ChannelHint("How your name reads on mail you send from this account. Tap a variable to name whoever sends: on a shared account, each person's mail carries their own name. \(MailAccountCopy.fromNameSync(item))")
+                    ChannelHint(String(localized: "How your name reads on mail you send from this account. Tap a variable to name whoever sends: on a shared account, each person's mail carries their own name. \(MailAccountCopy.fromNameSync(item))"))
                     if let problem = MailFromName.problem(draft.wrappedValue.displayName) { FormError(text: problem) }
                     if manage, account.provider == .google, item.displayNameSync == "two_way" || item.displayNameSync == "read_only" {
-                        Button { pullName(account) } label: { ButtonLabel(title: "Get from Gmail", busy: pulling) }
+                        Button { pullName(account) } label: { ButtonLabel(title: String(localized: "Get from Gmail"), busy: pulling) }
                             .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 34))
                     }
                 }
@@ -162,37 +162,37 @@ struct MailAccountDetailView: View {
                             .accessibilityAddTraits(draft.wrappedValue.color == color ? .isSelected : [])
                         }
                     }
-                    ChannelHint("Its dot in the sidebar and on conversations")
+                    ChannelHint(String(localized: "Its dot in the sidebar and on conversations"))
                 }
             }
             .padding(14)
             .disabled(!manage)
         }
 
-        AccountSection(title: "Signature", footer: "Added to new mail and replies from this account. Type a variable to add the sender's name, title or phone: each person's mail carries their own.") {
+        AccountSection(title: String(localized: "Signature"), footer: String(localized: "Added to new mail and replies from this account. Type a variable to add the sender's name, title or phone: each person's mail carries their own.")) {
             VStack(alignment: .leading, spacing: 10) {
                 Notice(text: MailAccountCopy.signatureSync(item))
-                AccountTextEditor(label: "Signature", text: draft.signature.text, prompt: "Your signature", minHeight: 110)
+                AccountTextEditor(label: String(localized: "Signature"), text: draft.signature.text, prompt: String(localized: "Your signature"), minHeight: 110)
                 if HTMLText.plain(from: draft.wrappedValue.signature.originalHTML) != draft.wrappedValue.signature.originalHTML.trimmingCharacters(in: .whitespacesAndNewlines), !draft.wrappedValue.signature.changed {
-                    ChannelHint("Its formatting stays until you change the text here. The web app edits links and images.")
+                    ChannelHint(String(localized: "Its formatting stays until you change the text here. The web app edits links and images."))
                 }
                 if account.provider == .google, draft.wrappedValue.signature.text.contains("{{") {
-                    ChannelHint("Uses variables, so it is kept in opendesk; Gmail keeps its own.")
+                    ChannelHint(String(localized: "Uses variables, so it is kept in opendesk; Gmail keeps its own."))
                 }
             }
             .padding(14)
             .disabled(!manage)
         }
 
-        AccountSection(title: "Addresses and out of office") {
-            ChannelWebRow(symbol: "at", title: "Open in the web app", subtitle: account.aliases.isEmpty ? "The addresses this account sends from, and its automatic reply" : "\(ChannelFormat.plural(account.aliases.count + 1, "address", "addresses")), and its automatic reply", path: "/settings/mail-accounts/\(account.id)") { reload() }
+        AccountSection(title: String(localized: "Addresses and out of office")) {
+            ChannelWebRow(symbol: "at", title: String(localized: "Open in the web app"), subtitle: account.aliases.isEmpty ? String(localized: "The addresses this account sends from, and its automatic reply") : String(localized: "\(ChannelFormat.plural(account.aliases.count + 1, "address", "addresses")), and its automatic reply"), path: "/settings/mail-accounts/\(account.id)") { reload() }
         }
 
         if manage {
             MailAccountCategoriesSection(store: store, item: item)
         }
 
-        AccountSection(title: "Sharing", footer: "Who reads and answers this account's mail with you") {
+        AccountSection(title: String(localized: "Sharing"), footer: String(localized: "Who reads and answers this account's mail with you")) {
             MailVisibilityPicker(
                 shared: draft.shared,
                 audience: draft.audience,
@@ -203,21 +203,21 @@ struct MailAccountDetailView: View {
             .padding(14)
         }
 
-        AccountSection(title: "Replying", footer: "How everyone answers mail from this account") {
-            AccountToggleRow(title: "Reply all by default", subtitle: "Reply all comes first for everyone answering from this account.", isOn: draft.replyAll, disabled: !manage)
+        AccountSection(title: String(localized: "Replying"), footer: String(localized: "How everyone answers mail from this account")) {
+            AccountToggleRow(title: String(localized: "Reply all by default"), subtitle: String(localized: "Reply all comes first for everyone answering from this account."), isOn: draft.replyAll, disabled: !manage)
         }
 
         if draft.wrappedValue.shared {
-            AccountSection(title: "Handling", footer: "Keep shared inbox work separate from read and unread mail") {
-                AccountToggleRow(title: "Track conversations needing action", subtitle: "New incoming mail needs action until someone marks it done. This does not change mail at your provider.", isOn: draft.handling, disabled: !manage)
+            AccountSection(title: String(localized: "Handling"), footer: String(localized: "Keep shared inbox work separate from read and unread mail")) {
+                AccountToggleRow(title: String(localized: "Track conversations needing action"), subtitle: String(localized: "New incoming mail needs action until someone marks it done. This does not change mail at your provider."), isOn: draft.handling, disabled: !manage)
             }
         }
 
         if account.provider == .imap, manage {
-            AccountSection(title: "Server settings", footer: "New settings are tried before they are saved") {
+            AccountSection(title: String(localized: "Server settings"), footer: String(localized: "New settings are tried before they are saved")) {
                 VStack(alignment: .leading, spacing: 14) {
-                    ODTextField(label: "Password", text: $imap.password, prompt: "", secure: true, contentType: .password)
-                    ChannelHint("Leave empty to keep the current password. A new server needs the password again.")
+                    ODTextField(label: String(localized: "Password"), text: $imap.password, prompt: "", secure: true, contentType: .password)
+                    ChannelHint(String(localized: "Leave empty to keep the current password. A new server needs the password again."))
                     MailImapServerFields(form: $imap)
                 }
                 .padding(14)
@@ -225,13 +225,13 @@ struct MailAccountDetailView: View {
         }
 
         if manage {
-            AccountSection(title: "Disconnect account") {
-                ChannelActionRow(title: "Disconnect", subtitle: "Removes the account and its mail from opendesk. Nothing is deleted at the provider.", button: "Disconnect", buttonTone: .red) {
-                    confirm = AccountConfirm(title: "Disconnect \(account.email)?", message: "Its mail, comments and shares leave opendesk. Nothing is deleted at the provider: your mail stays in your account.", confirmTitle: "Disconnect") {
+            AccountSection(title: String(localized: "Disconnect account")) {
+                ChannelActionRow(title: String(localized: "Disconnect"), subtitle: String(localized: "Removes the account and its mail from opendesk. Nothing is deleted at the provider."), button: "Disconnect", buttonTone: .red) {
+                    confirm = AccountConfirm(title: String(localized: "Disconnect \(account.email)?"), message: String(localized: "Its mail, comments and shares leave opendesk. Nothing is deleted at the provider: your mail stays in your account."), confirmTitle: String(localized: "Disconnect")) {
                         do {
                             try await store.remove(account.id)
                             Haptics.success()
-                            env.toasts.show("\(account.email) disconnected", kind: .success)
+                            env.toasts.show(String(localized: "\(account.email) disconnected"), kind: .success)
                             env.router.accountPath.removeLast()
                         } catch { env.toasts.error(error) }
                     }
@@ -259,7 +259,7 @@ struct MailAccountDetailView: View {
         // Google and Microsoft sign in through the web app; IMAP takes its password here.
         if account.provider == .imap {
             failure = nil
-            env.toasts.show("Enter the password under Server settings, then save.", kind: .info)
+            env.toasts.show(String(localized: "Enter the password under Server settings, then save."), kind: .info)
         } else {
             web = "/settings/mail-accounts/\(account.id)"
         }
@@ -270,7 +270,7 @@ struct MailAccountDetailView: View {
         Task {
             do {
                 try await store.sync(account.id)
-                env.toasts.show("Syncing \(account.label)")
+                env.toasts.show(String(localized: "Syncing \(account.label)"))
             } catch { env.toasts.error(error) }
             syncing = false
         }
@@ -283,7 +283,7 @@ struct MailAccountDetailView: View {
                 let next = try await store.pullDisplayName(account.id)
                 draft?.displayName = next.account.displayName
                 base?.displayName = next.account.displayName
-                env.toasts.show("From name updated from Gmail", kind: .success)
+                env.toasts.show(String(localized: "From name updated from Gmail"), kind: .success)
             } catch { env.toasts.error(error) }
             pulling = false
         }
@@ -302,7 +302,7 @@ struct MailAccountDetailView: View {
                 imap = MailImapForm(account: next)
                 imapBase = imap
                 Haptics.success()
-                env.toasts.show("Saved", kind: .success)
+                env.toasts.show(String(localized: "Saved"), kind: .success)
             } catch {
                 Haptics.error()
                 failure = (error as? APIError)?.detail ?? error.userMessage
@@ -444,8 +444,8 @@ private struct MailAccountHistorySection: View {
         let account = item.account
         let history = item.historyDetail
         let manage = account.canManage
-        AccountSection(title: "Mail history", footer: "The first sync brings the last 30 days. Import older mail to read and search it here.") {
-            AccountRow(title: "In opendesk", subtitle: coverage)
+        AccountSection(title: String(localized: "Mail history"), footer: String(localized: "The first sync brings the last 30 days. Import older mail to read and search it here.")) {
+            AccountRow(title: String(localized: "In opendesk"), subtitle: coverage)
             if let history, !history.status.isEmpty {
                 AccountDivider(tiles: false)
                 VStack(alignment: .leading, spacing: 8) {
@@ -471,10 +471,10 @@ private struct MailAccountHistorySection: View {
                             Button(history.status == "paused" ? "Resume" : "Pause") { pause(history.status != "paused") }
                                 .buttonStyle(ChipButtonStyle())
                             Button("Stop") {
-                                confirm = AccountConfirm(title: "Stop importing?", message: "Mail already imported stays.", confirmTitle: "Stop") {
+                                confirm = AccountConfirm(title: String(localized: "Stop importing?"), message: String(localized: "Mail already imported stays."), confirmTitle: String(localized: "Stop")) {
                                     do {
                                         try await store.stopHistory(account.id)
-                                        env.toasts.show("Import stopped")
+                                        env.toasts.show(String(localized: "Import stopped"))
                                     } catch { env.toasts.error(error) }
                                 }
                             }
@@ -488,13 +488,13 @@ private struct MailAccountHistorySection: View {
             }
             if manage, !(history?.active ?? false), !(history?.since == nil && history?.status == "done") {
                 AccountDivider(tiles: false)
-                ChannelMenuRow(title: "How far back", subtitle: "New mail keeps arriving while it runs.", value: MailAccountsStore.historyLabel(scope)) {
+                ChannelMenuRow(title: String(localized: "How far back"), subtitle: String(localized: "New mail keeps arriving while it runs."), value: MailAccountsStore.historyLabel(scope)) {
                     ForEach(["1y", "2y", "5y", "all"], id: \.self) { value in Button(MailAccountsStore.historyLabel(value)) { scope = value } }
                 }
                 AccountDivider(tiles: false)
-                AccountToggleRow(title: "Include spam and trash", subtitle: "Left out by default: old spam is rarely worth keeping.", isOn: $spamTrash)
+                AccountToggleRow(title: String(localized: "Include spam and trash"), subtitle: String(localized: "Left out by default: old spam is rarely worth keeping."), isOn: $spamTrash)
                 AccountDivider(tiles: false)
-                ChannelRowButton(title: history == nil || history?.status.isEmpty == true ? "Import older mail" : "Import again", busy: busy, action: start)
+                ChannelRowButton(title: history == nil || history?.status.isEmpty == true ? String(localized: "Import older mail") : String(localized: "Import again"), busy: busy, action: start)
             }
         }
         .accountConfirm($confirm)
@@ -511,12 +511,12 @@ private struct MailAccountHistorySection: View {
 
     private func status(_ value: String) -> String {
         switch value {
-        case "running": "Importing older mail"
-        case "paused": "Import paused"
-        case "limited": "Waiting for storage"
-        case "done": "Import finished"
-        case "canceled": "Import stopped"
-        case "error": "Import stopped by an error"
+        case "running": String(localized: "Importing older mail")
+        case "paused": String(localized: "Import paused")
+        case "limited": String(localized: "Waiting for storage")
+        case "done": String(localized: "Import finished")
+        case "canceled": String(localized: "Import stopped")
+        case "error": String(localized: "Import stopped by an error")
         default: value.capitalized
         }
     }
@@ -544,7 +544,7 @@ private struct MailAccountHistorySection: View {
         Task {
             do {
                 try await store.startHistory(item.id, since: MailAccountsStore.historySince(scope) ?? .null, spamTrash: spamTrash)
-                env.toasts.show("Importing older mail from \(item.account.label)", kind: .success)
+                env.toasts.show(String(localized: "Importing older mail from \(item.account.label)"), kind: .success)
             } catch { env.toasts.error(error) }
             busy = false
         }
@@ -555,7 +555,7 @@ private struct MailAccountHistorySection: View {
         Task {
             do {
                 try await store.pauseHistory(item.id, paused)
-                env.toasts.show(paused ? "Import paused" : "Import resumed")
+                env.toasts.show(paused ? String(localized: "Import paused") : String(localized: "Import resumed"))
             } catch { env.toasts.error(error) }
             busy = false
         }
@@ -587,7 +587,7 @@ private struct MailAccountCategoriesSection: View {
         let locked = c.locked
         let dirty = mode != c.mode || ai != item.categoriesAI || (mode == "custom" && categories != baseCategories)
         let problem = mode == "custom" ? MailCategoryKit.problem(categories) : nil
-        AccountSection(title: "Inbox categories", footer: "Split this inbox into tabs like Primary, Updates and Newsletters. New mail is sorted as it arrives, and nothing leaves the inbox.") {
+        AccountSection(title: String(localized: "Inbox categories"), footer: String(localized: "Split this inbox into tabs like Primary, Updates and Newsletters. New mail is sorted as it arrives, and nothing leaves the inbox.")) {
             VStack(alignment: .leading, spacing: 10) {
                 if locked { Notice(text: "Your workspace's admins set the categories. You can still choose whether Ollie sorts this account's mail.", symbol: "lock") }
                 if c.engine == "gmail", let note = syncNote(item.categoriesSyncStatus) { Notice(text: note) }
@@ -595,12 +595,12 @@ private struct MailAccountCategoriesSection: View {
                     AccountChoiceRow(symbol: "tray", title: followTitle, subtitle: followHint, chosen: mode == "follow") { mode = "follow" }
                     if item.account.provider == .google {
                         Hairline(inset: 56)
-                        AccountChoiceRow(symbol: "envelope", title: "Sync with Gmail", subtitle: "Use Gmail's categories. Moving a conversation here changes it in Gmail, and changes in Gmail appear here. Ollie and sender rules do not sort this inbox.", chosen: mode == "gmail") { mode = "gmail" }
+                        AccountChoiceRow(symbol: "envelope", title: String(localized: "Sync with Gmail"), subtitle: String(localized: "Use Gmail's categories. Moving a conversation here changes it in Gmail, and changes in Gmail appear here. Ollie and sender rules do not sort this inbox."), chosen: mode == "gmail") { mode = "gmail" }
                     }
                     Hairline(inset: 56)
-                    AccountChoiceRow(symbol: "slider.horizontal.3", title: "Choose my own", subtitle: "Categories of your own for this account.", chosen: mode == "custom") { mode = "custom" }
+                    AccountChoiceRow(symbol: "slider.horizontal.3", title: String(localized: "Choose my own"), subtitle: String(localized: "Categories of your own for this account."), chosen: mode == "custom") { mode = "custom" }
                     Hairline(inset: 56)
-                    AccountChoiceRow(symbol: "nosign", title: "Don't split this inbox", subtitle: "Everything stays in one inbox, whatever the workspace sets.", chosen: mode == "off") { mode = "off" }
+                    AccountChoiceRow(symbol: "nosign", title: String(localized: "Don't split this inbox"), subtitle: String(localized: "Everything stays in one inbox, whatever the workspace sets."), chosen: mode == "off") { mode = "off" }
                 }
                 .disabled(locked)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
@@ -615,7 +615,7 @@ private struct MailAccountCategoriesSection: View {
             .padding(14)
             if mode != "gmail" {
                 AccountDivider(tiles: false)
-                AccountToggleRow(title: "Let Ollie sort new mail", subtitle: settings?.sorting == "rules" ? "Ollie reads the sender, subject and first lines of new mail to pick its tab. When off, only sender rules and mail headers sort it. AI is off for the workspace, so rules and headers sort it for now." : "Ollie reads the sender, subject and first lines of new mail to pick its tab. When off, only sender rules and mail headers sort it.", isOn: $ai)
+                AccountToggleRow(title: String(localized: "Let Ollie sort new mail"), subtitle: settings?.sorting == "rules" ? String(localized: "Ollie reads the sender, subject and first lines of new mail to pick its tab. When off, only sender rules and mail headers sort it. AI is off for the workspace, so rules and headers sort it for now.") : String(localized: "Ollie reads the sender, subject and first lines of new mail to pick its tab. When off, only sender rules and mail headers sort it."), isOn: $ai)
             }
             AccountDivider(tiles: false)
             VStack(alignment: .leading, spacing: 8) {
@@ -623,7 +623,7 @@ private struct MailAccountCategoriesSection: View {
                 HStack {
                     Spacer()
                     if dirty { Button("Discard", action: reset).buttonStyle(ChipButtonStyle()) }
-                    Button(action: save) { ButtonLabel(title: "Save", busy: saving) }
+                    Button(action: save) { ButtonLabel(title: String(localized: "Save"), busy: saving) }
                         .buttonStyle(InkButtonStyle())
                         .frame(width: 96)
                         .disabled(!dirty || problem != nil || saving)
@@ -672,9 +672,9 @@ private struct MailAccountCategoriesSection: View {
 
     private func syncNote(_ status: String) -> String? {
         switch status {
-        case "refreshing": "Refreshing categories from Gmail. Older conversations may take a little longer."
-        case "pending": "Category changes are waiting for Gmail confirmation."
-        case "failed": "Some category changes could not reach Gmail. Check the account connection and try moving the conversation again."
+        case "refreshing": String(localized: "Refreshing categories from Gmail. Older conversations may take a little longer.")
+        case "pending": String(localized: "Category changes are waiting for Gmail confirmation.")
+        case "failed": String(localized: "Some category changes could not reach Gmail. Check the account connection and try moving the conversation again.")
         default: nil
         }
     }
@@ -709,10 +709,10 @@ private struct MailAccountCategoriesSection: View {
                 ai = next.categoriesAI
                 if !next.ownCategories.isEmpty { categories = next.ownCategories }
                 Haptics.success()
-                env.toasts.show(mode == "gmail" && sorted ? "Gmail category sync is on. Existing mail is being refreshed." : sorted ? "Categories saved. Mail is being sorted again." : "Saved", kind: .success)
+                env.toasts.show(mode == "gmail" && sorted ? "Gmail category sync is on. Existing mail is being refreshed." : sorted ? String(localized: "Categories saved. Mail is being sorted again.") : String(localized: "Saved"), kind: .success)
             } catch {
                 Haptics.error()
-                env.toasts.show("Could not save the categories. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Could not save the categories. \(error.userMessage)"), kind: .error)
             }
             saving = false
         }
@@ -724,7 +724,7 @@ private struct MailAccountCategoriesSection: View {
         let valid = sender.trimmingCharacters(in: .whitespaces).range(of: #"^(@[^\s@]+\.[^\s@]+|[^\s@]+@[^\s@]+\.[^\s@]+)$"#, options: .regularExpression) != nil
         let pick = categories.first { $0.key == ruleCategory }
         let sorted = rules.sorted { $0.sender.trimmingCharacters(in: CharacterSet(charactersIn: "@")).localizedCompare($1.sender.trimmingCharacters(in: CharacterSet(charactersIn: "@"))) == .orderedAscending }
-        return AccountSection(title: "Sender rules", footer: "Mail from these senders always goes to their tab. Adding a rule moves the sender's mail in the inbox now.") {
+        return AccountSection(title: String(localized: "Sender rules"), footer: String(localized: "Mail from these senders always goes to their tab. Adding a rule moves the sender's mail in the inbox now.")) {
             if sorted.isEmpty {
                 Text("No rules yet. Moving a conversation to a tab also offers \"Always for this sender\".")
                     .font(ODFont.footnote).foregroundStyle(Theme.fg3)
@@ -751,12 +751,12 @@ private struct MailAccountCategoriesSection: View {
             }
             AccountDivider(tiles: false)
             VStack(alignment: .leading, spacing: 10) {
-                ODTextField(label: "Sender", text: $sender, prompt: "news@example.com or @example.com", contentType: .emailAddress, keyboard: .emailAddress, submitLabel: .done, onSubmit: { add(pick, valid: valid) })
-                if !sender.isEmpty, !valid { FormError(text: "Enter an address, or @ and a domain.") }
-                ChannelMenuField(label: "Category", value: pick?.name ?? "Category") {
+                ODTextField(label: String(localized: "Sender"), text: $sender, prompt: String(localized: "news@example.com or @example.com"), contentType: .emailAddress, keyboard: .emailAddress, submitLabel: .done, onSubmit: { add(pick, valid: valid) })
+                if !sender.isEmpty, !valid { FormError(text: String(localized: "Enter an address, or @ and a domain.")) }
+                ChannelMenuField(label: String(localized: "Category"), value: pick?.name ?? "Category") {
                     ForEach(categories) { category in Button(category.name) { ruleCategory = category.key } }
                 }
-                Button { add(pick, valid: valid) } label: { ButtonLabel(title: "Add rule", busy: adding) }
+                Button { add(pick, valid: valid) } label: { ButtonLabel(title: String(localized: "Add rule"), busy: adding) }
                     .buttonStyle(OutlineButtonStyle())
                     .disabled(sender.trimmingCharacters(in: .whitespaces).isEmpty || pick == nil || !valid || adding)
             }
@@ -774,9 +774,9 @@ private struct MailAccountCategoriesSection: View {
                 // One rule per sender: a second replaces the first.
                 rules = [rule] + rules.filter { $0.sender != rule.sender && $0.id != rule.id }
                 sender = ""
-                env.toasts.show("Mail from \(rule.sender) goes to \(pick.name)", kind: .success)
+                env.toasts.show(String(localized: "Mail from \(rule.sender) goes to \(pick.name)"), kind: .success)
             } catch {
-                env.toasts.show("Could not change the rules. \(error.userMessage)", kind: .error)
+                env.toasts.show(String(localized: "Could not change the rules. \(error.userMessage)"), kind: .error)
             }
             adding = false
         }
@@ -788,7 +788,7 @@ private struct MailAccountCategoriesSection: View {
         Task {
             do { try await store.removeRule(item.id, rule: rule.id) } catch {
                 rules = before
-                env.toasts.show("Could not change the rules", kind: .error)
+                env.toasts.show(String(localized: "Could not change the rules"), kind: .error)
             }
         }
     }

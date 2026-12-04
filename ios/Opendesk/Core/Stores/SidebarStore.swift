@@ -62,8 +62,8 @@ final class SidebarStore {
     /// Saves `next` whole: shown at once, put back with the server's words if it refuses.
     @discardableResult
     func save(_ next: SidebarPrefs) async -> String? {
-        guard let api else { return "Sign in again to save your sidebar." }
-        guard loaded else { return "Your sidebar is still loading. Try again in a moment." }
+        guard let api else { return String(localized: "Sign in again to save your sidebar.") }
+        guard loaded else { return String(localized: "Your sidebar is still loading. Try again in a moment.") }
         if let problem = SidebarRules.problem(in: next) { return problem }
         let previous = prefs
         prefs = next
@@ -119,7 +119,7 @@ final class SidebarStore {
     /// Changes the saved arrangement in place, telling the member when the save fails.
     func change(_ edit: (inout SidebarPrefs) -> Void) {
         guard loaded else {
-            env?.toasts.show("Your sidebar is still loading. Try again in a moment.")
+            env?.toasts.show(String(localized: "Your sidebar is still loading. Try again in a moment."))
             Task { await load() }
             return
         }

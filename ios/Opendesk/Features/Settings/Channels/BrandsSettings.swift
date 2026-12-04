@@ -9,13 +9,13 @@ struct BrandsSettings: View {
     @State private var creating = false
 
     var body: some View {
-        AccountPage(title: "Brands") {
+        AccountPage(title: String(localized: "Brands")) {
             Text("What customers see: a name, colour and logo, the addresses that belong to it, its chat widgets and its help center.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
                 .padding(.horizontal, 4)
             if !env.session.isAdmin {
-                EmptyState(symbol: "lock", title: "Only admins can see brands", message: "Ask a workspace admin to change brands, chat widgets and help centers.")
+                EmptyState(symbol: "lock", title: String(localized: "Only admins can see brands"), message: String(localized: "Ask a workspace admin to change brands, chat widgets and help centers."))
                     .padding(.top, 20)
             } else {
                 ChannelLoading(loaded: store.loaded, error: store.brands.isEmpty ? store.error : nil, retry: reload) {
@@ -121,19 +121,19 @@ private struct BrandNewSheet: View {
     var body: some View {
         let shown = slugTouched ? slug : BrandsStore.slugify(name)
         let slugBad = !shown.isEmpty && !ChannelValidate.slug(shown)
-        ChannelSheet(title: "New brand", subtitle: "A brand is a product or company you support from this workspace.") {
-            ODTextField(label: "Name", text: Binding(get: { name }, set: { name = String($0.prefix(60)) }), prompt: "Pressroom")
+        ChannelSheet(title: String(localized: "New brand"), subtitle: String(localized: "A brand is a product or company you support from this workspace.")) {
+            ODTextField(label: String(localized: "Name"), text: Binding(get: { name }, set: { name = String($0.prefix(60)) }), prompt: String(localized: "Pressroom"))
             VStack(alignment: .leading, spacing: 6) {
-                ODTextField(label: "Help center address", text: Binding(get: { shown }, set: { slugTouched = true; slug = String($0.lowercased().prefix(40)) }), prompt: "pressroom")
+                ODTextField(label: String(localized: "Help center address"), text: Binding(get: { shown }, set: { slugTouched = true; slug = String($0.lowercased().prefix(40)) }), prompt: String(localized: "pressroom"))
                 if slugBad {
-                    FormError(text: "Use 3 to 40 lowercase letters, numbers and dashes.")
+                    FormError(text: String(localized: "Use 3 to 40 lowercase letters, numbers and dashes."))
                 } else {
-                    ChannelHint("Its help center lives at \(BrandsStore.withSlug(store.brands.first, shown.isEmpty ? "your-brand" : shown)).")
+                    ChannelHint(String(localized: "Its help center lives at \(BrandsStore.withSlug(store.brands.first, shown.isEmpty ? "your-brand" : shown))."))
                 }
             }
-            ChannelColorField(label: "Colour", hex: $color, hint: "Used by its widgets, help center and emails unless they set their own.", fallback: env.session.workspace?.workspace.settings?.brandColor)
+            ChannelColorField(label: String(localized: "Colour"), hex: $color, hint: String(localized: "Used by its widgets, help center and emails unless they set their own."), fallback: env.session.workspace?.workspace.settings?.brandColor)
             FormError(text: error)
-            Button(action: create) { ButtonLabel(title: "Create brand", busy: saving) }
+            Button(action: create) { ButtonLabel(title: String(localized: "Create brand"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(saving || slugBad)
         }
@@ -149,7 +149,7 @@ private struct BrandNewSheet: View {
             do {
                 let brand = try await store.createBrand(["name": .string(name.trimmingCharacters(in: .whitespaces)), "slug": .string(shown), "color": .string(color)])
                 Haptics.success()
-                env.toasts.show("\(brand.name) created", kind: .success)
+                env.toasts.show(String(localized: "\(brand.name) created"), kind: .success)
                 dismiss()
                 created(brand)
             } catch {

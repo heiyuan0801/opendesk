@@ -69,7 +69,7 @@ struct WikiPageMoreMenu: View {
 
     private func openRandom() {
         guard let node = WikiRandom.pick(in: page.area, besides: page.id) else {
-            env.toasts.show("There's no other page yet.", kind: .info)
+            env.toasts.show(String(localized: "There's no other page yet."), kind: .info)
             return
         }
         Haptics.selection()
@@ -78,7 +78,7 @@ struct WikiPageMoreMenu: View {
 
     private func export(_ format: String, subpages: Bool) {
         tools.exporting = true
-        env.toasts.show("Exporting…", kind: .info)
+        env.toasts.show(String(localized: "Exporting…"), kind: .info)
         Task {
             let file = await WikiExport.file(page: page, format: format, subpages: subpages, env: env)
             tools.exporting = false

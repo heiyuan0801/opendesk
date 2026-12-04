@@ -45,7 +45,7 @@ struct WikiRowSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if let error { Notice(text: error, tone: .red, symbol: "exclamationmark.triangle") }
                     if row == nil, edit.form == nil, !templates.isEmpty { templatePicker }
-                    field(label: schema.properties.first { $0.type == "title" }?.name ?? "Name", help: "") {
+                    field(label: schema.properties.first { $0.type == "title" }?.name ?? String(localized: "Name"), help: "") {
                         TextField("Untitled", text: $title, axis: .vertical)
                             .font(ODFont.sans(17, weight: .semibold))
                             .foregroundStyle(Theme.fg)
@@ -60,7 +60,7 @@ struct WikiRowSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.canvas.ignoresSafeArea())
-            .navigationTitle(row == nil ? (edit.form == nil ? "New row" : "Fill in the form") : "Edit row")
+            .navigationTitle(row == nil ? (edit.form == nil ? "New row" : "Fill in the form") : String(localized: "Edit row"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { SheetButton(.cancel, "Cancel") { dismiss() } }
@@ -75,7 +75,7 @@ struct WikiRowSheet: View {
     }
 
     private var templatePicker: some View {
-        field(label: "Start from", help: "") {
+        field(label: String(localized: "Start from"), help: "") {
             Menu {
                 Button("A blank row") { template = nil }
                 ForEach(templates) { node in
@@ -83,7 +83,7 @@ struct WikiRowSheet: View {
                 }
             } label: {
                 HStack {
-                    Text(template.flatMap { id in templates.first { $0.id == id }?.displayTitle } ?? "A blank row")
+                    Text(template.flatMap { id in templates.first { $0.id == id }?.displayTitle } ?? String(localized: "A blank row"))
                         .font(ODFont.sans(15))
                         .foregroundStyle(Theme.fg)
                     Spacer()
@@ -129,7 +129,7 @@ struct WikiRowSheet: View {
         case "multi_select":
             optionToggles(property, ids: property.options.map(\.id), title: { id in property.option(id)?.name ?? id }, tone: { id in property.option(id)?.tone ?? .gray })
         case "person":
-            optionToggles(property, ids: env.directory.members.map(\.id), title: { id in env.directory.member(id)?.user.name ?? "Someone" }, tone: { _ in .gray })
+            optionToggles(property, ids: env.directory.members.map(\.id), title: { id in env.directory.member(id)?.user.name ?? String(localized: "Someone") }, tone: { _ in .gray })
         case "date":
             dateEditor(property)
         case "relation":
@@ -146,8 +146,8 @@ struct WikiRowSheet: View {
         switch property.type {
         case "url": "https://"
         case "email": "name@example.com"
-        case "phone": "Phone number"
-        default: "Empty"
+        case "phone": String(localized: "Phone number")
+        default: String(localized: "Empty")
         }
     }
 
@@ -201,7 +201,7 @@ struct WikiRowSheet: View {
             Toggle(isOn: Binding(get: { start != nil }, set: { on in
                 set(property, on ? dateValue(Date(), time: time, keepingEndOf: property) : .null)
             })) {
-                Text(start == nil ? "No date" : "Date").font(ODFont.sans(15)).foregroundStyle(Theme.fg)
+                Text(start == nil ? String(localized: "No date") : String(localized: "Date")).font(ODFont.sans(15)).foregroundStyle(Theme.fg)
             }
             .tint(Tone.green.solid)
             if let start {
@@ -224,7 +224,7 @@ struct WikiRowSheet: View {
         if let row, let text = WikiDbValue.text(property, row, people: { env.directory.member($0)?.user.name }) {
             Text(text).font(ODFont.sans(15)).foregroundStyle(Theme.fg2)
         } else {
-            Text(property.stored ? "Changed on the web." : "Filled in by the app.").font(ODFont.sans(14)).foregroundStyle(Theme.fg4)
+            Text(property.stored ? String(localized: "Changed on the web.") : String(localized: "Filled in by the app.")).font(ODFont.sans(14)).foregroundStyle(Theme.fg4)
         }
     }
 
@@ -324,7 +324,7 @@ struct WikiRelationPicker: View {
             } else if rows.isEmpty {
                 Text("The related database has no rows you can see.").font(ODFont.sans(14)).foregroundStyle(Theme.fg4)
             } else {
-                if rows.count > 8 { ODSearchLine(text: $query, prompt: "Search rows") }
+                if rows.count > 8 { ODSearchLine(text: $query, prompt: String(localized: "Search rows")) }
                 ForEach(rows.filter { query.isEmpty || $0.node.displayTitle.localizedCaseInsensitiveContains(query) }.prefix(40)) { row in
                     let on = selected.contains(row.id)
                     Button {

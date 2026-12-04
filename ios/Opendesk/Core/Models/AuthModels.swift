@@ -1,14 +1,5 @@
 import Foundation
 
-/// `GET <app origin>/config.json`: the same values the web app reads from
-/// `/config.js` (contracts/native.md "Finding an instance").
-struct RuntimeConfig: Codable, Hashable, Sendable {
-    var apiUrl: String
-    var gatewayUrl: String?
-    var selfHosted: Bool?
-    var turnstileSiteKey: String?
-}
-
 struct AuthProvider: Codable, Hashable, Sendable, Identifiable {
     var id: String
     var name: String

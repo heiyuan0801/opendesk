@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="swipe_solve">Resolver</string>
+    <string name="swipe_reopen">Reabrir</string>
+    <string name="swipe_snooze">Posponer</string>
+    <string name="swipe_unsnooze">Reactivar</string>
+    <string name="swipe_assign_me">Asignarme</string>
+    <string name="swipe_assign">Asignar</string>
+    <string name="swipe_assign_ellipsis">Asignar a…</string>
+    <string name="swipe_ticket_actions">Acciones del ticket</string>
+    <string name="swipe_undo">Deshacer</string>
+
+    <string name="swipe_solved_toast">Resuelto #%1$s</string>
+    <string name="swipe_reopened_toast">Reabierto #%1$s</string>
+    <string name="swipe_snoozed_toast">Pospuesto #%1$s</string>
+    <string name="swipe_unsnoozed_toast">Reactivado #%1$s</string>
+    <string name="swipe_assigned_me_toast">Asignado #%1$s a ti</string>
+    <string name="swipe_assigned_to_toast">Asignado #%1$s a %2$s</string>
+    <string name="swipe_unassigned_toast">Sin asignar #%1$s</string>
+    <string name="swipe_marked_spam_toast">Marcado #%1$s como spam</string>
+    <string name="swipe_unmarked_spam_toast">Movido #%1$s fuera de spam</string>
+    <string name="swipe_not_spam">No es spam</string>
+
+    <string name="swipe_snooze_until">Posponer hasta</string>
+    <string name="swipe_in_1_hour">En 1 hora</string>
+    <string name="swipe_in_4_hours">En 4 horas</string>
+    <string name="swipe_tomorrow">Mañana</string>
+    <string name="swipe_next_week">Próxima semana</string>
+    <string name="swipe_pick_date_time">Elegir fecha y hora</string>
+    <string name="swipe_snooze_until_then">Posponer hasta entonces</string>
+    <string name="swipe_snooze_footnote">El ticket queda en espera y vuelve cuando llegue la hora o responda el cliente.</string>
+    <string name="swipe_snooze_future_error">Elige una fecha y hora futura.</string>
+
+    <string name="swipe_assign_to_title">Asignar a</string>
+    <string name="swipe_search_people">Buscar personas</string>
+    <string name="swipe_you_suffix">%1$s (tú)</string>
+    <string name="swipe_no_people_found">No hay compañeros que coincidan</string>
+
+    <string name="swipe_required_title">Completar para resolver</string>
+    <string name="swipe_required_hint_one">Completa %1$s antes de resolver.</string>
+    <string name="swipe_required_hint_many">Este ticket requiere %1$d campos antes de poder resolverse.</string>
+    <string name="swipe_fill_and_solve">Guardar y resolver</string>
+    <string name="swipe_needed_before_solving">Requerido antes de resolver</string>
+    <string name="swipe_pick_date">Elegir fecha</string>
+    <string name="swipe_clear_date">Borrar fecha</string>
+    <string name="swipe_nobody">Nadie</string>
+    <string name="swipe_yes">Sí</string>
+    <string name="swipe_no">No</string>
+    <string name="swipe_open_ticket_to_edit">Abrir ticket</string>
+</resources>

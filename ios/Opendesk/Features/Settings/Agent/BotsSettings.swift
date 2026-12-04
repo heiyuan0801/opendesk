@@ -11,14 +11,14 @@ struct BotsSettings: View {
 
     var body: some View {
         let store = env.agent
-        AccountPage(title: "Bots", spacing: 20) {
+        AccountPage(title: String(localized: "Bots"), spacing: 20) {
             AgentIntro(text: "The bots your customers talk to in chat and email. Give each one a name, a face and a voice, then pick which widget or address it answers on.")
             if !store.bots.loaded {
                 Panel { SkeletonRows(count: 3) }
             } else if let error = store.bots.error, store.bots.value.isEmpty {
                 Panel { ErrorState(message: error) { Task { await store.loadBots() } } }
             } else {
-                AccountSection(title: "Your bots", footer: "The default answers wherever no other bot is picked. Touch and hold a bot to reorder, duplicate or delete it.") {
+                AccountSection(title: String(localized: "Your bots"), footer: String(localized: "The default answers wherever no other bot is picked. Touch and hold a bot to reorder, duplicate or delete it.")) {
                     ForEach(Array(store.bots.value.enumerated()), id: \.element.id) { index, bot in
                         if index > 0 { AccountDivider(tiles: true) }
                         SettingsDetailLink(page: .bots, id: bot.id) {
@@ -136,7 +136,7 @@ enum BotActions {
             let saved: AgentBot = try await api.post("v1/bots/\(bot.id)/default")
             env.agent.upsert(saved)
             Haptics.success()
-            env.toasts.show("\(bot.name) is now the default bot", kind: .success)
+            env.toasts.show(String(localized: "\(bot.name) is now the default bot"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -149,7 +149,7 @@ enum BotActions {
             let copy: AgentBot = try await api.post("v1/bots/\(bot.id)/duplicate")
             env.agent.upsert(copy)
             Haptics.success()
-            env.toasts.show("Made a copy: \(copy.name)", kind: .success)
+            env.toasts.show(String(localized: "Made a copy: \(copy.name)"), kind: .success)
             return copy
         } catch {
             env.toasts.error(error)
@@ -160,20 +160,20 @@ enum BotActions {
     /// The confirmation to delete `bot`, or nil after saying why it can't go yet.
     static func delete(_ bot: AgentBot, env: AppEnvironment, after: @escaping @MainActor () -> Void = {}) -> AccountConfirm? {
         if bot.isDefault {
-            env.toasts.show("Make another bot the default to delete this one", kind: .error)
+            env.toasts.show(String(localized: "Make another bot the default to delete this one"), kind: .error)
             return nil
         }
         if !bot.usage.isEmpty {
-            env.toasts.show(Toast(message: "Can't delete \(bot.name) yet. \(bot.usageLine). Pick another bot there first.", kind: .error), seconds: 5)
+            env.toasts.show(Toast(message: String(localized: "Can't delete \(bot.name) yet. \(bot.usageLine). Pick another bot there first."), kind: .error), seconds: 5)
             return nil
         }
-        return AccountConfirm(title: "Delete \(bot.name)?", message: "\(bot.name) and its look, personality and picture will be removed. Past messages keep its name.", confirmTitle: "Delete bot") {
+        return AccountConfirm(title: String(localized: "Delete \(bot.name)?"), message: String(localized: "\(bot.name) and its look, personality and picture will be removed. Past messages keep its name."), confirmTitle: String(localized: "Delete bot")) {
             guard let api = env.agent.api else { return }
             do {
                 try await api.delete("v1/bots/\(bot.id)")
                 env.agent.bots.value.removeAll { $0.id == bot.id }
                 Haptics.success()
-                env.toasts.show("Deleted \(bot.name)", kind: .success)
+                env.toasts.show(String(localized: "Deleted \(bot.name)"), kind: .success)
                 after()
             } catch {
                 env.toasts.error(error)
@@ -198,14 +198,14 @@ extension BotsSettings {
                 if let bot = store.bots.value.first(where: { $0.id == id }) {
                     BotBuilder(bot: bot)
                 } else if missing {
-                    AccountPage(title: "Bot not found") {
-                        EmptyState(symbol: "questionmark.circle", title: "Bot not found", message: "It may have been deleted. Your other bots are still on the list.", actionTitle: "Bots") {
+                    AccountPage(title: String(localized: "Bot not found")) {
+                        EmptyState(symbol: "questionmark.circle", title: String(localized: "Bot not found"), message: String(localized: "It may have been deleted. Your other bots are still on the list."), actionTitle: String(localized: "Bots")) {
                             env.router.accountPath.removeLast()
                         }
                         .padding(.top, 60)
                     }
                 } else {
-                    AccountPage(title: "Bot") { Panel { SkeletonRows(count: 4) } }
+                    AccountPage(title: String(localized: "Bot")) { Panel { SkeletonRows(count: 4) } }
                 }
             }
             .task {
@@ -294,7 +294,7 @@ private struct BotBuilder: View {
             if dirty {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        confirm = AccountConfirm(title: "Discard your changes?", message: "Your edits to \(bot.name) aren't saved yet.", confirmTitle: "Discard") {
+                        confirm = AccountConfirm(title: String(localized: "Discard your changes?"), message: String(localized: "Your edits to \(bot.name) aren't saved yet."), confirmTitle: String(localized: "Discard")) {
                             draft = base
                             env.router.accountPath.removeLast()
                         }
@@ -395,8 +395,8 @@ private struct BotBuilder: View {
                 }
             }
             VStack(spacing: 12) {
-                AgentField(label: "Name", text: $draft.name, prompt: "Pip", max: BotLimits.name, problem: nameProblem)
-                AgentField(label: "Role", text: $draft.role, prompt: "Support at Acme", max: BotLimits.role, problem: roleProblem)
+                AgentField(label: String(localized: "Name"), text: $draft.name, prompt: String(localized: "Pip"), max: BotLimits.name, problem: nameProblem)
+                AgentField(label: String(localized: "Role"), text: $draft.role, prompt: String(localized: "Support at Acme"), max: BotLimits.role, problem: roleProblem)
             }
             sample
         }
@@ -433,7 +433,7 @@ private struct BotBuilder: View {
 
     private var testTab: some View {
         VStack(alignment: .leading, spacing: 10) {
-            AgentGroupTitle(title: "Ask it something", hint: "Answers use your knowledge and tools, as this bot. Test chats are not saved as tickets.")
+            AgentGroupTitle(title: String(localized: "Ask it something"), hint: String(localized: "Answers use your knowledge and tools, as this bot. Test chats are not saved as tickets."))
             if dirty {
                 Notice(text: "Testing your unsaved changes.", tone: .violet, symbol: "pencil")
             }
@@ -488,7 +488,7 @@ private struct BotBuilder: View {
             draft = base
             env.agent.upsert(saved)
             Haptics.success()
-            env.toasts.show("Saved \(saved.name)", kind: .success)
+            env.toasts.show(String(localized: "Saved \(saved.name)"), kind: .success)
         } catch {
             env.toasts.error(error)
         }

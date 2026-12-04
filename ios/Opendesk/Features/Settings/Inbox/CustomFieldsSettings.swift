@@ -85,10 +85,10 @@ struct CustomFieldsSettings: View {
                     .onMove(perform: canEdit ? { move(from: $0, to: $1) } : nil)
             }
         } header: {
-            InboxListHeader(title: "\(entity.title) fields")
+            InboxListHeader(title: String(localized: "\(entity.title) fields"))
         } footer: {
             if entity == .ticket {
-                InboxListFooter(text: "Fields marked required must be filled in before a ticket can be solved.")
+                InboxListFooter(text: String(localized: "Fields marked required must be filled in before a ticket can be solved."))
             }
         }
     }
@@ -97,9 +97,9 @@ struct CustomFieldsSettings: View {
         let create: (() -> Void)? = canEdit ? { editing = FieldEdit(field: nil, entity: entity) } : nil
         return EmptyState(
             symbol: "slider.horizontal.3",
-            title: "No \(entity.title.lowercased()) fields yet",
+            title: String(localized: "No \(entity.title.lowercased()) fields yet"),
             message: entity.emptyHint,
-            actionTitle: canEdit ? "New field" : nil,
+            actionTitle: canEdit ? String(localized: "New field") : nil,
             action: create
         )
         .listRowBackground(Theme.surface)
@@ -159,9 +159,9 @@ struct CustomFieldsSettings: View {
 
     private func askDelete(_ field: CustomField) {
         confirm = AccountConfirm(
-            title: "Delete this field?",
-            message: "\(field.name) and every value stored in it are removed. This can't be undone.",
-            confirmTitle: "Delete field"
+            title: String(localized: "Delete this field?"),
+            message: String(localized: "\(field.name) and every value stored in it are removed. This can't be undone."),
+            confirmTitle: String(localized: "Delete field")
         ) {
             do {
                 try await store.delete(field)

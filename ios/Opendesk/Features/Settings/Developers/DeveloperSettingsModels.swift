@@ -178,15 +178,15 @@ enum APIKeyScopes {
     }
 
     static let groups: [Group] = [
-        Group(resource: "tickets", label: "Tickets", scopes: [Scope(id: "tickets:read", label: "Read"), Scope(id: "tickets:write", label: "Write")]),
-        Group(resource: "contacts", label: "Contacts", scopes: [Scope(id: "contacts:read", label: "Read"), Scope(id: "contacts:write", label: "Write")]),
-        Group(resource: "kb", label: "Knowledge base", scopes: [Scope(id: "kb:read", label: "Read"), Scope(id: "kb:write", label: "Write")]),
-        Group(resource: "changelog", label: "Changelog", scopes: [Scope(id: "changelog:read", label: "Read"), Scope(id: "changelog:write", label: "Write")]),
-        Group(resource: "wiki", label: "Wiki", scopes: [Scope(id: "wiki:read", label: "Read"), Scope(id: "wiki:write", label: "Write")]),
-        Group(resource: "settings", label: "Settings", scopes: [Scope(id: "settings:read", label: "Read"), Scope(id: "settings:write", label: "Write")]),
-        Group(resource: "realtime", label: "Realtime", scopes: [Scope(id: "realtime", label: "Subscribe")]),
+        Group(resource: "tickets", label: String(localized: "Tickets"), scopes: [Scope(id: "tickets:read", label: String(localized: "Read")), Scope(id: "tickets:write", label: String(localized: "Write"))]),
+        Group(resource: "contacts", label: String(localized: "Contacts"), scopes: [Scope(id: "contacts:read", label: String(localized: "Read")), Scope(id: "contacts:write", label: String(localized: "Write"))]),
+        Group(resource: "kb", label: String(localized: "Knowledge base"), scopes: [Scope(id: "kb:read", label: String(localized: "Read")), Scope(id: "kb:write", label: String(localized: "Write"))]),
+        Group(resource: "changelog", label: String(localized: "Changelog"), scopes: [Scope(id: "changelog:read", label: String(localized: "Read")), Scope(id: "changelog:write", label: String(localized: "Write"))]),
+        Group(resource: "wiki", label: String(localized: "Wiki"), scopes: [Scope(id: "wiki:read", label: String(localized: "Read")), Scope(id: "wiki:write", label: String(localized: "Write"))]),
+        Group(resource: "settings", label: String(localized: "Settings"), scopes: [Scope(id: "settings:read", label: String(localized: "Read")), Scope(id: "settings:write", label: String(localized: "Write"))]),
+        Group(resource: "realtime", label: String(localized: "Realtime"), scopes: [Scope(id: "realtime", label: String(localized: "Subscribe"))]),
         // Acts as the key's creator in Collab: reads the mail they see and saves reply drafts, never sends.
-        Group(resource: "collab", label: "Collab (as you)", scopes: [Scope(id: "collab:draft", label: "Draft replies")]),
+        Group(resource: "collab", label: String(localized: "Collab (as you)"), scopes: [Scope(id: "collab:draft", label: String(localized: "Draft replies"))]),
     ]
 
     /// collab:draft reaches the creator's mail, so no preset includes it: it is chosen by hand.
@@ -391,9 +391,9 @@ struct WebhookDeliveryRecord: Decodable, Hashable, Sendable, Identifiable {
 
         var title: String {
             switch self {
-            case .succeeded: "Delivered"
-            case .failed: "Failed"
-            case .pending: "Pending"
+            case .succeeded: String(localized: "Delivered")
+            case .failed: String(localized: "Failed")
+            case .pending: String(localized: "Pending")
             }
         }
 
@@ -450,10 +450,10 @@ enum WebhookHealth: Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .active: "Active"
-        case .failing: "Failing"
-        case .paused: "Paused"
-        case .unverified: "Not verified"
+        case .active: String(localized: "Active")
+        case .failing: String(localized: "Failing")
+        case .paused: String(localized: "Paused")
+        case .unverified: String(localized: "Not verified")
         }
     }
 
@@ -486,22 +486,22 @@ enum WebhookEvents {
     }
 
     static let groups: [Group] = [
-        Group(label: "Tickets", events: ["ticket.created", "ticket.updated", "ticket.deleted"]),
-        Group(label: "Messages", events: ["message.created", "message.updated", "message.withdrawn"]),
-        Group(label: "Activity", events: ["activity.created", "activity.updated"]),
-        Group(label: "Contacts", events: ["contact.created", "contact.updated", "contact.deleted"]),
-        Group(label: "Companies", events: ["company.created", "company.updated", "company.deleted"]),
-        Group(label: "Labels", events: ["tag.created", "tag.updated", "tag.deleted"]),
-        Group(label: "Mailboxes", events: ["mailbox.created", "mailbox.updated", "mailbox.deleted"]),
-        Group(label: "Members", events: ["member.added", "member.updated", "member.removed"]),
-        Group(label: "Knowledge base", events: ["kb_article.created", "kb_article.updated", "kb_article.deleted", "kb_collection.created", "kb_collection.updated", "kb_collection.deleted"]),
-        Group(label: "Changelog", events: ["changelog_entry.created", "changelog_entry.updated", "changelog_entry.deleted"]),
-        Group(label: "Wiki", events: ["wiki_page.created", "wiki_page.updated", "wiki_page.moved", "wiki_page.deleted"]),
-        Group(label: "Saved replies", events: ["saved_reply.created", "saved_reply.updated", "saved_reply.deleted"]),
-        Group(label: "Views", events: ["view.created", "view.updated", "view.deleted"]),
-        Group(label: "Automations", events: ["automation.created", "automation.updated", "automation.deleted"]),
-        Group(label: "SLA policies", events: ["sla_policy.created", "sla_policy.updated", "sla_policy.deleted"]),
-        Group(label: "Teams", events: ["team.created", "team.updated", "team.deleted"]),
+        Group(label: String(localized: "Tickets"), events: ["ticket.created", "ticket.updated", "ticket.deleted"]),
+        Group(label: String(localized: "Messages"), events: ["message.created", "message.updated", "message.withdrawn"]),
+        Group(label: String(localized: "Activity"), events: ["activity.created", "activity.updated"]),
+        Group(label: String(localized: "Contacts"), events: ["contact.created", "contact.updated", "contact.deleted"]),
+        Group(label: String(localized: "Companies"), events: ["company.created", "company.updated", "company.deleted"]),
+        Group(label: String(localized: "Labels"), events: ["tag.created", "tag.updated", "tag.deleted"]),
+        Group(label: String(localized: "Mailboxes"), events: ["mailbox.created", "mailbox.updated", "mailbox.deleted"]),
+        Group(label: String(localized: "Members"), events: ["member.added", "member.updated", "member.removed"]),
+        Group(label: String(localized: "Knowledge base"), events: ["kb_article.created", "kb_article.updated", "kb_article.deleted", "kb_collection.created", "kb_collection.updated", "kb_collection.deleted"]),
+        Group(label: String(localized: "Changelog"), events: ["changelog_entry.created", "changelog_entry.updated", "changelog_entry.deleted"]),
+        Group(label: String(localized: "Wiki"), events: ["wiki_page.created", "wiki_page.updated", "wiki_page.moved", "wiki_page.deleted"]),
+        Group(label: String(localized: "Saved replies"), events: ["saved_reply.created", "saved_reply.updated", "saved_reply.deleted"]),
+        Group(label: String(localized: "Views"), events: ["view.created", "view.updated", "view.deleted"]),
+        Group(label: String(localized: "Automations"), events: ["automation.created", "automation.updated", "automation.deleted"]),
+        Group(label: String(localized: "SLA policies"), events: ["sla_policy.created", "sla_policy.updated", "sla_policy.deleted"]),
+        Group(label: String(localized: "Teams"), events: ["team.created", "team.updated", "team.deleted"]),
     ]
 
     static let all: [String] = groups.flatMap(\.events)
@@ -517,8 +517,8 @@ enum WebhookEvents {
 
     /// The list's line for a webhook's events.
     static func summary(_ events: [String]) -> String {
-        if isAll(events) { return "All events" }
-        return events.count == 1 ? events[0] : "\(events.count) events"
+        if isAll(events) { return String(localized: "All events") }
+        return events.count == 1 ? events[0] : String(localized: "\(events.count) events")
     }
 }
 

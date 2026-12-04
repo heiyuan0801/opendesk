@@ -13,7 +13,7 @@ struct AccountSwitcherPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if session.accounts.count > 1 {
-                SectionLabel("Accounts").padding(.horizontal, 4)
+                SectionLabel(String(localized: "Accounts")).padding(.horizontal, 4)
             }
             Panel {
                 if session.accounts.count > 1 {
@@ -73,7 +73,7 @@ struct AccountSwitcherPanel: View {
             .buttonStyle(RowPressStyle())
             .accessibilityLabel("\(account.displayName), \(Self.detail(account))")
             .accessibilityValue(active ? "Open" : "")
-            .accessibilityHint(active ? "" : "Switches to this account")
+            .accessibilityHint(active ? "" : String(localized: "Switches to this account"))
             .accessibilityAddTraits(active ? .isSelected : [])
 
             Menu {
@@ -105,7 +105,7 @@ struct AccountSwitcherPanel: View {
             Haptics.tap()
             adding = session.makeAddFlow()
         } label: {
-            AccountRow(symbol: "plus", tone: .gray, title: "Add another account", subtitle: session.accounts.count > 1 ? nil : "Stay signed in to both and switch here")
+            AccountRow(symbol: "plus", tone: .gray, title: String(localized: "Add another account"), subtitle: session.accounts.count > 1 ? nil : String(localized: "Stay signed in to both and switch here"))
         }
         .buttonStyle(RowPressStyle())
         .disabled(session.accounts.count >= AccountKeyring.maxAccounts)
@@ -130,7 +130,7 @@ struct AccountSwitcherSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Accounts", subtitle: "Every account stays signed in. Switching opens its workspace and notifications.") { dismiss() }
+                AccountSheetHeader(title: String(localized: "Accounts"), subtitle: String(localized: "Every account stays signed in. Switching opens its workspace and notifications.")) { dismiss() }
                 AccountSwitcherPanel()
             }
             .padding(22)
@@ -147,15 +147,15 @@ extension AccountConfirm {
     static func signOut(_ account: DeviceAccount, session: SessionStore) -> AccountConfirm {
         let others = session.accounts.filter { $0.id != account.id }
         let isOpen = account.id == session.activeAccountID
-        var message = "This \(AppInfo.device) stops getting notifications for \(account.email) until you sign in again."
+        var message = String(localized: "This \(AppInfo.device) stops getting notifications for \(account.email) until you sign in again.")
         if isOpen, let index = session.accounts.firstIndex(where: { $0.id == account.id }), !others.isEmpty {
             let next = others[min(index, others.count - 1)]
-            message += " \(next.email) opens next."
+            message += " " + String(localized: "\(next.email) opens next.")
         }
         return AccountConfirm(
-            title: others.isEmpty ? "Sign out of \(AppInfo.displayName)?" : "Sign out of \(account.email)?",
+            title: others.isEmpty ? String(localized: "Sign out of \(AppInfo.displayName)?") : String(localized: "Sign out of \(account.email)?"),
             message: message,
-            confirmTitle: "Sign out"
+            confirmTitle: String(localized: "Sign out")
         ) {
             await session.signOut(account)
         }

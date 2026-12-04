@@ -63,7 +63,7 @@ struct AgentCheckList: View {
                     Image(systemName: check.passed ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .font(.system(size: 14))
                         .foregroundStyle(check.passed ? Tone.green.solid : Tone.red.solid)
-                        .accessibilityLabel(check.passed ? "Passed" : "Failed")
+                        .accessibilityLabel(check.passed ? String(localized: "Passed") : String(localized: "Failed"))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(env.agent.expectationText(AgentExpectation(kind: check.kind, value: check.value)))
                             .font(ODFont.sans(14, weight: .medium))
@@ -122,7 +122,7 @@ struct AgentTestEditor: View {
                 VStack(alignment: .leading, spacing: 22) {
                     Text("The conversation Ollie answers, and what the answer must do.")
                         .font(ODFont.callout).foregroundStyle(Theme.fg3)
-                    AgentField(label: "Name", text: $name, prompt: rows.first { $0.role == "visitor" }.map { String($0.text.prefix(80)) }.flatMap { $0.isEmpty ? nil : $0 } ?? "Refund timing", hint: "Leave it empty to use the visitor's first message.", max: 100)
+                    AgentField(label: String(localized: "Name"), text: $name, prompt: rows.first { $0.role == "visitor" }.map { String($0.text.prefix(80)) }.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Refund timing"), hint: String(localized: "Leave it empty to use the visitor's first message."), max: 100)
                     conversation
                     expectations(store)
                     visitor
@@ -184,7 +184,7 @@ struct AgentTestEditor: View {
                         .disabled(rows.count == 1)
                         .accessibilityLabel("Remove message")
                     }
-                    AgentField(label: "Message \(index + 1)", text: $row.text, prompt: row.role == "visitor" ? "What the visitor writes" : "What Ollie said before", max: 4000, multiline: true, problem: tried ? rowProblem(row) : nil)
+                    AgentField(label: String(localized: "Message \(index + 1)"), text: $row.text, prompt: row.role == "visitor" ? String(localized: "What the visitor writes") : String(localized: "What Ollie said before"), max: 4000, multiline: true, problem: tried ? rowProblem(row) : nil)
                 }
                 .padding(12)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
@@ -198,7 +198,7 @@ struct AgentTestEditor: View {
             .buttonStyle(ChipButtonStyle())
             .disabled(rows.count >= AgentTests.maxMessages)
             if tried, rows.last?.role != "visitor" {
-                FormError(text: "The last message must be the visitor's.")
+                FormError(text: String(localized: "The last message must be the visitor's."))
             }
         }
     }
@@ -260,7 +260,7 @@ struct AgentTestEditor: View {
             .buttonStyle(ChipButtonStyle())
             .disabled(checks.count >= AgentTests.maxExpectations)
             if tried, conflict {
-                FormError(text: "A test can't expect a handoff and no handoff.")
+                FormError(text: String(localized: "A test can't expect a handoff and no handoff."))
             }
         }
     }
@@ -269,20 +269,20 @@ struct AgentTestEditor: View {
     private func valueField(_ check: Binding<Check>, _ store: AgentStore) -> some View {
         switch check.wrappedValue.kind {
         case "mentions", "not_mentions":
-            AgentField(label: "Text", text: check.value, prompt: check.wrappedValue.kind == "mentions" ? "Refunds take 5 to 10 business days" : "Phone support", max: AgentTests.valueMax)
+            AgentField(label: String(localized: "Text"), text: check.value, prompt: check.wrappedValue.kind == "mentions" ? String(localized: "Refunds take 5 to 10 business days") : String(localized: "Phone support"), max: AgentTests.valueMax)
         case "uses_tool":
             let options = store.toolOptions
             if options.isEmpty {
                 Text("Connect a tool on the Tools page first.").font(ODFont.footnote).foregroundStyle(Theme.fg3)
             } else {
-                pickMenu(title: check.wrappedValue.value.isEmpty ? "Choose a tool" : store.valueLabel("uses_tool", check.wrappedValue.value), options: options, value: check.value)
+                pickMenu(title: check.wrappedValue.value.isEmpty ? String(localized: "Choose a tool") : store.valueLabel("uses_tool", check.wrappedValue.value), options: options, value: check.value)
             }
         case "uses_procedure":
             let options = store.procedures.value.map { (value: $0.id, label: $0.name) }
             if options.isEmpty {
                 Text("Write a procedure on the Procedures page first.").font(ODFont.footnote).foregroundStyle(Theme.fg3)
             } else {
-                pickMenu(title: check.wrappedValue.value.isEmpty ? "Choose a procedure" : store.valueLabel("uses_procedure", check.wrappedValue.value), options: options, value: check.value)
+                pickMenu(title: check.wrappedValue.value.isEmpty ? String(localized: "Choose a procedure") : store.valueLabel("uses_procedure", check.wrappedValue.value), options: options, value: check.value)
             }
         default:
             EmptyView()
@@ -313,11 +313,11 @@ struct AgentTestEditor: View {
     private var visitor: some View {
         VStack(alignment: .leading, spacing: 10) {
             Panel {
-                AccountToggleRow(symbol: "person.badge.shield.checkmark", tone: .teal, title: "Signed-in visitor", subtitle: "Tools only for verified visitors are offered, with this identity.", isOn: $verified)
+                AccountToggleRow(symbol: "person.badge.shield.checkmark", tone: .teal, title: String(localized: "Signed-in visitor"), subtitle: String(localized: "Tools only for verified visitors are offered, with this identity."), isOn: $verified)
             }
             if verified {
-                AgentField(label: "User ID", text: $userID, prompt: "usr_123", mono: true)
-                AgentField(label: "Email", text: $email, prompt: "ada@example.com", keyboard: .emailAddress)
+                AgentField(label: String(localized: "User ID"), text: $userID, prompt: "usr_123", mono: true)
+                AgentField(label: String(localized: "Email"), text: $email, prompt: "ada@example.com", keyboard: .emailAddress)
             }
         }
         .motion(Motion.snappy, value: verified)
@@ -390,7 +390,7 @@ struct AgentTestEditor: View {
             }
             env.agent.upsert(saved)
             Haptics.success()
-            env.toasts.show(draft.test == nil ? "Test created" : "Test saved", kind: .success)
+            env.toasts.show(draft.test == nil ? String(localized: "Test created") : String(localized: "Test saved"), kind: .success)
             dismiss()
         } catch {
             env.toasts.error(error)
@@ -429,7 +429,7 @@ struct AgentImproveSheet: View {
                         .font(ODFont.callout)
                         .foregroundStyle(Theme.fg3)
                         .fixedSize(horizontal: false, vertical: true)
-                    AgentField(label: "Visitor's question", text: $question, hint: "Ollie uses your answer when visitors ask something like this.", multiline: true, problem: tried ? questionProblem : nil)
+                    AgentField(label: String(localized: "Visitor's question"), text: $question, hint: String(localized: "Ollie uses your answer when visitors ask something like this."), multiline: true, problem: tried ? questionProblem : nil)
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Ollie's answer").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                         Group {
@@ -447,9 +447,9 @@ struct AgentImproveSheet: View {
                                 .buttonStyle(ChipButtonStyle(tone: .violet))
                         }
                     }
-                    AgentField(label: "Better answer", text: $better, prompt: "What Ollie should have said", hint: "Markdown works: bold, lists and links.", multiline: true, problem: tried ? answerProblem : nil)
+                    AgentField(label: String(localized: "Better answer"), text: $better, prompt: String(localized: "What Ollie should have said"), hint: String(localized: "Markdown works: bold, lists and links."), multiline: true, problem: tried ? answerProblem : nil)
                     Panel {
-                        AccountToggleRow(symbol: "checklist", tone: .violet, title: "Also save as a test", subtitle: "A test that checks Ollie's answer mentions this, so it stays fixed.", isOn: $saveTest)
+                        AccountToggleRow(symbol: "checklist", tone: .violet, title: String(localized: "Also save as a test"), subtitle: String(localized: "A test that checks Ollie's answer mentions this, so it stays fixed."), isOn: $saveTest)
                     }
                 }
                 .padding(20)
@@ -506,9 +506,9 @@ struct AgentImproveSheet: View {
             Haptics.success()
             let router = env.router
             env.toasts.show(Toast(
-                message: saveTest ? "Answer saved. Ollie answers from it now, and a test checks it." : "Answer saved. Ollie answers from it now.",
+                message: saveTest ? String(localized: "Answer saved. Ollie answers from it now, and a test checks it.") : String(localized: "Answer saved. Ollie answers from it now."),
                 kind: .success,
-                actionTitle: saveTest ? "View tests" : nil,
+                actionTitle: saveTest ? String(localized: "View tests") : nil,
                 action: saveTest ? { router.accountPath.append(.setting(.tests)) } : nil
             ))
             dismiss()

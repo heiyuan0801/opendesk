@@ -109,7 +109,7 @@ struct ChangelogEntryScreen: View {
             .confirmationDialog("Delete this update?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete update", role: .destructive) { Task { await delete() } }
             } message: {
-                Text(entry?.status == .published ? "It disappears from your changelog and its feed right away." : "This can't be undone.")
+                Text(entry?.status == .published ? String(localized: "It disappears from your changelog and its feed right away.") : String(localized: "This can't be undone."))
             }
             .confirmationDialog("Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("Discard changes", role: .destructive) { discard() }
@@ -127,10 +127,10 @@ struct ChangelogEntryScreen: View {
             } else if let entry {
                 reader(entry)
             } else if missing {
-                EmptyState(symbol: "doc.questionmark", title: "Update not found", message: "It may have been deleted. Updates you can open are in the changelog.", actionTitle: "Back to the changelog") { dismiss() }
+                EmptyState(symbol: "doc.questionmark", title: String(localized: "Update not found"), message: String(localized: "It may have been deleted. Updates you can open are in the changelog."), actionTitle: String(localized: "Back to the changelog")) { dismiss() }
                     .frame(maxHeight: .infinity)
             } else if let loadError {
-                ErrorState(title: "Couldn't load the update", message: loadError) { Task { await load() } }
+                ErrorState(title: String(localized: "Couldn't load the update"), message: loadError) { Task { await load() } }
                     .frame(maxHeight: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -175,10 +175,10 @@ struct ChangelogEntryScreen: View {
 
                 switch entry.state() {
                 case .draft:
-                    Notice(text: "Draft. Only your team can see it until it's published.", tone: .amber, symbol: "pencil.line")
+                    Notice(text: String(localized: "Draft. Only your team can see it until it's published."), tone: .amber, symbol: "pencil.line")
                         .padding(.top, 16)
                 case .scheduled:
-                    Notice(text: "Scheduled for \(Format.fullDate(entry.publishedAt)). It stays hidden until then.", tone: .blue, symbol: "calendar.badge.clock")
+                    Notice(text: String(localized: "Scheduled for \(Format.fullDate(entry.publishedAt)). It stays hidden until then."), tone: .blue, symbol: "calendar.badge.clock")
                         .padding(.top, 16)
                 case .published:
                     EmptyView()
@@ -214,7 +214,7 @@ struct ChangelogEntryScreen: View {
                 Avatar(name: author.name, url: author.avatarURL, seed: author.id, size: 26)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(entry.author?.name ?? "Unknown author")
+                Text(entry.author?.name ?? String(localized: "Unknown author"))
                     .font(ODFont.sans(13.5, weight: .medium))
                     .foregroundStyle(Theme.fg)
                 Text(dateLine(entry))
@@ -226,12 +226,12 @@ struct ChangelogEntryScreen: View {
     }
 
     private func dateLine(_ entry: ChangelogEntry) -> String {
-        guard let date = entry.publishedAt else { return "Not dated · updated \(Format.relLong(entry.updatedAt))" }
+        guard let date = entry.publishedAt else { return String(localized: "Not dated · updated \(Format.relLong(entry.updatedAt))") }
         let day = date.formatted(.dateTime.month(.wide).day().year())
         switch entry.state() {
-        case .published: return "Published \(day)"
-        case .scheduled: return "Goes live \(day)"
-        case .draft: return "Dated \(day) · updated \(Format.relLong(entry.updatedAt))"
+        case .published: return String(localized: "Published \(day)")
+        case .scheduled: return String(localized: "Goes live \(day)")
+        case .draft: return String(localized: "Dated \(day) · updated \(Format.relLong(entry.updatedAt))")
         }
     }
 
@@ -291,8 +291,8 @@ struct ChangelogEntryScreen: View {
 
                 details
 
-                KBBodyEditor(form: $form, preview: $preview, focused: $bodyFocused, noun: "update", prompt: "Describe the update. Short lists help readers see what's new.") {
-                    env.toasts.show("This HTML can't be shown as text without losing something.", kind: .info)
+                KBBodyEditor(form: $form, preview: $preview, focused: $bodyFocused, noun: "update", prompt: String(localized: "Describe the update. Short lists help readers see what's new.")) {
+                    env.toasts.show(String(localized: "This HTML can't be shown as text without losing something."), kind: .info)
                 }
             }
             .padding(.horizontal, 16)
@@ -395,12 +395,12 @@ struct ChangelogEntryScreen: View {
     }
 
     private var dateHint: String {
-        guard let date = form.publishedAt else { return "Set to the moment you publish." }
+        guard let date = form.publishedAt else { return String(localized: "Set to the moment you publish.") }
         if entry?.state() == .scheduled, date == entry?.publishedAt {
-            return "Scheduled for \(Format.fullDate(date)). It stays hidden until then."
+            return String(localized: "Scheduled for \(Format.fullDate(date)). It stays hidden until then.")
         }
-        if date > AppClock.now, entry?.status != .published { return "Publishing schedules it for \(Format.fullDate(date))." }
-        return "Readers see this date on the update."
+        if date > AppClock.now, entry?.status != .published { return String(localized: "Publishing schedules it for \(Format.fullDate(date)).") }
+        return String(localized: "Readers see this date on the update.")
     }
 
     private var actionBar: some View {
@@ -410,7 +410,7 @@ struct ChangelogEntryScreen: View {
                 Button {
                     Task { await save(.draft) }
                 } label: {
-                    ButtonLabel(title: published ? "Unpublish" : "Save draft", busy: saving == .draft)
+                    ButtonLabel(title: published ? String(localized: "Unpublish") : String(localized: "Save draft"), busy: saving == .draft)
                         .font(ODFont.sans(15.5, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .frame(maxWidth: .infinity)
@@ -424,7 +424,7 @@ struct ChangelogEntryScreen: View {
                 Button {
                     Task { await save(.published) }
                 } label: {
-                    ButtonLabel(title: published ? "Update" : willSchedule ? "Schedule" : "Publish", busy: saving == .published, symbol: published ? nil : willSchedule ? "calendar.badge.clock" : "paperplane.fill")
+                    ButtonLabel(title: published ? String(localized: "Update") : willSchedule ? String(localized: "Schedule") : String(localized: "Publish"), busy: saving == .published, symbol: published ? nil : willSchedule ? "calendar.badge.clock" : "paperplane.fill")
                         .font(ODFont.sans(15.5, weight: .semibold))
                         .foregroundStyle(Theme.inverseFg)
                         .frame(maxWidth: .infinity)
@@ -450,7 +450,7 @@ struct ChangelogEntryScreen: View {
                 Button("Cancel") { cancel() }
             }
             ToolbarItem(placement: .principal) {
-                Text(isNew ? "New update" : "Edit update")
+                Text(isNew ? String(localized: "New update") : String(localized: "Edit update"))
                     .font(ODFont.sans(15.5, weight: .semibold))
                     .foregroundStyle(Theme.fg)
             }
@@ -481,7 +481,7 @@ struct ChangelogEntryScreen: View {
                 Menu {
                     if env.session.canWrite {
                         Button { Task { await setStatus(entry.status == .published ? .draft : .published) } } label: {
-                            Label(entry.status == .published ? "Unpublish" : (entry.publishedAt ?? .distantPast) > AppClock.now ? "Schedule" : "Publish",
+                            Label(entry.status == .published ? String(localized: "Unpublish") : (entry.publishedAt ?? .distantPast) > AppClock.now ? String(localized: "Schedule") : String(localized: "Publish"),
                                   systemImage: entry.status == .published ? "eye.slash" : "paperplane")
                         }
                     }
@@ -490,7 +490,7 @@ struct ChangelogEntryScreen: View {
                         Link(destination: url) { Label("Open in help center", systemImage: "arrow.up.right.square") }
                         Button {
                             UIPasteboard.general.url = url
-                            env.toasts.show("Link copied", kind: .success)
+                            env.toasts.show(String(localized: "Link copied"), kind: .success)
                         } label: { Label("Copy link", systemImage: "link") }
                         ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
                     }
@@ -570,7 +570,7 @@ struct ChangelogEntryScreen: View {
     private func switchToText() {
         if !form.useText() {
             Haptics.warning()
-            env.toasts.show("This HTML can't be shown as text without losing something.", kind: .info)
+            env.toasts.show(String(localized: "This HTML can't be shown as text without losing something."), kind: .info)
         }
     }
 
@@ -578,7 +578,7 @@ struct ChangelogEntryScreen: View {
         let title = form.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else {
             Haptics.warning()
-            env.toasts.show("Give the update a title first.", kind: .error)
+            env.toasts.show(String(localized: "Give the update a title first."), kind: .error)
             titleFocused = true
             return
         }
@@ -620,11 +620,11 @@ struct ChangelogEntryScreen: View {
     private func message(from was: KBStatus, to saved: ChangelogEntry) -> String {
         switch (was, saved.status) {
         case (.draft, .published):
-            if saved.state() == .scheduled, let date = saved.publishedAt { return "Update scheduled for \(Format.shortDate(date))" }
-            return "Update published"
-        case (.published, .draft): return "Update unpublished"
-        case (.published, .published): return "Update saved"
-        default: return "Draft saved"
+            if saved.state() == .scheduled, let date = saved.publishedAt { return String(localized: "Update scheduled for \(Format.shortDate(date))") }
+            return String(localized: "Update published")
+        case (.published, .draft): return String(localized: "Update unpublished")
+        case (.published, .published): return String(localized: "Update saved")
+        default: return String(localized: "Draft saved")
         }
     }
 
@@ -650,7 +650,7 @@ struct ChangelogEntryScreen: View {
         do {
             try await store.delete(entry)
             Haptics.success()
-            env.toasts.show("Update deleted", kind: .success)
+            env.toasts.show(String(localized: "Update deleted"), kind: .success)
             dismiss()
         } catch {
             env.toasts.error(error)

@@ -45,7 +45,7 @@ struct AssistantStepRow: View {
         HStack(alignment: .center, spacing: 8) {
             AssistantStepIcon(status: step.status)
             HStack(spacing: 5) {
-                Text((step.label ?? step.tool ?? "Working") + (working ? "…" : ""))
+                Text((step.label ?? step.tool ?? String(localized: "Working")) + (working ? "…" : ""))
                     .foregroundStyle(working ? Theme.fg2 : Theme.fg3)
                     .assistantShimmer(working)
                     .lineLimit(1)
@@ -56,7 +56,7 @@ struct AssistantStepRow: View {
                         .lineLimit(1)
                 }
                 if step.status == "denied" || step.status == "expired" {
-                    Text(step.status == "denied" ? "· Declined" : "· Skipped")
+                    Text(step.status == "denied" ? String(localized: "· Declined") : String(localized: "· Skipped"))
                         .foregroundStyle(Theme.fg4)
                         .lineLimit(1)
                 }
@@ -70,19 +70,19 @@ struct AssistantStepRow: View {
 
     /// `ask_teammate`: whose Ollie answered, and how.
     private func peerLine(_ peer: AssistantStepPeer) -> some View {
-        let name = peer.user.name.isEmpty ? (step.label ?? "a teammate") : peer.user.name
+        let name = peer.user.name.isEmpty ? (step.label ?? String(localized: "a teammate")) : peer.user.name
         let first = name.split(separator: " ").first.map(String.init) ?? name
         let assistant = env.directory.ai.assistantName ?? "Ollie"
         let outcome: String = switch peer.result {
-        case "answered": (peer.sources ?? 0) == 0 ? "answered" : "answered from \(Format.plural(peer.sources ?? 0, "conversation"))"
-        case "declined": "declined"
-        case "not_shared": "not shared with you"
-        default: "could not answer"
+        case "answered": (peer.sources ?? 0) == 0 ? String(localized: "answered") : String(localized: "answered from \(Format.plural(peer.sources ?? 0, "conversation"))")
+        case "declined": String(localized: "declined")
+        case "not_shared": String(localized: "not shared with you")
+        default: String(localized: "could not answer")
         }
         return HStack(spacing: 8) {
             AssistantStepIcon(status: step.status)
             Avatar(name: name, url: peer.user.avatarURL, seed: peer.user.id, size: 18)
-            Text(working ? "Asking \(first)'s \(assistant)…" : "Asked \(first)'s \(assistant)")
+            Text(working ? String(localized: "Asking \(first)'s \(assistant)…") : String(localized: "Asked \(first)'s \(assistant)"))
                 .foregroundStyle(working ? Theme.fg2 : Theme.fg3)
                 .assistantShimmer(working)
                 .lineLimit(1)
@@ -135,13 +135,13 @@ struct AssistantStepIcon: View {
 
     static func label(_ status: String) -> String {
         switch status {
-        case "running": "Working"
-        case "done": "Done"
-        case "error": "Failed"
-        case "awaiting_approval": "Needs approval"
-        case "approved": "Approved"
-        case "denied": "Declined"
-        default: "Skipped"
+        case "running": String(localized: "Working")
+        case "done": String(localized: "Done")
+        case "error": String(localized: "Failed")
+        case "awaiting_approval": String(localized: "Needs approval")
+        case "approved": String(localized: "Approved")
+        case "denied": String(localized: "Declined")
+        default: String(localized: "Skipped")
         }
     }
 }
@@ -207,8 +207,8 @@ struct AssistantRefChip: View {
         }
         .buttonStyle(TapScaleStyle(scale: 0.96))
         .disabled(!tappable)
-        .accessibilityLabel(ref.kind == "ticket" && ref.number != nil ? "Ticket \(ref.number ?? 0), \(label)" : label)
-        .accessibilityHint(tappable ? "Opens it" : "")
+        .accessibilityLabel(ref.kind == "ticket" && ref.number != nil ? String(localized: "Ticket \(ref.number ?? 0), \(label)") : label)
+        .accessibilityHint(tappable ? String(localized: "Opens it") : "")
     }
 }
 

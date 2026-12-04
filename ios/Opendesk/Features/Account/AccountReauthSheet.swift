@@ -45,14 +45,14 @@ struct AccountReauthSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if mfaToken == nil {
-                    ODTextField(label: "Password for \(env.session.user?.email ?? "your account")", text: $password, secure: true, contentType: .password, submitLabel: .go) { submit() }
+                    ODTextField(label: String(localized: "Password for \(env.session.user?.email ?? "your account")"), text: $password, secure: true, contentType: .password, submitLabel: .go) { submit() }
                         .transition(.opacity)
                 } else {
                     AccountCodeField(code: $code, focused: $codeFocused) { submit() }
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
                 FormError(text: error)
-                Button(action: submit) { ButtonLabel(title: mfaToken == nil ? "Continue" : "Confirm", busy: busy) }
+                Button(action: submit) { ButtonLabel(title: mfaToken == nil ? String(localized: "Continue") : String(localized: "Confirm"), busy: busy) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(busy || (mfaToken == nil ? password.isEmpty : code.count != 6))
                 if mfaToken == nil { signInAgain }
@@ -65,10 +65,10 @@ struct AccountReauthSheet: View {
     }
 
     private var message: String {
-        if mfaToken != nil { return "Enter the 6-digit code from your authenticator app." }
+        if mfaToken != nil { return String(localized: "Enter the 6-digit code from your authenticator app.") }
         return prompt.needsMFA
-            ? "For your security, this change needs a sign-in with your two-factor code. Enter your password, then a code."
-            : "For your security, this change needs a sign-in from the last 12 hours. Enter your password to confirm it's you."
+            ? String(localized: "For your security, this change needs a sign-in with your two-factor code. Enter your password, then a code.")
+            : String(localized: "For your security, this change needs a sign-in from the last 12 hours. Enter your password to confirm it's you.")
     }
 
     /// For an account without a password (Google, GitHub or a passkey): a new sign-in from the start.

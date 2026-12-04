@@ -68,7 +68,7 @@ struct TicketOllieCard: View {
         } label: {
             HStack(spacing: 8) {
                 OllieMark(size: 20, state: summarizing || triaging ? .thinking : .idle)
-                Text(summary == nil && !suggestions.isEmpty ? "Ollie suggests" : "Summary")
+                Text(summary == nil && !suggestions.isEmpty ? String(localized: "Ollie suggests") : String(localized: "Summary"))
                     .font(ODFont.sans(14, weight: .semibold))
                     .foregroundStyle(Theme.fg)
                 if let sentiment = summary?.sentiment {
@@ -107,7 +107,7 @@ struct TicketOllieCard: View {
     private var suggestionList: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Ollie suggests").font(ODFont.sans(12, weight: .medium)).foregroundStyle(Theme.fg3)
+                Text(String(localized: "Ollie suggests")).font(ODFont.sans(12, weight: .medium)).foregroundStyle(Theme.fg3)
                 Spacer()
                 if suggestions.count > 1 {
                     Button("Apply all", action: onApplyAll)
@@ -144,11 +144,11 @@ struct TicketOllieCard: View {
 
     private func fieldTitle(_ field: SuggestionField) -> String {
         switch field {
-        case .priority: "Priority"
-        case .severity: "Severity"
-        case .labels: "Labels"
-        case .team: "Team"
-        case .spam: "Spam"
+        case .priority: String(localized: "Priority")
+        case .severity: String(localized: "Severity")
+        case .labels: String(localized: "Labels")
+        case .team: String(localized: "Team")
+        case .spam: String(localized: "Spam")
         }
     }
 
@@ -159,12 +159,12 @@ struct TicketOllieCard: View {
         case .severity:
             if let severity = suggestion.value.string.flatMap(Severity.init(rawValue:)) { SeverityChip(severity: severity) }
         case .team:
-            Text(suggestion.value.string.flatMap(teamName) ?? "A team").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg)
+            Text(suggestion.value.string.flatMap(teamName) ?? String(localized: "A team")).font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg)
         case .labels:
             let names = suggestion.value.array?.compactMap(\.string) ?? suggestion.value.string.map { [$0] } ?? []
             HStack(spacing: 4) { ForEach(names.prefix(2), id: \.self) { LabelChip(name: $0) } }
         case .spam:
-            TonePill(text: "Mark as spam", tone: .red)
+            TonePill(text: String(localized: "Mark as spam"), tone: .red)
         }
     }
 }
@@ -194,7 +194,7 @@ struct TicketSuggestedReplyCard: View {
                 .textSelection(.enabled)
             if canWrite {
                 HStack(spacing: 8) {
-                    Button(action: onSend) { ButtonLabel(title: "Send", busy: sending, symbol: "paperplane.fill") }
+                    Button(action: onSend) { ButtonLabel(title: String(localized: "Send"), busy: sending, symbol: "paperplane.fill") }
                         .buttonStyle(InkButtonStyle(fullWidth: false, height: 34))
                         .disabled(sending)
                     Button(action: onEdit) { Text("Edit") }
@@ -324,7 +324,7 @@ struct TicketAskSheet: View {
                 Button {
                     onInsert(HTMLText.plain(from: answer.answerHTML))
                     dismiss()
-                } label: { ButtonLabel(title: "Use in a note", symbol: "lock") }
+                } label: { ButtonLabel(title: String(localized: "Use in a note"), symbol: "lock") }
                     .buttonStyle(OutlineButtonStyle(fullWidth: false, height: 36))
                 Spacer()
             }

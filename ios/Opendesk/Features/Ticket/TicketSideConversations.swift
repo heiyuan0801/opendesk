@@ -14,7 +14,7 @@ struct SideThreadRow: View {
                     .frame(width: 26, height: 26)
                     .background(thread.status == .open ? Tone.blue.soft : Theme.active, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(thread.subject.isEmpty ? "No subject" : thread.subject)
+                    Text(thread.subject.isEmpty ? String(localized: "No subject") : thread.subject)
                         .font(ODFont.sans(14.5, weight: .medium))
                         .foregroundStyle(Theme.fg)
                         .lineLimit(1)
@@ -25,7 +25,7 @@ struct SideThreadRow: View {
                 }
                 Spacer(minLength: 6)
                 if thread.status == .closed {
-                    TonePill(text: "Closed", tone: .gray) { EmptyView() }
+                    TonePill(text: String(localized: "Closed"), tone: .gray) { EmptyView() }
                 }
                 Chevron()
             }
@@ -51,7 +51,7 @@ struct SideConversationsSheet: View {
                         .foregroundStyle(Theme.fg3)
                         .padding(.horizontal, 2)
                     if c.store.threads.isEmpty {
-                        EmptyState(symbol: "bubble.left.and.bubble.right", title: "No side conversations", message: "Start one to ask someone outside the ticket.", actionTitle: c.canWrite ? "New side conversation" : nil) {
+                        EmptyState(symbol: "bubble.left.and.bubble.right", title: String(localized: "No side conversations"), message: String(localized: "Start one to ask someone outside the ticket."), actionTitle: c.canWrite ? String(localized: "New side conversation") : nil) {
                             c.replace(with: .newSide)
                         }
                         .padding(.top, 10)
@@ -107,11 +107,11 @@ struct NewSideConversationSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Panel {
-                        field("To", text: $to, prompt: "name@company.com", field: .to, keyboard: .emailAddress)
+                        field(String(localized: "To"), text: $to, prompt: "name@company.com", field: .to, keyboard: .emailAddress)
                         Hairline(inset: 14)
-                        field("Cc", text: $cc, prompt: "Optional", field: .cc, keyboard: .emailAddress)
+                        field(String(localized: "Cc"), text: $cc, prompt: String(localized: "Optional"), field: .cc, keyboard: .emailAddress)
                         Hairline(inset: 14)
-                        field("Subject", text: $subject, prompt: c.store.ticket?.displaySubject ?? "Subject", field: .subject, keyboard: .default)
+                        field(String(localized: "Subject"), text: $subject, prompt: c.store.ticket?.displaySubject ?? String(localized: "Subject"), field: .subject, keyboard: .default)
                     }
                     TextField("Write your message", text: $text, axis: .vertical)
                         .font(ODFont.sans(15.5))
@@ -264,7 +264,7 @@ struct SideThreadSheet: View {
                 TonePill(text: thread.status == .open ? "Open" : "Done", tone: thread.status == .open ? .blue : .gray) { EmptyView() }
                 Text("Only your team sees this").font(ODFont.sans(12.5)).foregroundStyle(Theme.fg3)
             }
-            Text(thread.subject.isEmpty ? "No subject" : thread.subject)
+            Text(thread.subject.isEmpty ? String(localized: "No subject") : thread.subject)
                 .font(ODFont.sans(18, weight: .semibold))
                 .headingTracking(18)
                 .foregroundStyle(Theme.fg)

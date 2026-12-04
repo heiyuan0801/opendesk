@@ -74,7 +74,7 @@ private struct AssistantScreen: View {
             if chat.loading {
                 loadingSkeleton
             } else if let error = chat.loadError {
-                ErrorState(title: "Couldn't open this conversation", message: error) {
+                ErrorState(title: String(localized: "Couldn't open this conversation"), message: error) {
                     if let session = chat.session { Task { await chat.open(session) } }
                 }
                 .frame(maxHeight: .infinity)
@@ -144,9 +144,9 @@ private struct AssistantScreen: View {
     }
 
     private var subtitle: String {
-        if chat.approval != nil { return "Waiting for your approval" }
-        if chat.running { return chat.deciding ? "Making the change" : "Working on it" }
-        return chat.title ?? (chat.turns.isEmpty ? "Your AI teammate" : "New conversation")
+        if chat.approval != nil { return String(localized: "Waiting for your approval") }
+        if chat.running { return chat.deciding ? String(localized: "Making the change") : String(localized: "Working on it") }
+        return chat.title ?? (chat.turns.isEmpty ? String(localized: "Your AI teammate") : String(localized: "New conversation"))
     }
 
     // MARK: Tip
@@ -202,19 +202,19 @@ private struct AssistantScreen: View {
         switch context.page {
         case "ticket":
             if let id = context.ticketID, let ticket = env.inbox.tickets.first(where: { $0.id == id || String($0.number) == id }) {
-                return AssistantContextLabel(title: "Ticket #\(ticket.number)", symbol: "eye")
+                return AssistantContextLabel(title: String(localized: "Ticket #\(ticket.number)"), symbol: "eye")
             }
-            return AssistantContextLabel(title: "This ticket", symbol: "eye")
+            return AssistantContextLabel(title: String(localized: "This ticket"), symbol: "eye")
         case "inbox":
             let folder = context.folder.flatMap(Folder.init(rawValue:))
-            return AssistantContextLabel(title: folder.map { "Inbox, \($0.title.lowercased())" } ?? "Inbox", symbol: "tray")
+            return AssistantContextLabel(title: folder.map { String(localized: "Inbox, \($0.title.localizedLowercase)") } ?? String(localized: "Inbox"), symbol: "tray")
         case "view":
             let view = env.directory.views.first { $0.id == context.viewID }
-            return AssistantContextLabel(title: view?.name ?? "This view", symbol: "line.3.horizontal.decrease")
-        case "reports": return AssistantContextLabel(title: "Reports", symbol: "chart.bar.xaxis")
-        case "kb": return AssistantContextLabel(title: "Knowledge base", symbol: "book.closed")
-        case "contacts": return AssistantContextLabel(title: "Contacts", symbol: "person.2")
-        case "mail": return AssistantContextLabel(title: "Mail", symbol: "envelope")
+            return AssistantContextLabel(title: view?.name ?? String(localized: "This view"), symbol: "line.3.horizontal.decrease")
+        case "reports": return AssistantContextLabel(title: String(localized: "Reports"), symbol: "chart.bar.xaxis")
+        case "kb": return AssistantContextLabel(title: String(localized: "Knowledge base"), symbol: "book.closed")
+        case "contacts": return AssistantContextLabel(title: String(localized: "Contacts"), symbol: "person.2")
+        case "mail": return AssistantContextLabel(title: String(localized: "Mail"), symbol: "envelope")
         default: return nil
         }
     }

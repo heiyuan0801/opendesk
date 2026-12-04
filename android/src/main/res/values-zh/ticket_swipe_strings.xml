@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="swipe_solve">解决</string>
+    <string name="swipe_reopen">重新打开</string>
+    <string name="swipe_snooze">稍后处理</string>
+    <string name="swipe_unsnooze">取消暂缓</string>
+    <string name="swipe_assign_me">指派给我</string>
+    <string name="swipe_assign">指派</string>
+    <string name="swipe_assign_ellipsis">指派给…</string>
+    <string name="swipe_ticket_actions">工单操作</string>
+    <string name="swipe_undo">撤销</string>
+
+    <string name="swipe_solved_toast">已解决 #%1$s</string>
+    <string name="swipe_reopened_toast">已重新打开 #%1$s</string>
+    <string name="swipe_snoozed_toast">已暂缓 #%1$s</string>
+    <string name="swipe_unsnoozed_toast">已恢复 #%1$s</string>
+    <string name="swipe_assigned_me_toast">已将 #%1$s 指派给你</string>
+    <string name="swipe_assigned_to_toast">已将 #%1$s 指派给 %2$s</string>
+    <string name="swipe_unassigned_toast">已取消指派 #%1$s</string>
+    <string name="swipe_marked_spam_toast">已将 #%1$s 标记为垃圾</string>
+    <string name="swipe_unmarked_spam_toast">已将 #%1$s 移出垃圾</string>
+    <string name="swipe_not_spam">不是垃圾</string>
+
+    <string name="swipe_snooze_until">暂缓至</string>
+    <string name="swipe_in_1_hour">1 小时后</string>
+    <string name="swipe_in_4_hours">4 小时后</string>
+    <string name="swipe_tomorrow">明天</string>
+    <string name="swipe_next_week">下周</string>
+    <string name="swipe_pick_date_time">选择日期与时间</string>
+    <string name="swipe_snooze_until_then">暂缓至该时间</string>
+    <string name="swipe_snooze_footnote">工单将进入暂停状态，到时间或客户回复时会自动恢复。</string>
+    <string name="swipe_snooze_future_error">请选择将来的时间。</string>
+
+    <string name="swipe_assign_to_title">指派给</string>
+    <string name="swipe_search_people">搜索成员</string>
+    <string name="swipe_you_suffix">%1$s（你）</string>
+    <string name="swipe_no_people_found">没有匹配的团队成员</string>
+
+    <string name="swipe_required_title">填写后解决</string>
+    <string name="swipe_required_hint_one">解决前请先填写“%1$s”。</string>
+    <string name="swipe_required_hint_many">解决此工单前需填写 %1$d 个必填字段。</string>
+    <string name="swipe_fill_and_solve">保存并解决</string>
+    <string name="swipe_needed_before_solving">解决工单前必填</string>
+    <string name="swipe_pick_date">选择日期</string>
+    <string name="swipe_clear_date">清除日期</string>
+    <string name="swipe_nobody">无</string>
+    <string name="swipe_yes">是</string>
+    <string name="swipe_no">否</string>
+    <string name="swipe_open_ticket_to_edit">打开工单</string>
+</resources>

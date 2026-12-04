@@ -57,7 +57,7 @@ struct WikiPublishSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let error { Notice(text: error, tone: .red, symbol: "exclamationmark.triangle") }
             VStack(alignment: .leading, spacing: 6) {
-                SectionLabel("Title")
+                SectionLabel(String(localized: "Title"))
                 Panel(padding: 12) {
                     TextField("Article title", text: $title).font(ODFont.sans(15))
                 }
@@ -96,7 +96,7 @@ struct WikiPublishSheet: View {
                 .font(ODFont.sans(17, weight: .semibold))
                 .foregroundStyle(Tone.green.text)
             if published.leftOut > 0 {
-                Notice(text: "\(Format.plural(published.leftOut, "part")) stayed in the wiki: files, databases, ticket lists or subpage links.", tone: .amber)
+                Notice(text: String(localized: "\(Format.plural(published.leftOut, "part")) stayed in the wiki: files, databases, ticket lists or subpage links."), tone: .amber)
             }
             Button {
                 dismiss()
@@ -189,7 +189,7 @@ struct WikiWriteSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 OllieMark(size: 26)
-                Text(blank ? "Ollie writes from the page's title." : "Ollie works on the whole page.").font(ODFont.sans(13.5)).foregroundStyle(Theme.fg3)
+                Text(blank ? String(localized: "Ollie writes from the page's title.") : String(localized: "Ollie works on the whole page.")).font(ODFont.sans(13.5)).foregroundStyle(Theme.fg3)
             }
             Panel(padding: 12) {
                 HStack(spacing: 8) {
@@ -227,7 +227,7 @@ struct WikiWriteSheet: View {
                 KBArticleWebView(html: answer, height: $height, fontSize: 15, extraCSS: WikiBody.css(dark: scheme == .dark))
                     .frame(height: height)
             } else {
-                Text(streamed.isEmpty ? "Writing…" : streamed)
+                Text(streamed.isEmpty ? String(localized: "Writing…") : streamed)
                     .font(ODFont.sans(14.5))
                     .foregroundStyle(streamed.isEmpty ? Theme.fg3 : Theme.fg2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -287,7 +287,7 @@ struct WikiWriteSheet: View {
                     case "done", "result":
                         if let html = event.json()?["html"]?.string { answer = html }
                     case "error":
-                        error = event.json()?["detail"]?.string ?? "Ollie couldn't write this. Try again."
+                        error = event.json()?["detail"]?.string ?? String(localized: "Ollie couldn't write this. Try again.")
                     default:
                         break
                     }

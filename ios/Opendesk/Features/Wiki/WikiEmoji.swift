@@ -26,7 +26,7 @@ enum WikiEmoji {
     }
 
     static let groups: [WikiEmojiGroup] = [
-        WikiEmojiGroup(id: "work", title: "Work", emoji: [
+        WikiEmojiGroup(id: "work", title: String(localized: "Work"), emoji: [
             ("📘", "book handbook guide manual blue"),
             ("📗", "book green guide"),
             ("📕", "book red"),
@@ -70,7 +70,7 @@ enum WikiEmoji {
             ("🏷️", "label tag price"),
             ("🔖", "bookmark"),
         ]),
-        WikiEmojiGroup(id: "symbols", title: "Symbols", emoji: [
+        WikiEmojiGroup(id: "symbols", title: String(localized: "Symbols"), emoji: [
             ("🚨", "siren alert escalation urgent incident"),
             ("⚠️", "warning caution"),
             ("❗", "exclamation important"),
@@ -105,7 +105,7 @@ enum WikiEmoji {
             ("2️⃣", "two second"),
             ("3️⃣", "three third"),
         ]),
-        WikiEmojiGroup(id: "people", title: "People", emoji: [
+        WikiEmojiGroup(id: "people", title: String(localized: "People"), emoji: [
             ("👋", "wave hello welcome onboarding"),
             ("🙌", "hands celebrate"),
             ("👍", "thumbs up ok"),
@@ -128,7 +128,7 @@ enum WikiEmoji {
             ("🧑‍🤝‍🧑", "people holding hands team"),
             ("🎧", "headphones support agent"),
         ]),
-        WikiEmojiGroup(id: "objects", title: "Objects", emoji: [
+        WikiEmojiGroup(id: "objects", title: String(localized: "Objects"), emoji: [
             ("🧰", "toolbox tools"),
             ("🛠️", "tools fix setup"),
             ("🔧", "wrench fix settings"),
@@ -156,7 +156,7 @@ enum WikiEmoji {
             ("📐", "ruler design spec"),
             ("🧹", "broom cleanup"),
         ]),
-        WikiEmojiGroup(id: "nature", title: "Nature", emoji: [
+        WikiEmojiGroup(id: "nature", title: String(localized: "Nature"), emoji: [
             ("🌱", "seedling start grow"),
             ("🌿", "herb leaf"),
             ("🌳", "tree"),
@@ -174,7 +174,7 @@ enum WikiEmoji {
             ("🐝", "bee busy"),
             ("🍀", "clover luck"),
         ]),
-        WikiEmojiGroup(id: "travel", title: "Places", emoji: [
+        WikiEmojiGroup(id: "travel", title: String(localized: "Places"), emoji: [
             ("🌍", "globe world europe africa"),
             ("🌎", "globe americas"),
             ("🌏", "globe asia"),

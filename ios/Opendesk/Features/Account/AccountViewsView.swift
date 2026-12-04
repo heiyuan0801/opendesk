@@ -23,7 +23,7 @@ struct AccountViewsView: View {
                         } label: {
                             Image(systemName: editMode.isEditing ? "checkmark" : "arrow.up.arrow.down")
                         }
-                        .accessibilityLabel(editMode.isEditing ? "Done reordering" : "Reorder views")
+                        .accessibilityLabel(editMode.isEditing ? String(localized: "Done reordering") : String(localized: "Reorder views"))
                     }
                 }
                 if env.session.canWrite {
@@ -57,9 +57,9 @@ struct AccountViewsView: View {
         } else if store.views.isEmpty {
             EmptyState(
                 symbol: "line.3.horizontal.decrease.circle",
-                title: "No views yet",
-                message: "A view saves a set of filters, like open urgent tickets for your team, one tap away in the inbox.",
-                actionTitle: env.session.canWrite ? "Add a view" : nil,
+                title: String(localized: "No views yet"),
+                message: String(localized: "A view saves a set of filters, like open urgent tickets for your team, one tap away in the inbox."),
+                actionTitle: env.session.canWrite ? String(localized: "Add a view") : nil,
                 action: env.session.canWrite ? { editing = AccountViewEdit(view: nil) } : nil
             )
             .frame(maxHeight: .infinity)
@@ -165,9 +165,9 @@ struct AccountViewsView: View {
     }
 
     private var footer: String {
-        if !env.session.canWrite { return "Viewers can use views but not change them." }
-        if store.canShareViews { return "Views show in this order in the inbox, a section at its first view's place. Shared views are the same for everyone." }
-        return "Views show in this order in the inbox, a section at its first view's place. Admins manage the views shared with everyone."
+        if !env.session.canWrite { return String(localized: "Viewers can use views but not change them.") }
+        if store.canShareViews { return String(localized: "Views show in this order in the inbox, a section at its first view's place. Shared views are the same for everyone.") }
+        return String(localized: "Views show in this order in the inbox, a section at its first view's place. Admins manage the views shared with everyone.")
     }
 
     private func duplicate(_ view: AccountTicketView) {
@@ -177,9 +177,9 @@ struct AccountViewsView: View {
 
     private func ask(_ view: AccountTicketView) {
         confirm = AccountConfirm(
-            title: "Delete \u{201C}\(view.name)\u{201D}?",
-            message: view.shared ? "It's removed for everyone in the workspace. The tickets stay as they are." : "The tickets in it stay as they are.",
-            confirmTitle: "Delete"
+            title: String(localized: "Delete \u{201C}\(view.name)\u{201D}?"),
+            message: view.shared ? String(localized: "It's removed for everyone in the workspace. The tickets stay as they are.") : String(localized: "The tickets in it stay as they are."),
+            confirmTitle: String(localized: "Delete")
         ) {
             do {
                 try await store.deleteView(view)
@@ -297,20 +297,20 @@ enum AccountViewFilterChoice {
     @MainActor
     static func assigneeTitle(_ value: String?, directory: DirectoryStore) -> String {
         switch value {
-        case nil, "": "Anyone"
-        case "me": "Assigned to me"
-        case "none": "Unassigned"
-        case let id?: directory.members.first { $0.user.id == id }.map { "Assigned to \($0.user.name)" } ?? "Assigned to someone"
+        case nil, "": String(localized: "Anyone")
+        case "me": String(localized: "Assigned to me")
+        case "none": String(localized: "Unassigned")
+        case let id?: directory.members.first { $0.user.id == id }.map { "Assigned to \($0.user.name)" } ?? String(localized: "Assigned to someone")
         }
     }
 
     @MainActor
     static func teamTitle(_ value: String?, directory: DirectoryStore) -> String {
         switch value {
-        case nil, "": "Any team"
-        case "mine": "My teams"
-        case "none": "No team"
-        case let id?: directory.team(id)?.name ?? "A team"
+        case nil, "": String(localized: "Any team")
+        case "mine": String(localized: "My teams")
+        case "none": String(localized: "No team")
+        case let id?: directory.team(id)?.name ?? String(localized: "A team")
         }
     }
 }
@@ -397,15 +397,15 @@ struct AccountViewEditor: View {
     }
 
     private var title: String {
-        if view != nil { return "Edit view" }
-        return copy != nil ? "Duplicate view" : "New view"
+        if view != nil { return String(localized: "Edit view") }
+        return copy != nil ? String(localized: "Duplicate view") : String(localized: "New view")
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 AccountSheetHeader(title: title) { dismiss() }
-                ODTextField(label: "Name", text: $draft.name, prompt: "Billing queue", submitLabel: .done)
+                ODTextField(label: String(localized: "Name"), text: $draft.name, prompt: String(localized: "Billing queue"), submitLabel: .done)
                 iconRow
                 section
                 audience
@@ -414,7 +414,7 @@ struct AccountViewEditor: View {
                     Notice(text: "This view has more filters set on the web. They're kept as they are.", symbol: "slider.horizontal.3")
                 }
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: view == nil ? "Add view" : "Save changes", busy: saving) }
+                Button(action: save) { ButtonLabel(title: view == nil ? String(localized: "Add view") : String(localized: "Save changes"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(!draft.isValid || saving)
             }
@@ -550,7 +550,7 @@ struct AccountViewEditor: View {
             if audiences.count > 1 {
                 AccountSegmented(options: audiences, selection: $draft.audience, label: \.title)
                 if draft.audience == .team {
-                    menu(title: directory.team(draft.teamID)?.name ?? "Choose a team", placeholder: draft.teamID == nil) {
+                    menu(title: directory.team(draft.teamID)?.name ?? String(localized: "Choose a team"), placeholder: draft.teamID == nil) {
                         ForEach(directory.teams) { team in
                             Button(team.name) { draft.teamID = team.id }
                         }
@@ -606,7 +606,7 @@ struct AccountViewEditor: View {
                         EmptyView()
                     }
                 }
-                chip("No severity", on: has(\.severity, "none")) { toggle(\.severity, "none") } icon: { EmptyView() }
+                chip("No severity", on: has(\.severity, "none")) { toggle(\.severity, String(localized: "none")) } icon: { EmptyView() }
             }
             VStack(alignment: .leading, spacing: 8) {
                 label("Assignee")
@@ -823,9 +823,9 @@ struct AccountViewEditor: View {
 
     private static func opTitle(_ op: InboxFilterOp, _ field: ViewFilterOps.Field) -> String {
         switch op {
-        case .is: field == .tag ? "Any of" : "Is"
-        case .not: field == .tag ? "None of" : "Is not"
-        case .empty: "No label"
+        case .is: field == .tag ? String(localized: "Any of") : String(localized: "Is")
+        case .not: field == .tag ? String(localized: "None of") : String(localized: "Is not")
+        case .empty: String(localized: "No label")
         }
     }
 
@@ -837,7 +837,7 @@ struct AccountViewEditor: View {
             }
         }
         .buttonStyle(AccountFilterChipStyle(on: on, excluded: excluded))
-        .accessibilityLabel(on && excluded ? "Not \(title)" : title)
+        .accessibilityLabel(on && excluded ? String(localized: "Not \(title)") : title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -872,7 +872,7 @@ struct AccountViewEditor: View {
             do {
                 try await store.saveView(next, existing: view)
                 Haptics.success()
-                env.toasts.show(view == nil ? "View added" : "View updated", kind: .success)
+                env.toasts.show(view == nil ? String(localized: "View added") : String(localized: "View updated"), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()

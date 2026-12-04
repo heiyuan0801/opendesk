@@ -14,9 +14,9 @@ struct ReportsView: View {
 
     private var teamTitle: String {
         switch store.team {
-        case .all: "All teams"
-        case .none: "No team"
-        case let .team(id): env.directory.team(id)?.name ?? "Team"
+        case .all: String(localized: "All teams")
+        case .none: String(localized: "No team")
+        case let .team(id): env.directory.team(id)?.name ?? String(localized: "Team")
         }
     }
 
@@ -25,18 +25,18 @@ struct ReportsView: View {
         let range = store.range
         let sameYear = Calendar.current.component(.year, from: range.from) == Calendar.current.component(.year, from: range.to)
         let from = sameYear ? range.from.formatted(.dateTime.month(.abbreviated).day()) : range.from.formatted(.dateTime.month(.abbreviated).day().year())
-        return "\(from) to \(range.to.formatted(.dateTime.month(.abbreviated).day()))"
+        return String(localized: "\(from) to \(range.to.formatted(.dateTime.month(.abbreviated).day()))")
     }
 
     var body: some View {
         VStack(spacing: 0) {
             GlassHeaderBar(
-                title: "Reports",
+                title: String(localized: "Reports"),
                 subtitle: Text(span + (store.team == .all ? "" : " · " + teamTitle)),
                 query: $query,
                 searchPrompt: "",
                 searchFocused: $searchFocused,
-                menuLabel: "Folders and views",
+                menuLabel: String(localized: "Folders and views"),
                 searchable: false,
                 onMenu: { showScopes = true }
             ) {
@@ -142,7 +142,7 @@ struct ReportsView: View {
         if let overview = store.overview {
             report(ReportFigures(overview: overview, previous: store.previous, open: store.openTickets, openPartial: store.openPartial, directory: env.directory))
         } else if let error = store.error {
-            ErrorState(title: "Couldn't load reports", message: error) { store.reload() }
+            ErrorState(title: String(localized: "Couldn't load reports"), message: error) { store.reload() }
                 .frame(maxHeight: .infinity)
         } else {
             ReportSkeleton()
@@ -154,7 +154,7 @@ struct ReportsView: View {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     if figures.overview.isEmpty && !store.loading {
-                        EmptyState(symbol: "chart.bar.xaxis", title: "No tickets in this period", message: "Pick a longer period or another team. Reports fill in as tickets come in and get solved.", actionTitle: store.range.preset == .quarter ? nil : "Show the last 90 days") {
+                        EmptyState(symbol: "chart.bar.xaxis", title: String(localized: "No tickets in this period"), message: String(localized: "Pick a longer period or another team. Reports fill in as tickets come in and get solved."), actionTitle: store.range.preset == .quarter ? nil : String(localized: "Show the last 90 days")) {
                             store.range = .preset(.quarter)
                         }
                         .padding(.top, 40)
@@ -191,15 +191,15 @@ struct ReportsView: View {
         }
         .id("kpis")
 
-        ReportCard(title: "Volume", caption: "Created and solved per day") {
+        ReportCard(title: String(localized: "Volume"), caption: String(localized: "Created and solved per day")) {
             ReportVolumeChart(days: figures.overview.byDay, shown: shown)
         }
         .id("volume")
         .reportReveal(shown, 4)
 
-        ReportCard(title: "Open work", caption: openCaption(figures)) {
+        ReportCard(title: String(localized: "Open work"), caption: openCaption(figures)) {
             figures.open.isEmpty ? nil : figures.oldest.map { oldest in
-                Text("Oldest " + Format.relShort(oldest.createdAt))
+                Text("Oldest \(Format.relShort(oldest.createdAt))")
                     .font(ODFont.sans(12))
                     .foregroundStyle(Theme.fg3)
             }
@@ -212,8 +212,8 @@ struct ReportsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ReportStackBar(slices: figures.backlog, shown: shown)
                     HStack(spacing: 8) {
-                        backlogFact("person.crop.circle.badge.questionmark", "\(figures.unassigned) unassigned", tone: figures.unassigned > 0 ? .orange : .gray)
-                        backlogFact("exclamationmark.triangle", "\(figures.breaching) past SLA", tone: figures.breaching > 0 ? .red : .gray)
+                        backlogFact("person.crop.circle.badge.questionmark", String(localized: "\(figures.unassigned) unassigned"), tone: figures.unassigned > 0 ? .orange : .gray)
+                        backlogFact("exclamationmark.triangle", String(localized: "\(figures.breaching) past SLA"), tone: figures.breaching > 0 ? .red : .gray)
                     }
                 }
             }
@@ -222,21 +222,21 @@ struct ReportsView: View {
         .reportReveal(shown, 5)
 
         if !figures.channels.isEmpty {
-            ReportCard(title: "Channels", caption: "Where tickets came in") {
+            ReportCard(title: String(localized: "Channels"), caption: String(localized: "Where tickets came in")) {
                 ReportDonut(slices: figures.channels)
             }
             .id("channels")
             .reportReveal(shown, 6)
         }
 
-        ReportCard(title: "Priority", caption: "Open tickets by priority") {
+        ReportCard(title: String(localized: "Priority"), caption: String(localized: "Open tickets by priority")) {
             ReportBars(slices: figures.priorities, shown: shown)
         }
         .id("priority")
         .reportReveal(shown, 7)
 
         if !figures.severities.isEmpty {
-            ReportCard(title: "Severity", caption: "Tickets created in the period") {
+            ReportCard(title: String(localized: "Severity"), caption: String(localized: "Tickets created in the period")) {
                 ReportBars(slices: figures.severities, shown: shown)
             }
             .id("severity")
@@ -248,7 +248,7 @@ struct ReportsView: View {
             .reportReveal(shown, 8)
 
         if store.team == .all, figures.teams.count > 1 {
-            ReportCard(title: "By team", caption: "Tap a team to see its report") {
+            ReportCard(title: String(localized: "By team"), caption: String(localized: "Tap a team to see its report")) {
                 ReportTeamTable(rows: figures.teams, name: figures.teamName, tone: teamTone) { id in
                     Haptics.selection()
                     store.team = id.map(ReportTeamFilter.team) ?? .none
@@ -265,14 +265,14 @@ struct ReportsView: View {
             .id("agents")
             .reportReveal(shown, 8)
         } else if !figures.overview.byAgent.isEmpty {
-            ReportCard(title: "Agents", caption: "Solved and median first reply") {
+            ReportCard(title: String(localized: "Agents"), caption: String(localized: "Solved and median first reply")) {
                 ReportAgentTable(rows: figures.overview.byAgent, shown: shown)
             }
             .id("agents")
             .reportReveal(shown, 8)
         }
 
-        ReportCard(title: "Top labels", caption: "On open tickets") {
+        ReportCard(title: String(localized: "Top labels"), caption: String(localized: "On open tickets")) {
             if figures.labels.isEmpty {
                 Text("No labels on open tickets.")
                     .font(ODFont.sans(14))
@@ -288,7 +288,7 @@ struct ReportsView: View {
     private func openCaption(_ figures: ReportFigures) -> String {
         let count = figures.open.count
         let text = Format.plural(count, "open ticket") + (figures.openPartial ? "+" : "")
-        return store.team == .all ? text : text + " in " + teamTitle
+        return store.team == .all ? text : String(localized: "\(text) in \(teamTitle)")
     }
 
     private func backlogFact(_ symbol: String, _ text: String, tone: Tone) -> some View {
@@ -309,19 +309,21 @@ struct ReportsView: View {
 
     private func responseCard(_ figures: ReportFigures) -> some View {
         let kpis = figures.kpis
-        return ReportCard(title: "Response times", caption: "Medians for tickets in the period") {
+        return ReportCard(title: String(localized: "Response times"), caption: String(localized: "Medians for tickets in the period")) {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 10) {
                     ForEach(kpis.filter { $0.id == "first" || $0.id == "resolution" }) { kpi in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(kpi.id == "first" ? "First reply" : "Resolution")
+                            Text(kpi.id == "first" ? String(localized: "First reply") : String(localized: "Resolution"))
                                 .font(ODFont.sans(12.5, weight: .medium))
                                 .foregroundStyle(Theme.fg3)
                             Text(kpi.value)
                                 .font(ODFont.mono(22, weight: .medium))
                                 .foregroundStyle(Theme.fg)
                             if let text = kpi.changeText {
-                                Text(kpi.changeTone == .gray ? text + " vs before" : text.trimmingCharacters(in: CharacterSet(charactersIn: "+\u{2212}")) + (kpi.changeTone == .green ? " faster" : " slower"))
+                                let change = text.trimmingCharacters(in: CharacterSet(charactersIn: "+\u{2212}"))
+                                Text(kpi.changeTone == .gray ? String(localized: "\(text) vs before")
+                                     : kpi.changeTone == .green ? String(localized: "\(change) faster") : String(localized: "\(change) slower"))
                                     .font(ODFont.sans(12, weight: .medium))
                                     .foregroundStyle(kpi.changeTone == .gray ? Theme.fg3 : kpi.changeTone.text)
                             }
@@ -424,7 +426,7 @@ struct ReportRangeSheet: View {
                     .buttonStyle(InkButtonStyle())
                     .disabled(picked.days > 366)
                     if picked.days > 366 {
-                        FormError(text: "Pick a period of a year or less.")
+                        FormError(text: String(localized: "Pick a period of a year or less."))
                     }
                 }
                 .padding(20)

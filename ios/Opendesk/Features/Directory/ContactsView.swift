@@ -23,19 +23,19 @@ struct ContactsListView: View {
     var body: some View {
         VStack(spacing: 0) {
             GlassHeaderBar(
-                title: "Contacts",
+                title: String(localized: "Contacts"),
                 subtitle: subtitle,
                 query: $query,
-                searchPrompt: "Search name, email or company",
+                searchPrompt: String(localized: "Search name, email or company"),
                 searchFocused: $searchFocused,
-                menuLabel: "Folders and views",
+                menuLabel: String(localized: "Folders and views"),
                 onMenu: { showScopes = true }
             ) {
-                GlassCircleButton(symbol: "line.3.horizontal.decrease", label: "Order and filter", badge: store.tag == nil ? 0 : 1) {
+                GlassCircleButton(symbol: "line.3.horizontal.decrease", label: String(localized: "Order and filter"), badge: store.tag == nil ? 0 : 1) {
                     showFilters = true
                 }
                 if env.session.canWrite {
-                    HeaderPrimaryButton(symbol: "plus", label: "New contact") { creating = true }
+                    HeaderPrimaryButton(symbol: "plus", label: String(localized: "New contact")) { creating = true }
                 }
             }
             chips
@@ -65,7 +65,7 @@ struct ContactsListView: View {
         .sheet(isPresented: $creating) {
             ContactEditSheet(contact: nil, defaultCompany: store.company) { body in
                 let contact = try await store.create(body)
-                env.toasts.show("Contact created", kind: .success)
+                env.toasts.show(String(localized: "Contact created"), kind: .success)
                 Task {
                     try? await Task.sleep(for: .milliseconds(350))
                     env.router.pick(.contact(contact.id))
@@ -125,7 +125,7 @@ struct ContactsListView: View {
                 .scrollDisabled(true)
                 .panelSurface()
         } else if let error = store.error, store.contacts.isEmpty {
-            ErrorState(title: "Couldn't load contacts", message: error) { store.reload() }
+            ErrorState(title: String(localized: "Couldn't load contacts"), message: error) { store.reload() }
                 .frame(maxHeight: .infinity)
         } else {
             List {
@@ -189,7 +189,7 @@ struct ContactsListView: View {
                 Button { deleting = contact } label: { Label("Delete", systemImage: "trash") }
                     .tint(Tone.red.solid)
                 Button { Task { await setBlocked(contact, !contact.blocked) } } label: {
-                    Label(contact.blocked ? "Unblock" : "Block", systemImage: contact.blocked ? "hand.raised.slash" : "hand.raised")
+                    Label(contact.blocked ? String(localized: "Unblock") : String(localized: "Block"), systemImage: contact.blocked ? "hand.raised.slash" : "hand.raised")
                 }
                 .tint(contact.blocked ? Theme.fg3 : Tone.orange.solid)
             }
@@ -214,7 +214,7 @@ struct ContactsListView: View {
             if env.session.canWrite {
                 Divider()
                 Button { Task { await setBlocked(contact, !contact.blocked) } } label: {
-                    Label(contact.blocked ? "Unblock" : "Block", systemImage: contact.blocked ? "hand.raised.slash" : "hand.raised")
+                    Label(contact.blocked ? String(localized: "Unblock") : String(localized: "Block"), systemImage: contact.blocked ? "hand.raised.slash" : "hand.raised")
                 }
                 Button(role: .destructive) { deleting = contact } label: { Label("Delete", systemImage: "trash") }
             }
@@ -227,18 +227,18 @@ struct ContactsListView: View {
     @ViewBuilder
     private var emptyState: some View {
         if !store.search.isEmpty {
-            EmptyState(symbol: "magnifyingglass", title: "No results for \u{201C}\(store.search)\u{201D}", message: "Check the spelling or search by email or company.")
+            EmptyState(symbol: "magnifyingglass", title: String(localized: "No results for \u{201C}\(store.search)\u{201D}"), message: String(localized: "Check the spelling or search by email or company."))
         } else if store.tag != nil || store.company != nil {
-            EmptyState(symbol: "line.3.horizontal.decrease", title: "No contacts match", message: "Try removing a filter.", actionTitle: "Clear filters") {
+            EmptyState(symbol: "line.3.horizontal.decrease", title: String(localized: "No contacts match"), message: String(localized: "Try removing a filter."), actionTitle: String(localized: "Clear filters")) {
                 store.tag = nil
                 store.company = nil
             }
         } else {
             EmptyState(
                 symbol: "person.2",
-                title: "No contacts yet",
-                message: "Contacts are created when customers email or chat with you. You can also add one yourself.",
-                actionTitle: env.session.canWrite ? "New contact" : nil,
+                title: String(localized: "No contacts yet"),
+                message: String(localized: "Contacts are created when customers email or chat with you. You can also add one yourself."),
+                actionTitle: env.session.canWrite ? String(localized: "New contact") : nil,
                 action: env.session.canWrite ? { creating = true } : nil
             )
         }
@@ -250,7 +250,7 @@ struct ContactsListView: View {
         Haptics.tap()
         do {
             try await store.setBlocked(contact, blocked)
-            env.toasts.show(Toast(message: blocked ? "\(contact.displayName) blocked" : "\(contact.displayName) unblocked", kind: .success, actionTitle: "Undo") {
+            env.toasts.show(Toast(message: blocked ? String(localized: "\(contact.displayName) blocked") : String(localized: "\(contact.displayName) unblocked"), kind: .success, actionTitle: String(localized: "Undo")) {
                 Task { await setBlocked(contact, !blocked) }
             })
         } catch {
@@ -262,7 +262,7 @@ struct ContactsListView: View {
         do {
             try await store.delete(contact)
             Haptics.success()
-            env.toasts.show("Contact deleted", kind: .success)
+            env.toasts.show(String(localized: "Contact deleted"), kind: .success)
         } catch {
             env.toasts.error(error)
         }

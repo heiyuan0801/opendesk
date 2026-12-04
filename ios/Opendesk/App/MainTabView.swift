@@ -14,14 +14,14 @@ struct MainTabView: View {
     /// The first tab is the inbox, or the workspace's home while Tickets is off (Mail).
     private var home: (title: String, symbol: String) {
         let home = env.products.home
-        return home == .tickets ? ("Inbox", "tray") : (home.title, home.symbol)
+        return home == .tickets ? (String(localized: "Inbox"), "tray") : (home.title, home.symbol)
     }
 
     private var items: [TabItem] {
         [
             TabItem(tab: .inbox, title: home.title, symbol: home.symbol),
-            TabItem(tab: .notifications, title: "Notifications", symbol: "bell", badge: env.notifications.unread),
-            TabItem(tab: .account, title: "Account", symbol: "person.crop.circle"),
+            TabItem(tab: .notifications, title: String(localized: "Notifications"), symbol: "bell", badge: env.notifications.unread),
+            TabItem(tab: .account, title: String(localized: "Account"), symbol: "person.crop.circle"),
         ]
     }
 
@@ -145,7 +145,7 @@ struct PushPrimerSheet: View {
                     dismiss()
                 }
             } label: {
-                ButtonLabel(title: "Turn on notifications", busy: asking)
+                ButtonLabel(title: String(localized: "Turn on notifications"), busy: asking)
             }
             .buttonStyle(InkButtonStyle())
             Button("Not now") {

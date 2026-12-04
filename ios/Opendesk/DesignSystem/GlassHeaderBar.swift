@@ -53,7 +53,7 @@ struct GlassHeaderBar<Trailing: View>: View {
                     .glassEffect(.regular.interactive(), in: Capsule())
                     .glassEffectID("search", in: glass)
 
-                    GlassCircleButton(symbol: "xmark", label: "Close search") { close() }
+                    GlassCircleButton(symbol: "xmark", label: String(localized: "Close search")) { close() }
                         .glassEffectID("menu", in: glass)
                 } else {
                     if column == nil { menuButton }
@@ -107,7 +107,7 @@ struct GlassHeaderBar<Trailing: View>: View {
 
     @ViewBuilder private var searchButton: some View {
         if searchable {
-            GlassCircleButton(symbol: "magnifyingglass", label: "Search") { open() }
+            GlassCircleButton(symbol: "magnifyingglass", label: String(localized: "Search")) { open() }
                 .glassEffectID("search", in: glass)
         }
     }

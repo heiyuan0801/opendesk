@@ -663,26 +663,26 @@ struct AgentExpectation: Hashable, Sendable {
 
     static func title(_ kind: String) -> String {
         switch kind {
-        case "mentions": "Mentions"
-        case "not_mentions": "Doesn't mention"
-        case "handoff": "Hands off to the team"
-        case "no_handoff": "Doesn't hand off"
-        case "uses_tool": "Uses a tool"
-        case "uses_procedure": "Follows a procedure"
-        case "cites_knowledge": "Cites the knowledge base"
+        case "mentions": String(localized: "Mentions")
+        case "not_mentions": String(localized: "Doesn't mention")
+        case "handoff": String(localized: "Hands off to the team")
+        case "no_handoff": String(localized: "Doesn't hand off")
+        case "uses_tool": String(localized: "Uses a tool")
+        case "uses_procedure": String(localized: "Follows a procedure")
+        case "cites_knowledge": String(localized: "Cites the knowledge base")
         default: kind
         }
     }
 
     static func hint(_ kind: String) -> String {
         switch kind {
-        case "mentions": "What the answer must say"
-        case "not_mentions": "What the answer must not say"
-        case "handoff": "Ollie passes the conversation to a person"
-        case "no_handoff": "Ollie answers without passing it on"
-        case "uses_tool": "Ollie calls this tool"
-        case "uses_procedure": "Ollie reads this procedure"
-        case "cites_knowledge": "The answer cites at least one source"
+        case "mentions": String(localized: "What the answer must say")
+        case "not_mentions": String(localized: "What the answer must not say")
+        case "handoff": String(localized: "Ollie passes the conversation to a person")
+        case "no_handoff": String(localized: "Ollie answers without passing it on")
+        case "uses_tool": String(localized: "Ollie calls this tool")
+        case "uses_procedure": String(localized: "Ollie reads this procedure")
+        case "cites_knowledge": String(localized: "The answer cites at least one source")
         default: ""
         }
     }
@@ -828,11 +828,11 @@ enum AgentTestState: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .passed: "Passing"
-        case .failed: "Failing"
-        case .error: "Error"
-        case .queued: "Queued"
-        case .never: "Not run"
+        case .passed: String(localized: "Passing")
+        case .failed: String(localized: "Failing")
+        case .error: String(localized: "Error")
+        case .queued: String(localized: "Queued")
+        case .never: String(localized: "Not run")
         }
     }
 

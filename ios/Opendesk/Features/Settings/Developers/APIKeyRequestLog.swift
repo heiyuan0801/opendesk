@@ -12,8 +12,8 @@ enum APIKeyRequestStatus: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .all: "All"
-        case .errors: "Errors"
+        case .all: String(localized: "All")
+        case .errors: String(localized: "Errors")
         default: rawValue
         }
     }
@@ -47,7 +47,7 @@ struct APIKeyRequestLogSection: View {
 
     private var filters: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel("Request log").padding(.horizontal, 4)
+            SectionLabel(String(localized: "Request log")).padding(.horizontal, 4)
             Text("Requests kept for 90 days with safe diagnostics. Shared ticket writes include masked JSON when complete. Ticket visibility still applies.")
                 .font(ODFont.footnote)
                 .foregroundStyle(Theme.fg3)
@@ -89,7 +89,7 @@ struct APIKeyRequestLogSection: View {
             Button {
                 turnOn()
             } label: {
-                ButtonLabel(title: "Turn on recording", busy: turningOn).foregroundStyle(Tone.amber.text)
+                ButtonLabel(title: String(localized: "Turn on recording"), busy: turningOn).foregroundStyle(Tone.amber.text)
             }
             .buttonStyle(ChipButtonStyle(tone: .amber))
             .disabled(turningOn)
@@ -132,14 +132,14 @@ struct APIKeyRequestLogSection: View {
             Panel { SkeletonRows(count: 4) }
         } else if let error = pager.error, pager.items.isEmpty {
             Panel {
-                EmptyState(symbol: "exclamationmark.triangle", title: "Couldn't load the requests", message: error, actionTitle: "Try again") { Task { await pager.reload() } }
+                EmptyState(symbol: "exclamationmark.triangle", title: String(localized: "Couldn't load the requests"), message: error, actionTitle: String(localized: "Try again")) { Task { await pager.reload() } }
             }
         } else if pager.items.isEmpty {
             Panel {
                 EmptyState(
                     symbol: "list.bullet.rectangle",
-                    title: filtered ? "No request matches" : "No requests yet",
-                    message: filtered ? nil : "Requests show here as soon as the key makes them."
+                    title: filtered ? String(localized: "No request matches") : String(localized: "No requests yet"),
+                    message: filtered ? nil : String(localized: "Requests show here as soon as the key makes them.")
                 )
             }
         } else {
@@ -174,7 +174,7 @@ struct APIKeyRequestLogSection: View {
                 try await APIKeysStore.shared.update(key.id, ["record_requests": .bool(true)])
                 Haptics.success()
             } catch {
-                env.toasts.show("Couldn't change recording", kind: .error)
+                env.toasts.show(String(localized: "Couldn't change recording"), kind: .error)
             }
             turningOn = false
         }
@@ -230,11 +230,11 @@ struct APIKeyRequestDetailView: View {
     @State private var error: String?
 
     var body: some View {
-        AccountPage(title: "Request", spacing: 18) {
+        AccountPage(title: String(localized: "Request"), spacing: 18) {
             if let request {
                 content(request)
             } else if let error {
-                ErrorState(title: "Couldn't load the requests", message: error) { Task { await load() } }
+                ErrorState(title: String(localized: "Couldn't load the requests"), message: error) { Task { await load() } }
                     .padding(.top, 40)
             } else {
                 Panel { SkeletonRows(count: 5) }
@@ -263,7 +263,7 @@ struct APIKeyRequestDetailView: View {
                 Button {
                     env.router.open(DeepLink.Target(link: .ticket(id: ticket.id, scope: nil), server: nil, workspaceID: nil))
                 } label: {
-                    AccountRow(symbol: "ticket", tone: .violet, title: "Ticket", subtitle: nil) {
+                    AccountRow(symbol: "ticket", tone: .violet, title: String(localized: "Ticket"), subtitle: nil) {
                         HStack(spacing: 8) {
                             Text("#\(ticket.number ?? 0)").font(ODFont.mono(14, weight: .medium)).foregroundStyle(Tone.violet.text)
                             Chevron()
@@ -280,7 +280,7 @@ struct APIKeyRequestDetailView: View {
         }
 
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Sent").padding(.horizontal, 4)
+            SectionLabel(String(localized: "Sent")).padding(.horizontal, 4)
             if let body = r.requestBody {
                 DevCodeBlock(text: Self.pretty(body))
                 if r.requestTruncated {
@@ -293,7 +293,7 @@ struct APIKeyRequestDetailView: View {
 
         if let answer = r.responseBody {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Answer").padding(.horizontal, 4)
+                SectionLabel(String(localized: "Answer")).padding(.horizontal, 4)
                 DevCodeBlock(text: Self.pretty(answer))
                 if r.responseTruncated {
                     Text("Capture exceeded 8 KB. Only safe diagnostics are kept.").font(ODFont.footnote).foregroundStyle(Tone.amber.text).padding(.horizontal, 4)
@@ -310,18 +310,18 @@ struct APIKeyRequestDetailView: View {
 
     private func facts(_ r: APIKeyRequestRecord) -> [DevFacts.Fact] {
         var out: [DevFacts.Fact] = []
-        if let at = r.createdAt { out.append(.init(label: "When", value: Format.fullDate(at))) }
-        out.append(.init(label: "Duration", value: "\(r.durationMS) ms"))
-        if r.ticket?.number == nil, !r.ticketRef.isEmpty { out.append(.init(label: "Ticket", value: r.ticketRef, mono: true)) }
-        if let message = r.messageID { out.append(.init(label: "Message", value: message, mono: true)) }
-        if let contact = r.contactID { out.append(.init(label: "Contact", value: contact, mono: true)) }
-        if !r.idempotencyKey.isEmpty { out.append(.init(label: "Idempotency key", value: r.idempotencyKey, mono: true)) }
-        if r.replayed { out.append(.init(label: "Replayed", value: "Yes: the same Idempotency-Key, answered with the first request's answer")) }
-        if !r.requestID.isEmpty { out.append(.init(label: "Request id", value: r.requestID, mono: true)) }
-        if !r.ip.isEmpty { out.append(.init(label: "IP address", value: r.ip, mono: true)) }
-        if !r.userAgent.isEmpty { out.append(.init(label: "User agent", value: r.userAgent)) }
+        if let at = r.createdAt { out.append(.init(label: String(localized: "When"), value: Format.fullDate(at))) }
+        out.append(.init(label: String(localized: "Duration"), value: "\(r.durationMS) ms"))
+        if r.ticket?.number == nil, !r.ticketRef.isEmpty { out.append(.init(label: String(localized: "Ticket"), value: r.ticketRef, mono: true)) }
+        if let message = r.messageID { out.append(.init(label: String(localized: "Message"), value: message, mono: true)) }
+        if let contact = r.contactID { out.append(.init(label: String(localized: "Contact"), value: contact, mono: true)) }
+        if !r.idempotencyKey.isEmpty { out.append(.init(label: String(localized: "Idempotency key"), value: r.idempotencyKey, mono: true)) }
+        if r.replayed { out.append(.init(label: String(localized: "Replayed"), value: "Yes: the same Idempotency-Key, answered with the first request's answer")) }
+        if !r.requestID.isEmpty { out.append(.init(label: String(localized: "Request id"), value: r.requestID, mono: true)) }
+        if !r.ip.isEmpty { out.append(.init(label: String(localized: "IP address"), value: r.ip, mono: true)) }
+        if !r.userAgent.isEmpty { out.append(.init(label: String(localized: "User agent"), value: r.userAgent)) }
         if !r.contentType.isEmpty {
-            out.append(.init(label: "Content", value: r.requestSize > 0 ? "\(r.contentType) · \(Int((Double(r.requestSize) / 1024).rounded())) KB" : r.contentType))
+            out.append(.init(label: String(localized: "Content"), value: r.requestSize > 0 ? "\(r.contentType) · \(Int((Double(r.requestSize) / 1024).rounded())) KB" : r.contentType))
         }
         return out
     }

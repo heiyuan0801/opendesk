@@ -289,10 +289,10 @@ enum WSMemberRules {
 
     static func hint(_ role: Role) -> String {
         switch role {
-        case .owner: "Full control, including deleting the workspace"
-        case .admin: "Manages settings, mailboxes and members"
-        case .agent: "Works tickets, contacts and articles"
-        case .viewer: "Reads everything, changes nothing"
+        case .owner: String(localized: "Full control, including deleting the workspace")
+        case .admin: String(localized: "Manages settings, mailboxes and members")
+        case .agent: String(localized: "Works tickets, contacts and articles")
+        case .viewer: String(localized: "Reads everything, changes nothing")
         }
     }
 
@@ -322,17 +322,17 @@ enum WSTeamRole: String, Codable, Sendable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .lead: "Lead"
-        case .member: "Member"
-        case .observer: "Observer"
+        case .lead: String(localized: "Lead")
+        case .member: String(localized: "Member")
+        case .observer: String(localized: "Observer")
         }
     }
 
     var hint: String {
         switch self {
-        case .lead: "Manages the team's settings and members, and works its tickets."
-        case .member: "Works the team's tickets and gets new ones by assignment."
-        case .observer: "Sees the team's tickets and can comment, but is never assigned."
+        case .lead: String(localized: "Manages the team's settings and members, and works its tickets.")
+        case .member: String(localized: "Works the team's tickets and gets new ones by assignment.")
+        case .observer: String(localized: "Sees the team's tickets and can comment, but is never assigned.")
         }
     }
 
@@ -382,13 +382,13 @@ enum WSWeekday: String, CaseIterable, Codable, Sendable, Identifiable {
 
     var title: String {
         switch self {
-        case .mon: "Monday"
-        case .tue: "Tuesday"
-        case .wed: "Wednesday"
-        case .thu: "Thursday"
-        case .fri: "Friday"
-        case .sat: "Saturday"
-        case .sun: "Sunday"
+        case .mon: String(localized: "Monday")
+        case .tue: String(localized: "Tuesday")
+        case .wed: String(localized: "Wednesday")
+        case .thu: String(localized: "Thursday")
+        case .fri: String(localized: "Friday")
+        case .sat: String(localized: "Saturday")
+        case .sun: String(localized: "Sunday")
         }
     }
 }
@@ -518,17 +518,17 @@ enum WSAssignModes {
 
     static func title(_ mode: String) -> String {
         switch mode {
-        case "round_robin": "Round robin"
-        case "load_balanced": "Load balanced"
-        default: "Off"
+        case "round_robin": String(localized: "Round robin")
+        case "load_balanced": String(localized: "Load balanced")
+        default: String(localized: "Off")
         }
     }
 
     static func hint(_ mode: String) -> String {
         switch mode {
-        case "round_robin": "Online teammates take turns."
-        case "load_balanced": "New tickets go to whoever has the fewest open."
-        default: "New tickets wait in Unassigned until someone takes them."
+        case "round_robin": String(localized: "Online teammates take turns.")
+        case "load_balanced": String(localized: "New tickets go to whoever has the fewest open.")
+        default: String(localized: "New tickets wait in Unassigned until someone takes them.")
         }
     }
 }
@@ -722,13 +722,13 @@ struct WSUsage: Decodable, Sendable {
         byMember = members.map { row in
             let user = row["user"]
             let name = user?["name"]?.string
-            return Row(key: user?["id"]?.string ?? "widget", label: name ?? "Chat widget", usd: row["usd"]?.double ?? 0, calls: row["calls"]?.int ?? 0)
+            return Row(key: user?["id"]?.string ?? "widget", label: name ?? String(localized: "Chat widget"), usd: row["usd"]?.double ?? 0, calls: row["calls"]?.int ?? 0)
         }
         let models = c.lenient([JSONValue].self, forKey: .byModel) ?? []
         byModel = models.map { row in
             let model = row["model"]?.string ?? ""
             let source = row["source"]?.string ?? "instance"
-            return Row(key: "\(source):\(model)", label: model == "jev" ? "Decision model" : model, usd: row["usd"]?.double ?? 0, calls: row["calls"]?.int ?? 0, ownKey: source == "own_key")
+            return Row(key: "\(source):\(model)", label: model == "jev" ? String(localized: "Decision model") : model, usd: row["usd"]?.double ?? 0, calls: row["calls"]?.int ?? 0, ownKey: source == "own_key")
         }
         let days = c.lenient([JSONValue].self, forKey: .byDay) ?? []
         let parser = DateFormatter()
@@ -900,24 +900,24 @@ enum WSAutoTools {
 
     static func title(_ tool: String) -> String {
         switch tool {
-        case "update_ticket": "Update a ticket"
-        case "bulk_update_tickets": "Update several tickets"
-        case "add_note": "Add an internal note"
-        case "create_kb_draft": "Save a draft article"
-        case "create_view": "Save a personal view"
-        case "create_automation_draft": "Save an automation, switched off"
+        case "update_ticket": String(localized: "Update a ticket")
+        case "bulk_update_tickets": String(localized: "Update several tickets")
+        case "add_note": String(localized: "Add an internal note")
+        case "create_kb_draft": String(localized: "Save a draft article")
+        case "create_view": String(localized: "Save a personal view")
+        case "create_automation_draft": String(localized: "Save an automation, switched off")
         default: tool
         }
     }
 
     static func hint(_ tool: String) -> String {
         switch tool {
-        case "update_ticket": "Assignee, status, priority, labels and fields of one ticket."
-        case "bulk_update_tickets": "The same change on up to 50 tickets at once."
-        case "add_note": "Notes are seen by the team only."
-        case "create_kb_draft": "Drafts stay unpublished until someone publishes them."
-        case "create_view": "Saved for the teammate who asked."
-        case "create_automation_draft": "Admins only. It stays off until someone turns it on."
+        case "update_ticket": String(localized: "Assignee, status, priority, labels and fields of one ticket.")
+        case "bulk_update_tickets": String(localized: "The same change on up to 50 tickets at once.")
+        case "add_note": String(localized: "Notes are seen by the team only.")
+        case "create_kb_draft": String(localized: "Drafts stay unpublished until someone publishes them.")
+        case "create_view": String(localized: "Saved for the teammate who asked.")
+        case "create_automation_draft": String(localized: "Admins only. It stays off until someone turns it on.")
         default: ""
         }
     }
@@ -1132,11 +1132,11 @@ struct WSIntegration: Decodable, Hashable, Sendable, Identifiable {
     /// "8 tools, 3 ask first", the error, or the sign-in that waits.
     var summary: String {
         if status == "error", !lastError.isEmpty { return lastError }
-        if status == "pending" { return "Finish signing in to use it." }
+        if status == "pending" { return String(localized: "Finish signing in to use it.") }
         let on = tools.filter(\.enabled).count
         let asks = tools.filter { !$0.readOnly && !$0.autoRun && $0.enabled }.count
         let base = wsPlural(on, "1 tool", "\(on) tools")
-        return asks > 0 ? "\(base), \(asks) ask first" : base
+        return asks > 0 ? String(localized: "\(base), \(asks) ask first") : base
     }
 }
 
@@ -1174,14 +1174,14 @@ enum WSCategories {
 
     static func title(_ key: String) -> String {
         switch key {
-        case "all": "All"
-        case "issues": "Issues"
-        case "docs": "Docs"
-        case "chat": "Chat"
-        case "crm": "CRM"
-        case "payments": "Payments"
-        case "files": "Files"
-        case "automation": "Automation"
+        case "all": String(localized: "All")
+        case "issues": String(localized: "Issues")
+        case "docs": String(localized: "Docs")
+        case "chat": String(localized: "Chat")
+        case "crm": String(localized: "CRM")
+        case "payments": String(localized: "Payments")
+        case "files": String(localized: "Files")
+        case "automation": String(localized: "Automation")
         default: key.capitalized
         }
     }

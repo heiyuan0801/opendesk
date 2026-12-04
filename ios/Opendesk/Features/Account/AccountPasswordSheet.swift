@@ -93,15 +93,23 @@ struct AccountStrengthMeter: View {
     let password: String
     var userInputs: [String] = []
 
-    private static let words = ["Too weak", "Weak", "Fair", "Good", "Strong"]
+    private static let words = [String(localized: "Too weak"), String(localized: "Weak"),
+                                String(localized: "Fair"), String(localized: "Good"), String(localized: "Strong")]
 
     var body: some View {
         let result = AccountPasswordStrength.evaluate(password, userInputs: userInputs)
         let length = password.count
         let short = length > 0 && length < AccountPasswordStrength.minimum
-        let label = password.isEmpty
-            ? "12 characters minimum"
-            : short ? Format.plural(AccountPasswordStrength.minimum - length, "more character") : Self.words[result.score]
+        let remaining = AccountPasswordStrength.minimum - length
+        let label = if password.isEmpty {
+            String(localized: "12 characters minimum")
+        } else if remaining == 1 {
+            String(localized: "One more character")
+        } else if short {
+            String(localized: "\(remaining) more characters")
+        } else {
+            Self.words[result.score]
+        }
         let filled = password.isEmpty ? 0 : max(1, result.score)
         let color = short ? Tone.gray.solid : [Tone.red, .red, .amber, .green, .green][result.score].solid
 
@@ -154,20 +162,20 @@ struct AccountPasswordSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "Change password", subtitle: "Other devices are signed out. This \(AppInfo.device) stays signed in.") { dismiss() }
-                ODTextField(label: "Current password", text: $current, secure: true, contentType: .password)
+                AccountSheetHeader(title: String(localized: "Change password"), subtitle: String(localized: "Other devices are signed out. This \(AppInfo.device) stays signed in.")) { dismiss() }
+                ODTextField(label: String(localized: "Current password"), text: $current, secure: true, contentType: .password)
                 VStack(alignment: .leading, spacing: 8) {
-                    ODTextField(label: "New password", text: $next, secure: true, contentType: .newPassword, submitLabel: .done) { save() }
+                    ODTextField(label: String(localized: "New password"), text: $next, secure: true, contentType: .newPassword, submitLabel: .done) { save() }
                     AccountStrengthMeter(password: next, userInputs: [env.session.user?.email ?? "", env.session.user?.name ?? ""])
                     if next.count > AccountPasswordStrength.maximum {
-                        FormError(text: "Use at most 128 characters.")
+                        FormError(text: String(localized: "Use at most 128 characters."))
                     }
                 }
                 Text("12 to 128 characters. Passphrases work well.")
                     .font(ODFont.footnote)
                     .foregroundStyle(Theme.fg3)
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: "Change password", busy: saving) }
+                Button(action: save) { ButtonLabel(title: String(localized: "Change password"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(!valid || saving)
             }
@@ -186,7 +194,7 @@ struct AccountPasswordSheet: View {
             do {
                 try await store.changePassword(current: current, new: next)
                 Haptics.success()
-                env.toasts.show("Password changed. Other devices are signed out.", kind: .success)
+                env.toasts.show(String(localized: "Password changed. Other devices are signed out."), kind: .success)
                 dismiss()
             } catch let failure as APIError where failure.code == "invalid_credentials" {
                 Haptics.error()

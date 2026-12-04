@@ -56,7 +56,7 @@ struct AssistantComposer: View {
             }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(text: $text, axis: .vertical) {
-                    Text(waitingForApproval ? "Approve the change, or ask something else" : "Ask \(assistantName) anything")
+                    Text(waitingForApproval ? String(localized: "Approve the change, or ask something else") : String(localized: "Ask \(assistantName) anything"))
                         .foregroundStyle(Theme.fg4)
                 }
                 .font(ODFont.sans(16.5))

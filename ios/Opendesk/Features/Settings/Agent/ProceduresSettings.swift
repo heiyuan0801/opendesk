@@ -11,7 +11,7 @@ struct ProceduresSettings: View {
     var body: some View {
         let store = env.agent
         let list = store.procedures.value
-        AccountPage(title: "Procedures", spacing: 20) {
+        AccountPage(title: String(localized: "Procedures"), spacing: 20) {
             AgentIntro(text: "Steps Ollie follows for one kind of conversation. Ollie reads a procedure only when a conversation matches its Use this when line.")
             if !store.procedures.loaded {
                 Panel { SkeletonRows(count: 3) }
@@ -20,18 +20,18 @@ struct ProceduresSettings: View {
             } else if list.isEmpty {
                 Panel {
                     VStack(spacing: 10) {
-                        EmptyState(symbol: "list.number", title: "No procedures yet", message: "Write the steps Ollie should follow for one kind of conversation, such as refund requests or bug reports.", actionTitle: "New procedure") {
+                        EmptyState(symbol: "list.number", title: String(localized: "No procedures yet"), message: String(localized: "Write the steps Ollie should follow for one kind of conversation, such as refund requests or bug reports."), actionTitle: String(localized: "New procedure")) {
                             env.router.openSetting(.procedures, id: "new")
                         }
                         VStack(alignment: .leading, spacing: 6) {
-                            AgentTip(text: "Ollie reads one only when a conversation matches it")
-                            AgentTip(text: "Copy the steps from a wiki page")
+                            AgentTip(text: String(localized: "Ollie reads one only when a conversation matches it"))
+                            AgentTip(text: String(localized: "Copy the steps from a wiki page"))
                         }
                         .padding(.bottom, 20)
                     }
                 }
             } else {
-                AccountSection(title: "\(list.count) of \(Self.max)", footer: list.count >= Self.max ? "A workspace can have up to 50 procedures." : nil) {
+                AccountSection(title: String(localized: "\(list.count) of \(Self.max)"), footer: list.count >= Self.max ? String(localized: "A workspace can have up to 50 procedures.") : nil) {
                     ForEach(Array(list.enumerated()), id: \.element.id) { index, procedure in
                         if index > 0 { AccountDivider(tiles: false) }
                         ProcedureRow(procedure: procedure)
@@ -119,7 +119,7 @@ enum ProcedureActions {
     }
 
     static func delete(_ procedure: AgentProcedure, env: AppEnvironment, after: @escaping @MainActor () -> Void = {}) -> AccountConfirm {
-        AccountConfirm(title: "Delete this procedure?", message: "Ollie stops following \(procedure.name), and tests that expect it will fail.", confirmTitle: "Delete") {
+        AccountConfirm(title: String(localized: "Delete this procedure?"), message: String(localized: "Ollie stops following \(procedure.name), and tests that expect it will fail."), confirmTitle: String(localized: "Delete")) {
             guard let api = env.agent.api else { return }
             do {
                 try await api.delete("v1/ai/procedures/\(procedure.id)")
@@ -182,22 +182,22 @@ extension ProceduresSettings {
         var body: some View {
             let store = env.agent
             let procedure = store.procedures.value.first { $0.id == id }
-            AccountPage(title: isNew ? "New procedure" : (procedure?.name ?? "Procedure"), spacing: 22) {
+            AccountPage(title: isNew ? String(localized: "New procedure") : (procedure?.name ?? "Procedure"), spacing: 22) {
                 if !isNew, procedure == nil, store.procedures.loaded {
-                    EmptyState(symbol: "questionmark.circle", title: "This procedure isn't here any more", message: "It may have been deleted.")
+                    EmptyState(symbol: "questionmark.circle", title: String(localized: "This procedure isn't here any more"), message: String(localized: "It may have been deleted."))
                         .padding(.top, 40)
                 } else {
-                    AgentField(label: "Name", text: $name, prompt: "Refund requests", max: 80, problem: tried ? nameProblem : nil)
-                    AgentField(label: "Use this when", text: $when, prompt: "The customer asks for a refund or says they were charged twice", hint: "How Ollie recognises a conversation this is for. Until it picks the procedure, this line is all it sees.", max: 300, multiline: true, problem: tried ? whenProblem : nil)
+                    AgentField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Refund requests"), max: 80, problem: tried ? nameProblem : nil)
+                    AgentField(label: String(localized: "Use this when"), text: $when, prompt: String(localized: "The customer asks for a refund or says they were charged twice"), hint: String(localized: "How Ollie recognises a conversation this is for. Until it picks the procedure, this line is all it sees."), max: 300, multiline: true, problem: tried ? whenProblem : nil)
                     VStack(alignment: .leading, spacing: 8) {
-                        AgentField(label: "Instructions", text: $instructions, prompt: "1. Ask for the order number.\n2. Look the order up.\n3. Hand off refunds over $200.", hint: "Markdown. What to ask, what to check, what to say, and when to hand off.", max: 8000, multiline: true, mono: true, problem: tried ? instructionsProblem : nil)
+                        AgentField(label: String(localized: "Instructions"), text: $instructions, prompt: String(localized: "1. Ask for the order number.\n2. Look the order up.\n3. Hand off refunds over $200."), hint: String(localized: "Markdown. What to ask, what to check, what to say, and when to hand off."), max: 8000, multiline: true, mono: true, problem: tried ? instructionsProblem : nil)
                         Button { copying = true } label: { Label("Copy from a wiki page", systemImage: "doc.on.doc") }
                             .buttonStyle(ChipButtonStyle())
                     }
                     channelsSection
                     botsSection(store)
                     Panel {
-                        AccountToggleRow(symbol: "power", tone: .green, title: "On", isOn: $enabled)
+                        AccountToggleRow(symbol: "power", tone: .green, title: String(localized: "On"), isOn: $enabled)
                     }
                     if !isNew, let procedure {
                         Button("Delete", role: .destructive) {
@@ -216,7 +216,7 @@ extension ProceduresSettings {
                 WikiCopySheet { title, markdown in
                     instructions = String(markdown.prefix(8000))
                     if AgentText.trimmed(name).isEmpty { name = String(title.prefix(80)) }
-                    env.toasts.show("Copied from \(title)", kind: .success)
+                    env.toasts.show(String(localized: "Copied from \(title)"), kind: .success)
                 }
                 .presentationDetents([.medium, .large])
                 .presentationCornerRadius(Theme.Radius.sheet)
@@ -233,20 +233,20 @@ extension ProceduresSettings {
 
         private var channelsSection: some View {
             VStack(alignment: .leading, spacing: 8) {
-                AgentGroupTitle(title: "Channels", hint: "Where Ollie may pick it by itself. With neither, only automations run it.")
+                AgentGroupTitle(title: String(localized: "Channels"), hint: String(localized: "Where Ollie may pick it by itself. With neither, only automations run it."))
                 Panel {
-                    AccountToggleRow(symbol: "bubble.left.and.bubble.right", tone: .violet, title: "Chat", isOn: member(of: $channels, "chat"))
+                    AccountToggleRow(symbol: "bubble.left.and.bubble.right", tone: .violet, title: String(localized: "Chat"), isOn: member(of: $channels, "chat"))
                     AccountDivider()
-                    AccountToggleRow(symbol: "envelope", tone: .blue, title: "Email", isOn: member(of: $channels, "email"))
+                    AccountToggleRow(symbol: "envelope", tone: .blue, title: String(localized: "Email"), isOn: member(of: $channels, "email"))
                 }
             }
         }
 
         private func botsSection(_ store: AgentStore) -> some View {
             VStack(alignment: .leading, spacing: 8) {
-                AgentGroupTitle(title: "Bots", hint: "Only conversations these bots answer. Leave it empty for every bot.")
+                AgentGroupTitle(title: String(localized: "Bots"), hint: String(localized: "Only conversations these bots answer. Leave it empty for every bot."))
                 Panel {
-                    AccountChoiceRow(symbol: "person.3", tone: .violet, title: "Every bot", chosen: botIDs.isEmpty) { botIDs = [] }
+                    AccountChoiceRow(symbol: "person.3", tone: .violet, title: String(localized: "Every bot"), chosen: botIDs.isEmpty) { botIDs = [] }
                     ForEach(store.bots.value) { bot in
                         AccountDivider()
                         Button {
@@ -324,7 +324,7 @@ extension ProceduresSettings {
                     let saved: AgentProcedure = try await api.post("v1/ai/procedures", body: body)
                     env.agent.upsert(saved)
                     Haptics.success()
-                    env.toasts.show("Procedure created", kind: .success)
+                    env.toasts.show(String(localized: "Procedure created"), kind: .success)
                     env.router.accountPath.removeLast()
                 } else {
                     let saved: AgentProcedure = try await api.patch("v1/ai/procedures/\(id)", body: body)
@@ -332,7 +332,7 @@ extension ProceduresSettings {
                     fill(saved)
                     base = current
                     Haptics.success()
-                    env.toasts.show("Procedure saved", kind: .success)
+                    env.toasts.show(String(localized: "Procedure saved"), kind: .success)
                 }
             } catch {
                 env.toasts.error(error)
@@ -355,7 +355,7 @@ private struct WikiCopySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            AccountSheetHeader(title: "Copy from a wiki page", subtitle: "The text is copied once. Nothing stays linked to the page.") { dismiss() }
+            AccountSheetHeader(title: String(localized: "Copy from a wiki page"), subtitle: String(localized: "The text is copied once. Nothing stays linked to the page.")) { dismiss() }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 13)).foregroundStyle(Theme.fg3)
                 TextField("Search the wiki", text: $query).font(ODFont.sans(15)).autocorrectionDisabled()
@@ -376,7 +376,7 @@ private struct WikiCopySheet: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         if index > 0 { AccountDivider() }
                         Button { Task { await pick(row.id) } } label: {
-                            AccountRow(symbol: "doc.text", tone: .gray, title: row.title.isEmpty ? "Untitled" : row.title, subtitle: row.detail) {
+                            AccountRow(symbol: "doc.text", tone: .gray, title: row.title.isEmpty ? String(localized: "Untitled") : row.title, subtitle: row.detail) {
                                 if busy == row.id { ProgressView() }
                             }
                         }
@@ -414,7 +414,7 @@ private struct WikiCopySheet: View {
             copy(page.title.isEmpty ? "Untitled" : page.title, KBMarkdown.markdown(from: page.bodyHTML) ?? HTMLText.plain(from: page.bodyHTML))
             dismiss()
         } catch {
-            env.toasts.show("Couldn't copy the page.", kind: .error)
+            env.toasts.show(String(localized: "Couldn't copy the page."), kind: .error)
         }
     }
 }

@@ -6,12 +6,12 @@ enum SettingsGroup: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .workspace: "Workspace"
-        case .inbox: "Inbox"
-        case .channels: "Channels"
-        case .agent: "AI agent"
-        case .developers: "Developers"
-        case .admin: "Admin"
+        case .workspace: String(localized: "Workspace")
+        case .inbox: String(localized: "Inbox")
+        case .channels: String(localized: "Channels")
+        case .agent: String(localized: "AI agent")
+        case .developers: String(localized: "Developers")
+        case .admin: String(localized: "Admin")
         }
     }
 }
@@ -72,41 +72,41 @@ enum SettingsPage: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .general: "General"
-        case .members: "Members"
-        case .teams: "Teams"
-        case .billing: "Plan and billing"
-        case .ai: "AI"
-        case .integrations: "Integrations"
-        case .import: "Import"
-        case .labels: "Labels"
-        case .customFields: "Custom fields"
-        case .assignment: "Assignment"
-        case .triage: "Triage"
-        case .businessHours: "Business hours"
-        case .sla: "SLA policies"
-        case .automations: "Automations"
-        case .mailboxes: "Mailboxes"
-        case .phone: "Phone"
-        case .supportChannels: "Support channels"
-        case .mailAccounts: "Mail accounts"
-        case .mailCategories: "Inbox categories"
-        case .routing: "Routing"
-        case .brands: "Brands and widgets"
-        case .emailDesign: "Email design"
-        case .agentOverview: "Overview"
-        case .bots: "Bots"
-        case .behaviour: "Behaviour"
-        case .knowledge: "Knowledge"
-        case .procedures: "Procedures"
-        case .tools: "Tools"
-        case .playground: "Playground"
-        case .tests: "Tests"
-        case .apiKeys: "API keys"
-        case .aiClients: "AI clients"
-        case .webhooks: "Webhooks"
-        case .auditLog: "Audit log"
-        case .agentToAgent: "Agent-to-agent"
+        case .general: String(localized: "General")
+        case .members: String(localized: "Members")
+        case .teams: String(localized: "Teams")
+        case .billing: String(localized: "Plan and billing")
+        case .ai: String(localized: "AI")
+        case .integrations: String(localized: "Integrations")
+        case .import: String(localized: "Import")
+        case .labels: String(localized: "Labels")
+        case .customFields: String(localized: "Custom fields")
+        case .assignment: String(localized: "Assignment")
+        case .triage: String(localized: "Triage")
+        case .businessHours: String(localized: "Business hours")
+        case .sla: String(localized: "SLA policies")
+        case .automations: String(localized: "Automations")
+        case .mailboxes: String(localized: "Mailboxes")
+        case .phone: String(localized: "Phone")
+        case .supportChannels: String(localized: "Support channels")
+        case .mailAccounts: String(localized: "Mail accounts")
+        case .mailCategories: String(localized: "Inbox categories")
+        case .routing: String(localized: "Routing")
+        case .brands: String(localized: "Brands and widgets")
+        case .emailDesign: String(localized: "Email design")
+        case .agentOverview: String(localized: "Overview")
+        case .bots: String(localized: "Bots")
+        case .behaviour: String(localized: "Behaviour")
+        case .knowledge: String(localized: "Knowledge")
+        case .procedures: String(localized: "Procedures")
+        case .tools: String(localized: "Tools")
+        case .playground: String(localized: "Playground")
+        case .tests: String(localized: "Tests")
+        case .apiKeys: String(localized: "API keys")
+        case .aiClients: String(localized: "AI clients")
+        case .webhooks: String(localized: "Webhooks")
+        case .auditLog: String(localized: "Audit log")
+        case .agentToAgent: String(localized: "Agent-to-agent")
         }
     }
 

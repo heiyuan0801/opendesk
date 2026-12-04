@@ -1,7 +1,6 @@
 import Foundation
 
-/// One server: the build's default or an instance chosen at runtime
-/// (contracts/native.md "Finding an instance").
+/// The service bundled with the app, or an explicit developer test target.
 struct Instance: Codable, Hashable, Sendable {
     /// Where the web app lives, including a self-host's shared origin.
     var appOrigin: URL
@@ -24,33 +23,21 @@ struct Instance: Codable, Hashable, Sendable {
     )
     #endif
 
-    static var bundledDefault: Instance? {
-        guard let raw = AppInfo.setting("ODDefaultAppURL"), let origin = try? InstanceResolver.normalize(raw) else { return nil }
-        var api = origin
-        if let rawAPI = AppInfo.setting("ODDefaultAPIURL") {
-            guard let candidate = InstanceResolver.webURL(rawAPI) else { return nil }
-            api = InstanceResolver.trimmed(candidate)
-        }
-        var gateway: URL?
-        if let rawGateway = AppInfo.setting("ODDefaultGatewayURL") {
-            guard let candidate = InstanceResolver.gatewayURL(rawGateway, origin: origin) else { return nil }
-            gateway = candidate
-        }
-        return Instance(appOrigin: origin, apiURL: api, gatewayURL: gateway,
-            selfHosted: api == origin || InstanceResolver.isLocalOrPrivate(origin.host() ?? ""))
-    }
-
-    /// Production builds only connect to the service configured at build time.
-    static let fixedHosted: Instance? = {
+    /// All normal launches use one HTTPS origin for the app, API and realtime gateway.
+    static var fixedHosted: Instance? {
         #if DEBUG
-        return nil
-        #else
-        guard AppInfo.setting("ODDefaultAPIURL") != nil, var instance = bundledDefault,
-              instance.gatewayURL != nil else { return .unconfigured }
-        instance.selfHosted = false
-        return instance
+        if DemoMode.isOn || AppInfo.debugValue("OPENDESK_DEBUG_SERVER") != nil { return nil }
         #endif
-    }()
+        guard let rawApp = AppInfo.setting("ODDefaultAppURL"),
+              let origin = try? InstanceResolver.normalize(rawApp), origin.scheme == "https",
+              let rawAPI = AppInfo.setting("ODDefaultAPIURL"),
+              let api = InstanceResolver.webURL(rawAPI), InstanceResolver.trimmed(api) == origin,
+              let rawGateway = AppInfo.setting("ODDefaultGatewayURL"),
+              let gateway = InstanceResolver.gatewayURL(rawGateway, origin: origin),
+              gateway.scheme == "wss", gateway.host() == origin.host(), gateway.port == origin.port
+        else { return .unconfigured }
+        return Instance(appOrigin: origin, apiURL: origin, gatewayURL: gateway, selfHosted: false)
+    }
 
     var isConfigured: Bool { appOrigin != Self.unconfigured.appOrigin }
 
@@ -104,17 +91,16 @@ enum InstanceError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .empty: "Enter your opendesk address."
+        case .empty: "This build is missing its service settings."
         case .invalid: "That doesn't look like a web address."
         case .insecure: "Use an https address."
-        case .notFound: "No opendesk server answered at that address."
+        case .notFound: "Could not load the HeyKefu sign-in options."
         case let .unreachable(detail): "Couldn't reach that server. \(detail)"
         }
     }
 }
 
-/// Turns what someone typed into an instance, by reading the runtime config
-/// the web app already uses, then checking the API answers.
+/// Normalizes build and developer URLs and loads the service's sign-in options.
 struct InstanceResolver: Sendable {
     var session: URLSession = .shared
 
@@ -143,7 +129,7 @@ struct InstanceResolver: Sendable {
 
         #if DEBUG
         if !hadScheme && isLocalOrPrivate(host) {
-            // Typed without a scheme, a dev machine is plain http; an explicit https:// (the self-host Caddy) stays.
+            // Developer hosts without a scheme default to their local HTTP port.
             components.scheme = "http"
         }
         #endif
@@ -182,53 +168,6 @@ struct InstanceResolver: Sendable {
     static func webURL(_ raw: String, relativeTo origin: URL? = nil) -> URL? {
         guard let url = URL(string: raw, relativeTo: origin)?.absoluteURL, isAllowed(url) else { return nil }
         return url
-    }
-
-    #if DEBUG
-    /// Reads `/config.json`, falling back to the single-domain self-host shape
-    /// (API on the same origin, gateway at `/socket`). Returns the instance and its sign-in options.
-    func resolve(_ raw: String) async throws -> (Instance, AuthConfig) {
-        let origin = try Self.normalize(raw)
-        // Any address is the demo server: nothing leaves the device.
-        if DemoMode.isOn { return (DemoMode.instance, DemoMode.authConfig) }
-        var candidate = Instance(appOrigin: origin, apiURL: origin, gatewayURL: nil, selfHosted: true)
-        if let bundled = Instance.bundledDefault, bundled.appOrigin == origin {
-            candidate = bundled
-            if AppInfo.setting("ODDefaultAPIURL") != nil { return try await check(bundled) }
-        }
-        if let runtime = try? await runtimeConfig(at: origin) {
-            if !runtime.apiUrl.isEmpty {
-                guard let api = Self.webURL(runtime.apiUrl, relativeTo: origin) else { throw InstanceError.insecure }
-                candidate.apiURL = Self.trimmed(api)
-            }
-            if candidate.gatewayURL == nil, let gateway = runtime.gatewayUrl, !gateway.isEmpty {
-                guard let url = Self.gatewayURL(gateway, origin: origin) else { throw InstanceError.insecure }
-                candidate.gatewayURL = url
-            }
-            candidate.selfHosted = runtime.selfHosted ?? true
-        }
-        return (candidate, try await authConfig(for: candidate.apiURL))
-    }
-
-    func runtimeConfig(at origin: URL) async throws -> RuntimeConfig {
-        if DemoMode.isOn { return RuntimeConfig(apiUrl: DemoMode.instance.apiURL.absoluteString, gatewayUrl: nil, selfHosted: false, turnstileSiteKey: nil) }
-        var request = URLRequest(url: origin.appending(path: "config.json"))
-        request.timeoutInterval = 10
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw InstanceError.notFound }
-        return try JSONDecoder().decode(RuntimeConfig.self, from: data)
-    }
-    #endif
-
-    func check(_ instance: Instance) async throws -> (Instance, AuthConfig) {
-        guard instance.isConfigured else { throw InstanceError.empty }
-        #if DEBUG
-        if instance == Instance.bundledDefault, AppInfo.setting("ODDefaultAPIURL") == nil {
-            return try await resolve(instance.appOrigin.absoluteString)
-        }
-        #endif
-        return (instance, try await authConfig(for: instance.apiURL))
     }
 
     func authConfig(for apiURL: URL) async throws -> AuthConfig {

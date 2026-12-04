@@ -411,20 +411,20 @@ enum SpaceRules {
     /// What the API would refuse in one Space, in words; nil when it can be saved.
     static func problem(in space: Space, members: Set<String>) -> String? {
         let name = clean(space.name)
-        if name.isEmpty { return "Give the Space a name." }
-        if name.count > Self.name { return "Keep the name to \(Self.name) characters." }
-        if space.sections.count > sections { return "A Space holds at most \(sections) sections." }
+        if name.isEmpty { return String(localized: "Give the Space a name.") }
+        if name.count > Self.name { return String(localized: "Keep the name to \(Self.name) characters.") }
+        if space.sections.count > sections { return String(localized: "A Space holds at most \(sections) sections.") }
         var total = 0
         for section in space.sections {
-            if clean(section.title).count > title { return "Keep section titles to \(title) characters." }
-            if section.items.count > sectionItems { return "A section holds at most \(sectionItems) rows." }
+            if clean(section.title).count > title { return String(localized: "Keep section titles to \(title) characters.") }
+            if section.items.count > sectionItems { return String(localized: "A section holds at most \(sectionItems) rows.") }
             total += section.items.count
             for item in section.items {
-                if let label = item.name, clean(label).count > rowName { return "Keep row names to \(rowName) characters." }
-                if !item.isEverywhere, !members.contains(item.workspaceID) { return "A row belongs to a workspace you're no longer in. Remove it to save." }
+                if let label = item.name, clean(label).count > rowName { return String(localized: "Keep row names to \(rowName) characters.") }
+                if !item.isEverywhere, !members.contains(item.workspaceID) { return String(localized: "A row belongs to a workspace you're no longer in. Remove it to save.") }
             }
         }
-        if total > items { return "A Space holds at most \(items) rows." }
+        if total > items { return String(localized: "A Space holds at most \(items) rows.") }
         return nil
     }
 
@@ -451,6 +451,6 @@ enum SpaceRules {
         if !names.contains(stem.lowercased()) { return stem }
         var n = 2
         while names.contains("\(stem) \(n)".lowercased()) { n += 1 }
-        return "\(stem) \(n)"
+        return String(localized: "\(stem) \(n)")
     }
 }

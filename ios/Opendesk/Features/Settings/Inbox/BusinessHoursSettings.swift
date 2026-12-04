@@ -24,10 +24,10 @@ struct BusinessHoursSettings: View {
         }
         .sheet(isPresented: $pickingZone) {
             InboxOptionSheet(
-                title: "Time zone",
+                title: String(localized: "Time zone"),
                 options: TimeZone.knownTimeZoneIdentifiers.map { InboxOption(value: $0, label: $0.replacingOccurrences(of: "_", with: " "), hint: BusinessHoursSettings.offset($0)) },
                 selected: Set([draft?.timezone ?? ""]),
-                prompt: "Search time zones"
+                prompt: String(localized: "Search time zones")
             ) { picked in
                 if let zone = picked.first { draft?.timezone = zone }
             }
@@ -88,14 +88,14 @@ struct BusinessHoursSettings: View {
                 AccountToggleRow(
                     symbol: "clock",
                     tone: config.enabled ? .green : .gray,
-                    title: "Use business hours",
-                    subtitle: config.enabled ? "SLA policies that count business hours pause outside these times" : "Every minute counts toward SLA targets",
+                    title: String(localized: "Use business hours"),
+                    subtitle: config.enabled ? String(localized: "SLA policies that count business hours pause outside these times") : String(localized: "Every minute counts toward SLA targets"),
                     isOn: binding.enabled,
                     disabled: !canEdit
                 )
                 AccountDivider()
                 Button { pickingZone = true } label: {
-                    AccountRow(symbol: "globe", title: "Time zone", subtitle: "Opening hours and holidays follow this time zone. It is also the workspace time zone.") {
+                    AccountRow(symbol: "globe", title: String(localized: "Time zone"), subtitle: String(localized: "Opening hours and holidays follow this time zone. It is also the workspace time zone.")) {
                         AccountDisclosure(value: config.timezone.replacingOccurrences(of: "_", with: " "))
                     }
                 }
@@ -103,7 +103,7 @@ struct BusinessHoursSettings: View {
                 .disabled(!canEdit)
                 AccountDivider()
                 Button { env.router.accountPath.append(.setting(.sla)) } label: {
-                    AccountRow(symbol: "gauge.with.dots.needle.67percent", tone: .blue, title: "SLA policies", subtitle: "Turn on business hours per policy.") {
+                    AccountRow(symbol: "gauge.with.dots.needle.67percent", tone: .blue, title: String(localized: "SLA policies"), subtitle: String(localized: "Turn on business hours per policy.")) {
                         AccountDisclosure(value: nil)
                     }
                 }
@@ -119,7 +119,7 @@ struct BusinessHoursSettings: View {
         let total = hours.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(hours))" : String(format: "%.1f", hours)
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Weekly hours")
+                SectionLabel(String(localized: "Weekly hours"))
                 Spacer()
                 Text("\(total) h a week").font(ODFont.mono(12)).foregroundStyle(Theme.fg3).contentTransition(.numericText())
             }
@@ -173,10 +173,10 @@ struct BusinessHoursSettings: View {
             if open {
                 ForEach(Array(ranges.enumerated()), id: \.offset) { index, range in
                     HStack(spacing: 8) {
-                        HoursTimeMenu(label: "\(day.title) range \(index + 1) start", value: range.start, ends: false, onPick: setRange(day, index) { $0.start = $1 })
+                        HoursTimeMenu(label: String(localized: "\(day.title) range \(index + 1) start"), value: range.start, ends: false, onPick: setRange(day, index) { $0.start = $1 })
                             .disabled(!canEdit)
                         Text("to").font(ODFont.footnote).foregroundStyle(Theme.fg4)
-                        HoursTimeMenu(label: "\(day.title) range \(index + 1) end", value: range.end, ends: true, onPick: setRange(day, index) { $0.end = $1 })
+                        HoursTimeMenu(label: String(localized: "\(day.title) range \(index + 1) end"), value: range.end, ends: true, onPick: setRange(day, index) { $0.end = $1 })
                             .disabled(!canEdit)
                         Spacer(minLength: 0)
                         if canEdit && ranges.count > 1 {
@@ -233,7 +233,7 @@ struct BusinessHoursSettings: View {
         let past = config.holidays.filter { $0.date < today }
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Holidays")
+                SectionLabel(String(localized: "Holidays"))
                 Spacer()
                 if canEdit && !config.holidays.isEmpty {
                     Button { addingHoliday = true } label: { Label("Add holiday", systemImage: "plus").font(ODFont.sans(13, weight: .medium)) }
@@ -246,9 +246,9 @@ struct BusinessHoursSettings: View {
                 if config.holidays.isEmpty {
                     EmptyState(
                         symbol: "calendar.badge.minus",
-                        title: "No holidays yet",
-                        message: "Add the days your team is closed, like public holidays, so SLA clocks don't run while nobody is around.",
-                        actionTitle: canEdit ? "Add holiday" : nil,
+                        title: String(localized: "No holidays yet"),
+                        message: String(localized: "Add the days your team is closed, like public holidays, so SLA clocks don't run while nobody is around."),
+                        actionTitle: canEdit ? String(localized: "Add holiday") : nil,
                         action: canEdit ? { addingHoliday = true } : nil
                     )
                     .padding(.vertical, 12)
@@ -315,7 +315,7 @@ struct BusinessHoursSettings: View {
                 try await store.save(draft)
                 self.draft = store.saved
                 Haptics.success()
-                env.toasts.show("Business hours saved", kind: .success)
+                env.toasts.show(String(localized: "Business hours saved"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -424,13 +424,13 @@ private struct HolidaySheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AccountSheetHeader(title: "Add holiday", subtitle: "Closed all day. SLA clocks that count business hours stay paused.") { dismiss() }
+                AccountSheetHeader(title: String(localized: "Add holiday"), subtitle: String(localized: "Closed all day. SLA clocks that count business hours stay paused.")) { dismiss() }
                 DatePicker("Holiday date", selection: $date, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .tint(Theme.fg)
-                ODTextField(label: "Holiday name", text: $name, prompt: "New Year's Day", submitLabel: .done)
+                ODTextField(label: String(localized: "Holiday name"), text: $name, prompt: String(localized: "New Year's Day"), submitLabel: .done)
                 FormError(text: error)
-                Button(action: confirm) { ButtonLabel(title: "Add", busy: false) }
+                Button(action: confirm) { ButtonLabel(title: String(localized: "Add"), busy: false) }
                     .buttonStyle(InkButtonStyle())
             }
             .padding(22)

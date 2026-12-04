@@ -103,9 +103,9 @@ struct LabelsSettings: View {
                 Section {
                     EmptyState(
                         symbol: "tag",
-                        title: "No labels yet",
-                        message: "Labels you add to tickets show up here. Create a few to get started, like billing or bug.",
-                        actionTitle: canEdit ? "New label" : nil,
+                        title: String(localized: "No labels yet"),
+                        message: String(localized: "Labels you add to tickets show up here. Create a few to get started, like billing or bug."),
+                        actionTitle: canEdit ? String(localized: "New label") : nil,
                         action: canEdit ? { editing = LabelEdit(label: nil) } : nil
                     )
                     .listRowBackground(Theme.surface)
@@ -162,17 +162,17 @@ struct LabelsSettings: View {
         }
         .inboxListStyle()
         .environment(\.editMode, $editMode)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Filter labels")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: String(localized: "Filter labels"))
         .refreshable { await store.reload() }
         .motion(Motion.snappy, value: store.labels.map(\.id))
     }
 
     private var summary: [InboxStatStrip.Item] {
         [
-            .init(label: "Labels", value: "\(store.active.count)"),
-            .init(label: "Groups", value: "\(store.groups.count)"),
-            .init(label: "On tickets", value: store.active.reduce(0) { $0 + ($1.usage?.tickets ?? 0) }.formatted()),
-            .init(label: "Archived", value: "\(store.archived.count)"),
+            .init(label: String(localized: "Labels"), value: "\(store.active.count)"),
+            .init(label: String(localized: "Groups"), value: "\(store.groups.count)"),
+            .init(label: String(localized: "On tickets"), value: store.active.reduce(0) { $0 + ($1.usage?.tickets ?? 0) }.formatted()),
+            .init(label: String(localized: "Archived"), value: "\(store.archived.count)"),
         ]
     }
 
@@ -239,7 +239,7 @@ struct LabelsSettings: View {
                 .tint(Tone.gray.solid)
             }
         }
-        .accessibilityHint(canEdit ? "Edit \(label.name)" : "")
+        .accessibilityHint(canEdit ? String(localized: "Edit \(label.name)") : "")
     }
 
     @ViewBuilder
@@ -293,7 +293,7 @@ struct LabelsSettings: View {
             .padding(14)
             .inboxListRow()
         } header: {
-            InboxListHeader(title: "Creating labels")
+            InboxListHeader(title: String(localized: "Creating labels"))
         }
     }
 
@@ -312,7 +312,7 @@ struct LabelsSettings: View {
         Task {
             do {
                 try await store.patch(label, ["archived": .bool(value)]) { $0.archived = value }
-                env.toasts.show(value ? "\u{201C}\(label.name)\u{201D} archived" : "\u{201C}\(label.name)\u{201D} restored", kind: .success)
+                env.toasts.show(value ? String(localized: "\u{201C}\(label.name)\u{201D} archived") : String(localized: "\u{201C}\(label.name)\u{201D} restored"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -335,7 +335,7 @@ struct LabelsSettings: View {
         Task {
             do {
                 try await store.setCreation(value)
-                env.toasts.show("Label setting saved", kind: .success)
+                env.toasts.show(String(localized: "Label setting saved"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -344,9 +344,9 @@ struct LabelsSettings: View {
 
     private func askDelete(_ label: SettingsLabel) {
         confirm = AccountConfirm(
-            title: "Delete this label?",
-            message: "\u{201C}\(label.name)\u{201D} will be removed from every ticket, contact and company that has it. This can't be undone.",
-            confirmTitle: "Delete label"
+            title: String(localized: "Delete this label?"),
+            message: String(localized: "\u{201C}\(label.name)\u{201D} will be removed from every ticket, contact and company that has it. This can't be undone."),
+            confirmTitle: String(localized: "Delete label")
         ) {
             do {
                 try await store.delete(label)
@@ -359,9 +359,9 @@ struct LabelsSettings: View {
 
     private func askDeleteGroup(_ group: SettingsLabelGroup) {
         confirm = AccountConfirm(
-            title: "Delete this group?",
-            message: "The labels in \(group.name) stay and move to Other labels.",
-            confirmTitle: "Delete group"
+            title: String(localized: "Delete this group?"),
+            message: String(localized: "The labels in \(group.name) stay and move to Other labels."),
+            confirmTitle: String(localized: "Delete group")
         ) {
             do {
                 try await store.deleteGroup(group)
@@ -424,7 +424,7 @@ private struct LabelRow: View {
                 .foregroundStyle(Theme.fg3)
                 .monospacedDigit()
                 .frame(minWidth: 30, alignment: .trailing)
-                .accessibilityLabel(label.usage.map { "\($0.tickets) tickets, \($0.contacts) contacts, \($0.companies) companies" } ?? "Not used")
+                .accessibilityLabel(label.usage.map { "\($0.tickets) tickets, \($0.contacts) contacts, \($0.companies) companies" } ?? String(localized: "Not used"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 11)

@@ -33,12 +33,12 @@ struct AddInboxSheet: View {
                 } else if let account {
                     AddInboxFromAccount(account: account) { id in await added(id, handedOver: true) }
                 } else {
-                    MailboxNewView(title: "Add a ticket inbox", onDone: { id in Task { await added(id, handedOver: false) } })
+                    MailboxNewView(title: String(localized: "Add a ticket inbox"), onDone: { id in Task { await added(id, handedOver: false) } })
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    SheetButton(.cancel, ready == nil ? "Cancel" : "Close") { dismiss() }
+                    SheetButton(.cancel, ready == nil ? String(localized: "Cancel") : String(localized: "Close")) { dismiss() }
                 }
             }
         }
@@ -47,13 +47,13 @@ struct AddInboxSheet: View {
     }
 
     private var askAdmin: some View {
-        AccountPage(title: "Add a ticket inbox", spacing: 20) {
+        AccountPage(title: String(localized: "Add a ticket inbox"), spacing: 20) {
             Text("Only workspace admins add ticket inboxes. Ask one of them to add this address.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg2)
                 .padding(.horizontal, 4)
                 .fixedSize(horizontal: false, vertical: true)
-            Button { dismiss() } label: { ButtonLabel(title: "Got it") }
+            Button { dismiss() } label: { ButtonLabel(title: String(localized: "Got it")) }
                 .buttonStyle(InkButtonStyle())
         }
     }
@@ -94,33 +94,33 @@ private struct AddInboxFromAccount: View {
     }
 
     var body: some View {
-        AccountPage(title: "Use this address for tickets", spacing: 20) {
+        AccountPage(title: String(localized: "Use this address for tickets"), spacing: 20) {
             Text("New mail to \(account.email) becomes tickets, read with the connection it already has.")
                 .font(ODFont.callout)
                 .foregroundStyle(Theme.fg3)
                 .padding(.horizontal, 4)
                 .fixedSize(horizontal: false, vertical: true)
-            ChannelForm(title: "Ticket inbox") {
-                ODTextField(label: "Name", text: $name, prompt: "Support")
+            ChannelForm(title: String(localized: "Ticket inbox")) {
+                ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Support"))
                 ChannelHint("How your team sees this inbox.")
-                ChannelTeamMenu(label: "Team", teamID: $teamID)
+                ChannelTeamMenu(label: String(localized: "Team"), teamID: $teamID)
                 if store.brands.count > 1 {
-                    ChannelMenuField(label: "Brand", value: store.brands.first { $0.id == brandID }?.name ?? store.brands.first(where: \.isDefault)?.name ?? "Default brand") {
+                    ChannelMenuField(label: String(localized: "Brand"), value: store.brands.first { $0.id == brandID }?.name ?? store.brands.first(where: \.isDefault)?.name ?? String(localized: "Default brand")) {
                         ForEach(store.brands) { brand in Button(brand.name) { brandID = brand.id } }
                     }
                 }
             }
             AccountSection {
                 AccountToggleRow(
-                    title: "Keep it in Mail too",
-                    subtitle: keep ? "It stays in Mail as well; its new mail shows in both." : "It leaves Mail, so the same mail isn't in two places.",
+                    title: String(localized: "Keep it in Mail too"),
+                    subtitle: keep ? String(localized: "It stays in Mail as well; its new mail shows in both.") : String(localized: "It leaves Mail, so the same mail isn't in two places."),
                     isOn: $keep
                 )
             }
             ChannelHint("Only mail that arrives from now on becomes tickets. What is already there stays in Mail.")
                 .padding(.horizontal, 4)
             FormError(text: error)
-            Button(action: submit) { ButtonLabel(title: "Use for tickets", busy: saving, symbol: "arrow.right") }
+            Button(action: submit) { ButtonLabel(title: String(localized: "Use for tickets"), busy: saving, symbol: "arrow.right") }
                 .buttonStyle(InkButtonStyle())
                 .disabled(saving)
         }
@@ -193,41 +193,41 @@ private struct AddInboxReplies: View {
         self.store = store
         self.onDone = onDone
         _autoReply = State(initialValue: mailbox.autoReplyEnabled)
-        _subject = State(initialValue: mailbox.autoReplySubject.isEmpty ? "We got your message" : mailbox.autoReplySubject)
+        _subject = State(initialValue: mailbox.autoReplySubject.isEmpty ? String(localized: "We got your message") : mailbox.autoReplySubject)
         _ollie = State(initialValue: mailbox.aiAnswers)
     }
 
     var body: some View {
-        AccountPage(title: "How \(mailbox.label) answers", spacing: 20) {
+        AccountPage(title: String(localized: "How \(mailbox.label) answers"), spacing: 20) {
             if handedOver {
-                ChannelBanner(tone: .green, title: "\(mailbox.email) now takes tickets.")
+                ChannelBanner(tone: .green, title: String(localized: "\(mailbox.email) now takes tickets."))
             }
             if mailbox.inboundKind == "forwarding", !mailbox.forwardingAddress.isEmpty {
-                ChannelForm(title: "Receiving") {
-                    ChannelCopyField(label: "Forward mail for \(mailbox.email) to this address to start receiving it", text: mailbox.forwardingAddress)
+                ChannelForm(title: String(localized: "Receiving")) {
+                    ChannelCopyField(label: String(localized: "Forward mail for \(mailbox.email) to this address to start receiving it"), text: mailbox.forwardingAddress)
                 }
             }
             AccountSection {
-                AccountToggleRow(title: "Send an automatic reply", subtitle: "Customers hear back at once that you got their message.", isOn: $autoReply)
+                AccountToggleRow(title: String(localized: "Send an automatic reply"), subtitle: String(localized: "Customers hear back at once that you got their message."), isOn: $autoReply)
             }
             if autoReply {
                 ChannelForm {
-                    ODTextField(label: "Subject", text: $subject)
-                    AddInboxTextArea(label: "Message", text: $message)
+                    ODTextField(label: String(localized: "Subject"), text: $subject)
+                    AddInboxTextArea(label: String(localized: "Message"), text: $message)
                 }
             }
-            ChannelForm(title: "Signature", footer: "Under every reply from this address. More options in its settings.") {
-                AddInboxTextArea(label: "Signature", text: $signature, prompt: "The support team")
+            ChannelForm(title: String(localized: "Signature"), footer: String(localized: "Under every reply from this address. More options in its settings.")) {
+                AddInboxTextArea(label: String(localized: "Signature"), text: $signature, prompt: String(localized: "The support team"))
             }
             AccountSection {
                 if env.directory.ai.enabled {
-                    AccountToggleRow(title: "Ollie answers emails", subtitle: "Ollie drafts an answer to each new email for your team to check.", isOn: $ollie)
+                    AccountToggleRow(title: String(localized: "Ollie answers emails"), subtitle: String(localized: "Ollie drafts an answer to each new email for your team to check."), isOn: $ollie)
                     AccountDivider(tiles: false)
                 }
-                AccountToggleRow(title: "Its own section in the menu", subtitle: "Its folders under its name, apart from Tickets.", isOn: $section)
+                AccountToggleRow(title: String(localized: "Its own section in the menu"), subtitle: String(localized: "Its folders under its name, apart from Tickets."), isOn: $section)
             }
             FormError(text: error)
-            Button(action: finish) { ButtonLabel(title: "Open the inbox", busy: saving) }
+            Button(action: finish) { ButtonLabel(title: String(localized: "Open the inbox"), busy: saving) }
                 .buttonStyle(InkButtonStyle())
                 .disabled(saving)
         }

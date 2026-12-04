@@ -13,7 +13,7 @@ struct ToolsSettings: View {
     var body: some View {
         let store = env.agent
         let list = store.servers.value
-        AccountPage(title: "Tools", spacing: 20) {
+        AccountPage(title: String(localized: "Tools"), spacing: 20) {
             AgentIntro(text: "Connect your own MCP servers so the agent can look things up and take actions for visitors, like finding an order or updating an address.")
             if store.config != nil, !store.behaviour.widgetAnswers { AgentOffNotice() }
             if !store.servers.loaded {
@@ -23,18 +23,18 @@ struct ToolsSettings: View {
             } else if list.isEmpty {
                 Panel {
                     VStack(spacing: 10) {
-                        EmptyState(symbol: "wrench.and.screwdriver", title: "Give the agent tools", message: "Connect an MCP server from your own systems. Its tools show up here, and you decide which ones the agent may use.", actionTitle: "Connect a server") {
+                        EmptyState(symbol: "wrench.and.screwdriver", title: String(localized: "Give the agent tools"), message: String(localized: "Connect an MCP server from your own systems. Its tools show up here, and you decide which ones the agent may use."), actionTitle: String(localized: "Connect a server")) {
                             editing = McpServerEdit()
                         }
                         VStack(alignment: .leading, spacing: 6) {
-                            AgentTip(text: "Tools that change things ask the visitor first by default")
-                            AgentTip(text: "Limit tools to visitors whose identity your site verified")
+                            AgentTip(text: String(localized: "Tools that change things ask the visitor first by default"))
+                            AgentTip(text: String(localized: "Limit tools to visitors whose identity your site verified"))
                         }
                         .padding(.bottom, 20)
                     }
                 }
             } else {
-                AccountSection(title: list.count == 1 ? "1 server" : "\(list.count) servers", footer: "\(list.reduce(0) { $0 + $1.toolsOn }) of 64 tools on") {
+                AccountSection(title: list.count == 1 ? String(localized: "1 server") : String(localized: "\(list.count) servers"), footer: String(localized: "\(list.reduce(0) { $0 + $1.toolsOn }) of 64 tools on")) {
                     ForEach(Array(list.enumerated()), id: \.element.id) { index, server in
                         if index > 0 { AccountDivider() }
                         McpServerRow(server: server)
@@ -169,7 +169,7 @@ enum McpActions {
             let saved: McpServer = try await api.post("v1/ai/mcp-servers/\(server.id)/sync")
             env.agent.upsert(saved)
             Haptics.success()
-            env.toasts.show(saved.tools.count == 1 ? "Synced, 1 tool" : "Synced, \(saved.tools.count) tools", kind: .success)
+            env.toasts.show(saved.tools.count == 1 ? String(localized: "Synced, 1 tool") : String(localized: "Synced, \(saved.tools.count) tools"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -181,7 +181,7 @@ enum McpActions {
         do {
             let answer: JSONValue = try await api.post("v1/ai/mcp-servers/\(server.id)/oauth/start")
             guard let raw = answer["url"]?.string, let url = URL(string: raw), url.scheme == "https" || url.scheme == "http" else {
-                env.toasts.show("Couldn't start the sign-in", kind: .error)
+                env.toasts.show(String(localized: "Couldn't start the sign-in"), kind: .error)
                 return nil
             }
             return url
@@ -192,7 +192,7 @@ enum McpActions {
     }
 
     static func delete(_ server: McpServer, env: AppEnvironment, after: @escaping @MainActor () -> Void = {}) -> AccountConfirm {
-        AccountConfirm(title: "Delete this server?", message: "The agent loses access to the tools of \(server.name). Stored credentials are removed and revoked where the server supports it.", confirmTitle: "Delete server") {
+        AccountConfirm(title: String(localized: "Delete this server?"), message: String(localized: "The agent loses access to the tools of \(server.name). Stored credentials are removed and revoked where the server supports it."), confirmTitle: String(localized: "Delete server")) {
             guard let api = env.agent.api else { return }
             do {
                 try await api.delete("v1/ai/mcp-servers/\(server.id)")
@@ -223,7 +223,7 @@ private struct McpClientsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            AgentGroupTitle(title: "Connect AI clients to opendesk", hint: "opendesk is an MCP server too. Claude, Cursor, VS Code or any MCP client can search tickets, reply and update them, with the scopes of an API key.")
+            AgentGroupTitle(title: String(localized: "Connect AI clients to opendesk"), hint: String(localized: "opendesk is an MCP server too. Claude, Cursor, VS Code or any MCP client can search tickets, reply and update them, with the scopes of an API key."))
             Panel(padding: 14) {
                 VStack(alignment: .leading, spacing: 12) {
                     Button {
@@ -282,11 +282,11 @@ extension ToolsSettings {
                 if let server = store.servers.value.first(where: { $0.id == id }) {
                     page(server)
                 } else if store.servers.loaded {
-                    AccountPage(title: "Tools") {
-                        EmptyState(symbol: "questionmark.circle", title: "This server isn't here any more", message: "It may have been deleted.").padding(.top, 60)
+                    AccountPage(title: String(localized: "Tools")) {
+                        EmptyState(symbol: "questionmark.circle", title: String(localized: "This server isn't here any more"), message: String(localized: "It may have been deleted.")).padding(.top, 60)
                     }
                 } else {
-                    AccountPage(title: "Tools") { Panel { SkeletonRows(count: 3) } }
+                    AccountPage(title: String(localized: "Tools")) { Panel { SkeletonRows(count: 3) } }
                 }
             }
             .task { if !store.servers.loaded { await store.loadServers() } }
@@ -332,7 +332,7 @@ extension ToolsSettings {
                     .background(Tone.amber.soft, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 }
                 Panel {
-                    AccountToggleRow(symbol: "power", tone: .green, title: "Use \(server.name)", isOn: Binding(get: { server.enabled }, set: { on in Task { await McpActions.patch(server, ["enabled": .bool(on)], env: env) } }))
+                    AccountToggleRow(symbol: "power", tone: .green, title: String(localized: "Use \(server.name)"), isOn: Binding(get: { server.enabled }, set: { on in Task { await McpActions.patch(server, ["enabled": .bool(on)], env: env) } }))
                     AccountDivider()
                     AccountRow(symbol: "key", tone: .gray, title: server.authText, subtitle: server.lastSyncedAt.map { "Synced \(Format.relLong($0))" })
                 }
@@ -352,7 +352,7 @@ extension ToolsSettings {
                         .buttonStyle(ChipButtonStyle())
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Tools").padding(.horizontal, 4)
+                    SectionLabel(String(localized: "Tools")).padding(.horizontal, 4)
                     if server.tools.isEmpty {
                         Panel {
                             Text(server.status == "connected" ? "This server doesn't offer any tools." : "Tools appear after you connect")
@@ -484,15 +484,15 @@ private struct McpServerEditor: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("A remote MCP server over HTTPS. opendesk lists its tools and sends who the visitor is with every call.")
                         .font(ODFont.callout).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
-                    AgentField(label: "Name", text: $name, prompt: "Orders", hint: "Shown to your team and used in tool names.", max: 60, problem: tried ? nameProblem : nil)
-                    AgentField(label: "Server address", text: $url, prompt: "https://api.example.com/mcp", hint: "The MCP endpoint, usually ending in /mcp.", problem: tried ? urlProblem : nil, keyboard: .URL)
+                    AgentField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Orders"), hint: String(localized: "Shown to your team and used in tool names."), max: 60, problem: tried ? nameProblem : nil)
+                    AgentField(label: String(localized: "Server address"), text: $url, prompt: "https://api.example.com/mcp", hint: String(localized: "The MCP endpoint, usually ending in /mcp."), problem: tried ? urlProblem : nil, keyboard: .URL)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Authentication").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                         AccountSegmented(options: ["none", "bearer", "header", "oauth"], selection: $kind, label: { ["none": "None", "bearer": "Bearer", "header": "Header", "oauth": "OAuth"][$0] ?? $0 })
                         Text(authHint).font(ODFont.footnote).foregroundStyle(Theme.fg3).fixedSize(horizontal: false, vertical: true)
                     }
                     if kind == "header" {
-                        AgentField(label: "Header name", text: $headerName, prompt: "X-Api-Key", problem: tried ? headerProblem : nil, keyboard: .URL)
+                        AgentField(label: String(localized: "Header name"), text: $headerName, prompt: String(localized: "X-Api-Key"), problem: tried ? headerProblem : nil, keyboard: .URL)
                     }
                     if kind == "bearer" || kind == "header" { secret }
                 }
@@ -545,7 +545,7 @@ private struct McpServerEditor: View {
                 ODTextField(label: label, text: kind == "bearer" ? $token : $headerValue, secure: true, contentType: .password, keyboard: .asciiCapable)
                 Text(replacing ? "The stored value is replaced when you save." : "Stored encrypted. It isn't shown again.")
                     .font(ODFont.footnote).foregroundStyle(Theme.fg3)
-                if tried, secretMissing { FormError(text: "Enter a value") }
+                if tried, secretMissing { FormError(text: String(localized: "Enter a value")) }
             }
         }
     }
@@ -616,13 +616,13 @@ private struct McpServerEditor: View {
             let saved: McpServer
             if let server = edit.server {
                 saved = try await api.patch("v1/ai/mcp-servers/\(server.id)", body: JSONValue.object(body))
-                env.toasts.show("Connection saved", kind: .success)
+                env.toasts.show(String(localized: "Connection saved"), kind: .success)
             } else {
                 saved = try await api.post("v1/ai/mcp-servers", body: JSONValue.object(body))
                 if saved.status == "needs_auth" || kind == "oauth" {
-                    env.toasts.show("\(saved.name) asks you to sign in. Connect to finish.")
+                    env.toasts.show(String(localized: "\(saved.name) asks you to sign in. Connect to finish."))
                 } else {
-                    env.toasts.show(saved.tools.count == 1 ? "\(saved.name) connected with 1 tool" : "\(saved.name) connected with \(saved.tools.count) tools", kind: .success)
+                    env.toasts.show(saved.tools.count == 1 ? String(localized: "\(saved.name) connected with 1 tool") : String(localized: "\(saved.name) connected with \(saved.tools.count) tools"), kind: .success)
                 }
             }
             env.agent.upsert(saved)
@@ -697,14 +697,14 @@ private struct McpToolTest: View {
                         }
                         ForEach(fields) { field in fieldView(field) }
                     } else {
-                        AccountTextEditor(label: "Arguments", text: $raw, prompt: "{}", minHeight: 140, mono: true)
+                        AccountTextEditor(label: String(localized: "Arguments"), text: $raw, prompt: "{}", minHeight: 140, mono: true)
                         if let problem = jsonProblem { FormError(text: problem) }
                     }
-                    AgentField(label: "Visitor email (optional)", text: $email, prompt: "ada@example.com", keyboard: .emailAddress)
+                    AgentField(label: String(localized: "Visitor email (optional)"), text: $email, prompt: "ada@example.com", keyboard: .emailAddress)
                     Panel {
-                        AccountToggleRow(title: "Verified", isOn: $verified)
+                        AccountToggleRow(title: String(localized: "Verified"), isOn: $verified)
                     }
-                    Button { Task { await run() } } label: { ButtonLabel(title: "Run", busy: busy, symbol: "play.fill") }
+                    Button { Task { await run() } } label: { ButtonLabel(title: String(localized: "Run"), busy: busy, symbol: "play.fill") }
                         .buttonStyle(InkButtonStyle())
                         .disabled(busy || args == nil || !missing.isEmpty)
                     if let result {

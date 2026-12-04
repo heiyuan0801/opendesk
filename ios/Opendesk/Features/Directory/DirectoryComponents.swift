@@ -139,7 +139,7 @@ struct DirectoryLabelsRow: View {
                     HStack(spacing: 4) {
                         Image(systemName: tags.isEmpty ? "plus" : "tag")
                             .font(.system(size: 9.5, weight: .semibold))
-                        Text(tags.isEmpty ? "Add label" : "Labels")
+                        Text(tags.isEmpty ? String(localized: "Add label") : String(localized: "Labels"))
                             .font(ODFont.sans(11.5, weight: .medium))
                     }
                     .foregroundStyle(Theme.fg3)
@@ -152,7 +152,7 @@ struct DirectoryLabelsRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(TapScaleStyle())
-                .accessibilityLabel(tags.isEmpty ? "Add label" : "Edit labels")
+                .accessibilityLabel(tags.isEmpty ? String(localized: "Add label") : String(localized: "Edit labels"))
             }
         }
         .motion(Motion.snappy, value: tags.map(\.id))
@@ -341,7 +341,7 @@ struct DirectoryNotes: View {
                 }
                 .buttonStyle(TapScaleStyle(scale: 0.98))
             } else {
-                Panel(padding: 14) { DirectoryNone(text: "No notes") }
+                Panel(padding: 14) { DirectoryNone(text: String(localized: "No notes")) }
             }
         } else {
             Button(action: onEdit) {
@@ -444,13 +444,13 @@ enum DirectoryFieldText {
             let labels = ids.map { id in field.options.first { $0.id == id }?.label ?? id }
             return labels.isEmpty ? nil : labels.joined(separator: ", ")
         case .checkbox:
-            return value.bool == true ? "Yes" : "No"
+            return value.bool == true ? String(localized: "Yes") : String(localized: "No")
         case .date:
             guard let raw = value.string, let date = date(raw) else { return value.displayText }
             return date.formatted(.dateTime.month(.abbreviated).day().year())
         case .user:
             guard let id = value.string else { return nil }
-            return members.first { $0.id == id }?.user.name ?? "Someone"
+            return members.first { $0.id == id }?.user.name ?? String(localized: "Someone")
         default:
             let text = value.displayText ?? ""
             return text.isEmpty ? nil : text

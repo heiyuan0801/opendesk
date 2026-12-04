@@ -36,12 +36,8 @@ final class SignInFlow: Identifiable {
         let target = instance
         guard target.isConfigured else { return }
         do {
-            let (resolved, config) = try await InstanceResolver().check(target)
+            let config = try await InstanceResolver().authConfig(for: target.apiURL)
             guard target == instance else { return }
-            if resolved != target {
-                useInstance(resolved, config: config)
-                return
-            }
             authConfig = config
             authConfigError = nil
         } catch {
@@ -54,7 +50,6 @@ final class SignInFlow: Identifiable {
     func useInstance(_ next: Instance, config: AuthConfig?) {
         if let fixed = Instance.fixedHosted, next != fixed { return }
         instance = next
-        if Instance.fixedHosted == nil, !adding { Preferences.instance = next.isConfigured ? next : nil }
         authConfig = config
         authConfigError = nil
         api = APIClient(instance: next)

@@ -27,13 +27,13 @@ enum TicketFieldValue {
             guard let raw = value.string, let date = day(raw) else { return value.string }
             return date.formatted(.dateTime.day().month(.abbreviated).year())
         case .checkbox:
-            return value.bool == true ? "Yes" : "No"
+            return value.bool == true ? String(localized: "Yes") : String(localized: "No")
         case .number:
             if let number = value.double { return number.formatted(.number.grouping(.automatic)) }
             return value.string
         case .user:
             guard let id = value.string else { return nil }
-            return members.first { $0.id == id }?.user.name ?? "Someone"
+            return members.first { $0.id == id }?.user.name ?? String(localized: "Someone")
         default:
             guard let text = value.string ?? value.displayText, !text.isEmpty else { return nil }
             return text
@@ -134,7 +134,7 @@ struct FieldValueEditor: View {
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
             case .user:
                 Panel {
-                    choice(title: "Nobody", selected: value?.string == nil) { value = nil } leading: {
+                    choice(title: String(localized: "Nobody"), selected: value?.string == nil) { value = nil } leading: {
                         Image(systemName: "minus").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.fg4).frame(width: 24)
                     }
                     ForEach(members) { member in

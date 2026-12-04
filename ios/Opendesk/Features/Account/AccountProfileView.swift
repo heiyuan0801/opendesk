@@ -15,7 +15,7 @@ struct AccountProfileView: View {
     @State private var resent = false
 
     var body: some View {
-        AccountPage(title: "Profile") {
+        AccountPage(title: String(localized: "Profile")) {
             photoHeader
             nameSection
             emailSection
@@ -83,12 +83,12 @@ struct AccountProfileView: View {
             defer { photo = nil }
             do {
                 guard let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-                    env.toasts.show("That photo couldn't be read. Try another one.", kind: .error)
+                    env.toasts.show(String(localized: "That photo couldn't be read. Try another one."), kind: .error)
                     return
                 }
                 try await store.uploadAvatar(image)
                 Haptics.success()
-                env.toasts.show("Photo updated", kind: .success)
+                env.toasts.show(String(localized: "Photo updated"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -99,7 +99,7 @@ struct AccountProfileView: View {
         Task {
             do {
                 try await store.removeAvatar()
-                env.toasts.show("Photo removed", kind: .success)
+                env.toasts.show(String(localized: "Photo removed"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -115,10 +115,10 @@ struct AccountProfileView: View {
 
     private var nameSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ODTextField(label: "Name", text: $name, prompt: "Your name", contentType: .name, submitLabel: .done) { saveName() }
+            ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Your name"), contentType: .name, submitLabel: .done) { saveName() }
             if nameChanged {
                 Button(action: saveName) {
-                    ButtonLabel(title: "Save name", busy: savingName)
+                    ButtonLabel(title: String(localized: "Save name"), busy: savingName)
                 }
                 .buttonStyle(InkButtonStyle(height: 42))
                 .disabled(savingName)
@@ -135,7 +135,7 @@ struct AccountProfileView: View {
             do {
                 try await store.updateName(name)
                 Haptics.success()
-                env.toasts.show("Name saved", kind: .success)
+                env.toasts.show(String(localized: "Name saved"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -148,7 +148,7 @@ struct AccountProfileView: View {
     private var emailSection: some View {
         let user = env.session.user
         let verified = user?.emailVerified == true
-        return AccountSection(title: "Email", footer: "Sign-in and notification emails go here. To change it, use the web app.") {
+        return AccountSection(title: String(localized: "Email"), footer: String(localized: "Sign-in and notification emails go here. To change it, use the web app.")) {
             AccountRow(symbol: "envelope", tone: .blue, title: user?.email ?? "") {
                 TonePill(text: verified ? "Confirmed" : "Not confirmed", tone: verified ? .green : .amber) {
                     Image(systemName: verified ? "checkmark.seal.fill" : "exclamationmark.circle").font(.system(size: 10, weight: .semibold))
@@ -157,7 +157,7 @@ struct AccountProfileView: View {
             if !verified {
                 AccountDivider()
                 Button(action: resend) {
-                    AccountRow(symbol: "paperplane", tone: .gray, title: resent ? "Sent. Check your inbox" : "Send the confirmation email again") {
+                    AccountRow(symbol: "paperplane", tone: .gray, title: resent ? String(localized: "Sent. Check your inbox") : String(localized: "Send the confirmation email again")) {
                         if resending { ProgressView().controlSize(.small) }
                     }
                 }
@@ -207,7 +207,7 @@ struct AccountMemberProfileSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                SectionLabel("Profile for customers")
+                SectionLabel(String(localized: "Profile for customers"))
                 Text("What customers see of you in \(workspaceName). It fills the sender details in signatures and replies.")
                     .font(ODFont.footnote)
                     .foregroundStyle(Theme.fg3)
@@ -218,13 +218,13 @@ struct AccountMemberProfileSection: View {
                 Panel { SkeletonRows(count: 2) }
             } else {
                 VStack(alignment: .leading, spacing: 14) {
-                    ODTextField(label: "Job title", text: $draft.title, prompt: "Support specialist", contentType: .jobTitle)
+                    ODTextField(label: String(localized: "Job title"), text: $draft.title, prompt: String(localized: "Support specialist"), contentType: .jobTitle)
                     HStack(spacing: 10) {
-                        ODTextField(label: "Phone", text: $draft.phone, prompt: "+1 555 010 0199", contentType: .telephoneNumber, keyboard: .phonePad)
-                        ODTextField(label: "Pronouns", text: $draft.pronouns, prompt: "she/her")
+                        ODTextField(label: String(localized: "Phone"), text: $draft.phone, prompt: "+1 555 010 0199", contentType: .telephoneNumber, keyboard: .phonePad)
+                        ODTextField(label: String(localized: "Pronouns"), text: $draft.pronouns, prompt: String(localized: "she/her"))
                             .frame(maxWidth: 130)
                     }
-                    AccountTextEditor(label: "Personal signature", text: $signature, prompt: "Jane Cooper, Support", minHeight: 96)
+                    AccountTextEditor(label: String(localized: "Personal signature"), text: $signature, prompt: String(localized: "Jane Cooper, Support"), minHeight: 96)
                     Text("Added to your email replies. When the team or address has a signature of its own, yours shows only where it asks for it.")
                         .font(ODFont.footnote)
                         .foregroundStyle(Theme.fg3)
@@ -233,7 +233,7 @@ struct AccountMemberProfileSection: View {
                         HStack(spacing: 10) {
                             Button("Discard") { reset() }
                                 .buttonStyle(OutlineButtonStyle(height: 42))
-                            Button(action: save) { ButtonLabel(title: "Save profile", busy: saving) }
+                            Button(action: save) { ButtonLabel(title: String(localized: "Save profile"), busy: saving) }
                                 .buttonStyle(InkButtonStyle(height: 42))
                                 .disabled(saving)
                         }
@@ -271,7 +271,7 @@ struct AccountMemberProfileSection: View {
                 try await store.saveProfile(next)
                 reset()
                 Haptics.success()
-                env.toasts.show("Profile saved", kind: .success)
+                env.toasts.show(String(localized: "Profile saved"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }

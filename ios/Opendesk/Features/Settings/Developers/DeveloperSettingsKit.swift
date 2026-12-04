@@ -14,7 +14,7 @@ struct DevNoAccess: View {
 
     var body: some View {
         AccountPage(title: title) {
-            EmptyState(symbol: "lock", title: "Admins only", message: "Ask a workspace admin if you need to change \(what).")
+            EmptyState(symbol: "lock", title: String(localized: "Admins only"), message: String(localized: "Ask a workspace admin if you need to change \(what)."))
                 .padding(.top, 60)
         }
     }
@@ -249,7 +249,7 @@ struct DevCopyField: View {
             }
             .buttonStyle(TapScaleStyle(scale: 0.9))
             .padding(.top, multiline ? 6 : 0)
-            .accessibilityLabel(copied ? "Copied" : "Copy")
+            .accessibilityLabel(copied ? String(localized: "Copied") : String(localized: "Copy"))
         }
         .padding(.leading, 12)
         .padding(.trailing, 6)
@@ -435,7 +435,7 @@ struct DevPrivateTeamsField: View {
         Group {
             if !teams.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    DevFieldLabel(title: "Private teams")
+                    DevFieldLabel(title: String(localized: "Private teams"))
                     Panel {
                         ForEach(Array(teams.enumerated()), id: \.element.id) { index, team in
                             if index > 0 { Hairline(inset: 14) }

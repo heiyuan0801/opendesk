@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ticket_media_photos_videos">"Fotos und Videos"</string>
+    <string name="ticket_media_files">"Dateien"</string>
+    <string name="ticket_media_photo">"Foto"</string>
+    <string name="ticket_media_video">"Video"</string>
+    <string name="ticket_media_upload_failed">"Upload fehlgeschlagen"</string>
+    <string name="ticket_media_limit">"Du kannst bis zu %1$d Dateien anhängen."</string>
+    <string name="ticket_media_preview_unavailable">"Für diesen Anhang ist keine Vorschau verfügbar."</string>
+    <string name="ticket_media_remove">"%1$s entfernen"</string>
+    <string name="ticket_media_count">"Anhänge (%1$d)"</string>
+    <string name="ticket_media_translate_reply">"Antwort übersetzen"</string>
+    <string name="ticket_media_customer_language">"Kundensprache"</string>
+    <string name="ticket_media_choose_reply_language">"Wähle die Sprache der Antwort."</string>
+    <string name="ticket_media_translation_unavailable">"Übersetzungen sind in diesem Arbeitsbereich nicht verfügbar."</string>
+</resources>

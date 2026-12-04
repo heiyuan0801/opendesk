@@ -29,12 +29,12 @@ struct LabelEditorSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 AccountSheetHeader(
-                    title: label == nil ? "New label" : "Edit label",
-                    subtitle: label == nil ? "Agents can add it to tickets right away." : nil
+                    title: label == nil ? String(localized: "New label") : String(localized: "Edit label"),
+                    subtitle: label == nil ? String(localized: "Agents can add it to tickets right away.") : nil
                 ) { dismiss() }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    ODTextField(label: "Name", text: $draft.name, prompt: "billing", submitLabel: .done)
+                    ODTextField(label: String(localized: "Name"), text: $draft.name, prompt: String(localized: "billing"), submitLabel: .done)
                     HStack(spacing: 8) {
                         Text("Preview").font(ODFont.footnote).foregroundStyle(Theme.fg4)
                         InboxTagChip(name: draft.trimmed.isEmpty ? "Preview" : draft.trimmed, tone: shownColor, muted: draft.trimmed.isEmpty)
@@ -48,7 +48,7 @@ struct LabelEditorSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    AccountTextEditor(label: "Description", text: $draft.description, prompt: "Questions about invoices, refunds and payment methods", minHeight: 80)
+                    AccountTextEditor(label: String(localized: "Description"), text: $draft.description, prompt: String(localized: "Questions about invoices, refunds and payment methods"), minHeight: 80)
                     Text("Optional. Shown in pickers so everyone uses the label the same way.")
                         .font(ODFont.footnote)
                         .foregroundStyle(Theme.fg3)
@@ -57,7 +57,7 @@ struct LabelEditorSheet: View {
                 if !store.groups.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         InboxMenuField(
-                            label: "Group",
+                            label: String(localized: "Group"),
                             value: store.group(draft.groupID)?.name ?? "No group",
                             tone: store.group(draft.groupID)?.color
                         ) {
@@ -82,7 +82,7 @@ struct LabelEditorSheet: View {
                 }
 
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: label == nil ? "Create label" : "Save label", busy: saving) }
+                Button(action: save) { ButtonLabel(title: label == nil ? String(localized: "Create label") : String(localized: "Save label"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(draft.trimmed.isEmpty || nameProblem != nil || draft.scopes.isEmpty || saving)
             }
@@ -137,7 +137,7 @@ struct LabelEditorSheet: View {
             do {
                 let saved = try await store.save(draft, existing: label)
                 Haptics.success()
-                env.toasts.show(label == nil ? "Label \u{201C}\(saved.name)\u{201D} created" : "Label saved", kind: .success)
+                env.toasts.show(label == nil ? String(localized: "Label \u{201C}\(saved.name)\u{201D} created") : String(localized: "Label saved"), kind: .success)
                 dismiss()
             } catch {
                 Haptics.error()
@@ -163,17 +163,17 @@ struct LabelGroupEditorSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 AccountSheetHeader(
-                    title: group == nil ? "New group" : "Edit group",
-                    subtitle: "Groups keep related labels together, like Type or Plan."
+                    title: group == nil ? String(localized: "New group") : String(localized: "Edit group"),
+                    subtitle: String(localized: "Groups keep related labels together, like Type or Plan.")
                 ) { dismiss() }
-                ODTextField(label: "Name", text: $draft.name, prompt: "Type", submitLabel: .done)
+                ODTextField(label: String(localized: "Name"), text: $draft.name, prompt: String(localized: "Type"), submitLabel: .done)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Colour (optional)").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                     InboxToneGrid(selection: $draft.color, allowsNone: true)
                 }
-                InboxSwitchBox(title: "One label at a time", hint: "A record holds one label from this group at a time.", isOn: $draft.exclusive)
+                InboxSwitchBox(title: String(localized: "One label at a time"), hint: String(localized: "A record holds one label from this group at a time."), isOn: $draft.exclusive)
                 FormError(text: error)
-                Button(action: save) { ButtonLabel(title: group == nil ? "Create group" : "Save group", busy: saving) }
+                Button(action: save) { ButtonLabel(title: group == nil ? String(localized: "Create group") : String(localized: "Save group"), busy: saving) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(saving)
             }
@@ -227,18 +227,18 @@ struct LabelMergeSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             AccountSheetHeader(
-                title: "Merge label",
-                subtitle: "Everything labelled \(label.name) gets the label you choose instead, and \(label.name) is deleted."
+                title: String(localized: "Merge label"),
+                subtitle: String(localized: "Everything labelled \(label.name) gets the label you choose instead, and \(label.name) is deleted.")
             ) { dismiss() }
             HStack(spacing: 10) {
                 InboxTagChip(name: label.name, tone: label.color)
                 Image(systemName: "arrow.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg4)
                 Spacer(minLength: 0)
             }
-            InboxPickerField(label: "Merge into", title: "Choose a label", options: options, value: into, placeholder: "Choose a label") { into = $0 }
+            InboxPickerField(label: String(localized: "Merge into"), title: String(localized: "Choose a label"), options: options, value: into, placeholder: String(localized: "Choose a label")) { into = $0 }
             FormError(text: error)
             Spacer(minLength: 0)
-            Button(action: merge) { ButtonLabel(title: "Merge", busy: busy) }
+            Button(action: merge) { ButtonLabel(title: String(localized: "Merge"), busy: busy) }
                 .buttonStyle(AccountDangerButtonStyle())
                 .disabled(into == nil || busy)
                 .opacity(into == nil ? 0.5 : 1)

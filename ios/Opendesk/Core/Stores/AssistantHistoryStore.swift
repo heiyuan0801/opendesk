@@ -37,7 +37,7 @@ final class AssistantHistoryStore {
     /// The renamed session, or the error's message when the rename didn't stick.
     func rename(_ id: String, to title: String) async -> Result<AssistantSession, AssistantHistoryError> {
         let trimmed = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
-        guard let index = sessions.firstIndex(where: { $0.id == id }), !trimmed.isEmpty else { return .failure(AssistantHistoryError(message: "Give the conversation a name.")) }
+        guard let index = sessions.firstIndex(where: { $0.id == id }), !trimmed.isEmpty else { return .failure(AssistantHistoryError(message: String(localized: "Give the conversation a name."))) }
         let before = sessions[index]
         sessions[index].title = trimmed
         struct Body: Encodable, Sendable { let title: String }

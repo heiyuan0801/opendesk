@@ -11,13 +11,13 @@ struct AccountPhoneView: View {
     private var push: PushManager { env.push }
 
     var body: some View {
-        AccountPage(title: "This \(AppInfo.device)") {
+        AccountPage(title: String(localized: "This \(AppInfo.device)")) {
             AccountPushStatusCard(asking: asking, ask: ask)
             if push.mode != .off, let device = push.device {
                 mutes(device)
             }
             AccountSection {
-                AccountLinkRow(route: .notifications, subtitle: "Email, phone and desktop for every device")
+                AccountLinkRow(route: .notifications, subtitle: String(localized: "Email, phone and desktop for every device"))
             }
         }
         .task {
@@ -38,8 +38,8 @@ struct AccountPhoneView: View {
 
     private func mutes(_ device: PushDevice) -> some View {
         AccountSection(
-            title: "On this \(AppInfo.device)",
-            footer: "Turning a type off here mutes it on this \(AppInfo.device) only. Your other devices and email follow Notifications."
+            title: String(localized: "On this \(AppInfo.device)"),
+            footer: String(localized: "Turning a type off here mutes it on this \(AppInfo.device) only. Your other devices and email follow Notifications.")
         ) {
             ForEach(Array(kinds.enumerated()), id: \.element) { index, kind in
                 if index > 0 { AccountDivider() }
@@ -85,22 +85,22 @@ struct AccountPushStatusCard: View {
     private var state: Status {
         let host = env.session.instance.displayHost
         if push.mode == .off {
-            return Status(symbol: "bell.slash", tone: .gray, title: "This server doesn't send push notifications",
-                         message: "\(host) isn't set up to reach phones. You still see everything in Notifications while the app is open.")
+            return Status(symbol: "bell.slash", tone: .gray, title: String(localized: "This server doesn't send push notifications"),
+                         message: String(localized: "\(host) isn't set up to reach phones. You still see everything in Notifications while the app is open."))
         }
         switch push.authorization {
         case .denied:
-            return Status(symbol: "bell.slash", tone: .amber, title: "Notifications are off for opendesk",
-                         message: "Allow them in Settings to hear about assignments, mentions and replies.", action: "Open Settings")
+            return Status(symbol: "bell.slash", tone: .amber, title: String(localized: "Notifications are off for opendesk"),
+                         message: String(localized: "Allow them in Settings to hear about assignments, mentions and replies."), action: "Open Settings")
         case .notDetermined:
-            return Status(symbol: "bell.badge", tone: .blue, title: "Get notified on this \(AppInfo.device)",
-                         message: "Know when a ticket is assigned to you, someone mentions you, or a customer replies.", action: "Turn on notifications")
+            return Status(symbol: "bell.badge", tone: .blue, title: String(localized: "Get notified on this \(AppInfo.device)"),
+                         message: String(localized: "Know when a ticket is assigned to you, someone mentions you, or a customer replies."), action: "Turn on notifications")
         default:
             let via = push.mode == .relay
                 ? "\(host) sends them through the opendesk push relay to Apple."
                 : "\(host) sends them to Apple directly."
             let device = push.device.map { " This \(AppInfo.device) is registered as \u{201C}\($0.name ?? "iPhone")\u{201D}." } ?? ""
-            return Status(symbol: "bell.badge.fill", tone: .green, title: "Notifications are on", message: via + device)
+            return Status(symbol: "bell.badge.fill", tone: .green, title: String(localized: "Notifications are on"), message: via + device)
         }
     }
 

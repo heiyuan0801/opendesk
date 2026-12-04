@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_push_checking">"Verificando notificações em segundo plano…"</string>
+    <string name="android_push_active">"As notificações em segundo plano estão ativadas para esta conta."</string>
+    <string name="android_push_permission">"Permita as notificações do HeyKefu nas configurações do Android."</string>
+    <string name="android_push_unavailable">"As notificações em segundo plano estão indisponíveis nesta instalação."</string>
+    <string name="android_push_failed">"Não foi possível registrar o celular. Verifique a conexão e o Google Play Services."</string>
+    <string name="android_push_retry">"Atualizar registro"</string>
+</resources>

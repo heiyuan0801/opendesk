@@ -14,13 +14,13 @@ struct WebhooksSettings: View {
         if env.session.isAdmin {
             page
         } else {
-            DevNoAccess(title: "Webhooks", what: "webhooks")
+            DevNoAccess(title: String(localized: "Webhooks"), what: "webhooks")
         }
     }
 
     private var page: some View {
         let hooks = store.hooks
-        return AccountPage(title: "Webhooks", spacing: 18) {
+        return AccountPage(title: String(localized: "Webhooks"), spacing: 18) {
             Text("Get a signed HTTPS request whenever something changes. Failed deliveries are retried with backoff.")
                 .font(ODFont.footnote)
                 .foregroundStyle(Theme.fg3)
@@ -73,13 +73,13 @@ struct WebhooksSettings: View {
         let rate = attempts.isEmpty ? nil : Int((Double(attempts.count - failed) / Double(attempts.count) * 100).rounded())
         let count = { (state: WebhookHealth) in healths.filter { $0 == state }.count }
         return DevSummaryStrip(items: [
-            .init(label: "Active", value: String(count(.active)), tone: count(.active) > 0 ? .green : nil),
-            .init(label: "Failing", value: String(count(.failing)), tone: count(.failing) > 0 ? .red : nil),
-            .init(label: "Paused", value: String(count(.paused)), tone: count(.paused) > 0 ? .amber : nil),
+            .init(label: String(localized: "Active"), value: String(count(.active)), tone: count(.active) > 0 ? .green : nil),
+            .init(label: String(localized: "Failing"), value: String(count(.failing)), tone: count(.failing) > 0 ? .red : nil),
+            .init(label: String(localized: "Paused"), value: String(count(.paused)), tone: count(.paused) > 0 ? .amber : nil),
             .init(
-                label: "Delivered",
+                label: String(localized: "Delivered"),
                 value: rate.map { "\($0)%" } ?? "–",
-                hint: attempts.isEmpty ? "No attempts yet" : "Of the last \(Format.plural(attempts.count, "attempt"))"
+                hint: attempts.isEmpty ? String(localized: "No attempts yet") : String(localized: "Of the last \(Format.plural(attempts.count, "attempt"))")
             ),
         ])
     }
@@ -89,9 +89,9 @@ struct WebhooksSettings: View {
             VStack(spacing: 6) {
                 EmptyState(
                     symbol: "point.3.connected.trianglepath.dotted",
-                    title: "No webhooks yet",
-                    message: "Send ticket and contact events to your own systems as they happen.",
-                    actionTitle: "New webhook"
+                    title: String(localized: "No webhooks yet"),
+                    message: String(localized: "Send ticket and contact events to your own systems as they happen."),
+                    actionTitle: String(localized: "New webhook")
                 ) { editing = WebhookEdit(hook: nil) }
                 VStack(alignment: .leading, spacing: 8) {
                     tip("checkmark.shield", "Every delivery is signed with your secret")
@@ -171,18 +171,18 @@ struct WebhooksSettings: View {
             do {
                 try await store.setEnabled(hook.id, on)
             } catch {
-                env.toasts.show("Couldn't update the webhook", kind: .error)
+                env.toasts.show(String(localized: "Couldn't update the webhook"), kind: .error)
             }
         }
     }
 
     private func askDelete(_ hook: WebhookRecord) {
-        confirm = AccountConfirm(title: "Delete this webhook?", message: "Deliveries to \(hook.url) stop right away.", confirmTitle: "Delete webhook") {
+        confirm = AccountConfirm(title: String(localized: "Delete this webhook?"), message: String(localized: "Deliveries to \(hook.url) stop right away."), confirmTitle: String(localized: "Delete webhook")) {
             do {
                 try await store.remove(hook.id)
                 Haptics.success()
             } catch {
-                env.toasts.show("Couldn't delete the webhook", kind: .error)
+                env.toasts.show(String(localized: "Couldn't delete the webhook"), kind: .error)
             }
         }
     }
@@ -220,14 +220,14 @@ struct WebhookDetailView: View {
 
     var body: some View {
         if !env.session.isAdmin {
-            DevNoAccess(title: "Webhook", what: "webhooks")
+            DevNoAccess(title: String(localized: "Webhook"), what: "webhooks")
         } else {
             let hook = store.hook(hookID)
-            AccountPage(title: "Webhook", spacing: 20) {
+            AccountPage(title: String(localized: "Webhook"), spacing: 20) {
                 if let hook {
                     content(hook)
                 } else if store.loaded {
-                    EmptyState(symbol: "point.3.connected.trianglepath.dotted", title: "Webhook not found", message: "It may have been deleted.", actionTitle: "Back to webhooks") { back() }
+                    EmptyState(symbol: "point.3.connected.trianglepath.dotted", title: String(localized: "Webhook not found"), message: String(localized: "It may have been deleted."), actionTitle: String(localized: "Back to webhooks")) { back() }
                         .padding(.top, 40)
                 } else {
                     Panel { SkeletonRows(count: 4) }
@@ -282,7 +282,7 @@ struct WebhookDetailView: View {
         .padding(.horizontal, 4)
 
         AccountSection {
-            AccountRow(symbol: "dot.radiowaves.left.and.right", tone: health.tone, title: "Webhook active") {
+            AccountRow(symbol: "dot.radiowaves.left.and.right", tone: health.tone, title: String(localized: "Webhook active")) {
                 HStack(spacing: 10) {
                     DevStatePill(text: health.title, tone: health.tone)
                     Toggle("Webhook active", isOn: Binding(get: { hook.enabled }, set: { setEnabled(hook, $0) }))
@@ -292,7 +292,7 @@ struct WebhookDetailView: View {
             }
             AccountDivider()
             Button(action: { test(hook) }) {
-                AccountRow(symbol: "paperplane", title: "Send test event", subtitle: hook.verified ? nil : "Verify the address first.") {
+                AccountRow(symbol: "paperplane", title: String(localized: "Send test event"), subtitle: hook.verified ? nil : String(localized: "Verify the address first.")) {
                     if testing { ProgressView().controlSize(.small) } else { Chevron() }
                 }
             }
@@ -308,8 +308,8 @@ struct WebhookDetailView: View {
         stats(all)
 
         AccountSection(
-            title: "Events",
-            footer: hook.allEvents ? "Every event in the catalog, including new ones." : "\(Format.plural(hook.events.count, "event")) subscribed"
+            title: String(localized: "Events"),
+            footer: hook.allEvents ? String(localized: "Every event in the catalog, including new ones.") : String(localized: "\(Format.plural(hook.events.count, "event")) subscribed")
         ) {
             FlowLayout(spacing: 5) {
                 if hook.allEvents {
@@ -355,10 +355,10 @@ struct WebhookDetailView: View {
         let timed = all.compactMap(\.durationMS)
         let avg = timed.isEmpty ? nil : Int((Double(timed.reduce(0, +)) / Double(timed.count)).rounded())
         return DevSummaryStrip(items: [
-            .init(label: "Delivered", value: rate.map { "\($0)%" } ?? "–", tone: rate.map { $0 >= 95 ? .green : $0 >= 80 ? .amber : .red }),
-            .init(label: "Failed", value: String(failed), tone: failed > 0 ? .red : nil),
-            .init(label: "Avg response", value: avg.map { "\($0) ms" } ?? "–"),
-            .init(label: "Last delivery", value: all.first.map { Format.relShort($0.createdAt) } ?? "–", hint: all.first?.eventType),
+            .init(label: String(localized: "Delivered"), value: rate.map { "\($0)%" } ?? "–", tone: rate.map { $0 >= 95 ? .green : $0 >= 80 ? .amber : .red }),
+            .init(label: String(localized: "Failed"), value: String(failed), tone: failed > 0 ? .red : nil),
+            .init(label: String(localized: "Avg response"), value: avg.map { "\($0) ms" } ?? "–"),
+            .init(label: String(localized: "Last delivery"), value: all.first.map { Format.relShort($0.createdAt) } ?? "–", hint: all.first?.eventType),
         ])
     }
 
@@ -368,7 +368,7 @@ struct WebhookDetailView: View {
         let rows = all.filter { filter == .all || $0.status == .failed }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Recent deliveries")
+                SectionLabel(String(localized: "Recent deliveries"))
                 if store.deliveriesLoading.contains(hook.id) { ProgressView().controlSize(.mini) }
             }
             .padding(.horizontal, 4)
@@ -384,9 +384,9 @@ struct WebhookDetailView: View {
                     SkeletonRows(count: 4)
                 } else if rows.isEmpty {
                     if filter == .failed {
-                        EmptyState(symbol: "checkmark.circle", title: "No failed deliveries", message: "Everything recent went through.")
+                        EmptyState(symbol: "checkmark.circle", title: String(localized: "No failed deliveries"), message: String(localized: "Everything recent went through."))
                     } else {
-                        EmptyState(symbol: "paperplane", title: "No deliveries yet", message: "Send a test event to check your endpoint.")
+                        EmptyState(symbol: "paperplane", title: String(localized: "No deliveries yet"), message: String(localized: "Send a test event to check your endpoint."))
                     }
                 } else {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, delivery in
@@ -404,7 +404,7 @@ struct WebhookDetailView: View {
             do {
                 try await store.setEnabled(hook.id, on)
             } catch {
-                env.toasts.show("Couldn't update the webhook", kind: .error)
+                env.toasts.show(String(localized: "Couldn't update the webhook"), kind: .error)
             }
         }
     }
@@ -415,24 +415,24 @@ struct WebhookDetailView: View {
             do {
                 try await store.test(hook.id)
                 Haptics.success()
-                env.toasts.show("Test event sent. webhook.test is on its way.", kind: .success)
+                env.toasts.show(String(localized: "Test event sent. webhook.test is on its way."), kind: .success)
             } catch {
                 Haptics.error()
-                env.toasts.show(Toast(message: "Couldn't send the test event: \(error.userMessage)", kind: .error), seconds: 4.5)
+                env.toasts.show(Toast(message: String(localized: "Couldn't send the test event: \(error.userMessage)"), kind: .error), seconds: 4.5)
             }
             testing = false
         }
     }
 
     private func askDelete(_ hook: WebhookRecord) {
-        confirm = AccountConfirm(title: "Delete this webhook?", message: "Deliveries to \(hook.url) stop right away.", confirmTitle: "Delete webhook") {
+        confirm = AccountConfirm(title: String(localized: "Delete this webhook?"), message: String(localized: "Deliveries to \(hook.url) stop right away."), confirmTitle: String(localized: "Delete webhook")) {
             do {
                 try await store.remove(hook.id)
                 Haptics.success()
-                env.toasts.show("Webhook deleted", kind: .success)
+                env.toasts.show(String(localized: "Webhook deleted"), kind: .success)
                 back()
             } catch {
-                env.toasts.show("Couldn't delete the webhook", kind: .error)
+                env.toasts.show(String(localized: "Couldn't delete the webhook"), kind: .error)
             }
         }
     }
@@ -483,7 +483,7 @@ struct WebhookVerifySection: View {
     @State private var resending = false
 
     var body: some View {
-        AccountSection(title: "Verify this address") {
+        AccountSection(title: String(localized: "Verify this address")) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("No events go out until the address shows it wants them. opendesk sent it a webhook.verification event with a challenge. Answer that request with the challenge as the response body and it is verified at once, or enter the challenge it received here.")
                     .font(ODFont.footnote)
@@ -501,7 +501,7 @@ struct WebhookVerifySection: View {
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
                 HStack(spacing: 10) {
-                    Button(action: verify) { ButtonLabel(title: "Verify", busy: verifying) }
+                    Button(action: verify) { ButtonLabel(title: String(localized: "Verify"), busy: verifying) }
                         .buttonStyle(InkButtonStyle(height: 42))
                         .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty || verifying)
                     Button(action: resend) {
@@ -527,11 +527,11 @@ struct WebhookVerifySection: View {
                 let hook = try await WebhooksStore.shared.verify(hook.id, code: challenge)
                 if hook.verified {
                     Haptics.success()
-                    env.toasts.show("Webhook verified", kind: .success)
+                    env.toasts.show(String(localized: "Webhook verified"), kind: .success)
                 }
             } catch {
                 Haptics.error()
-                env.toasts.show(Toast(message: "Couldn't verify the webhook: \(error.userMessage)", kind: .error), seconds: 4.5)
+                env.toasts.show(Toast(message: String(localized: "Couldn't verify the webhook: \(error.userMessage)"), kind: .error), seconds: 4.5)
             }
             verifying = false
         }
@@ -544,13 +544,13 @@ struct WebhookVerifySection: View {
                 let hook = try await WebhooksStore.shared.verify(hook.id, code: nil)
                 if hook.verified {
                     Haptics.success()
-                    env.toasts.show("Webhook verified", kind: .success)
+                    env.toasts.show(String(localized: "Webhook verified"), kind: .success)
                 } else {
-                    env.toasts.show(Toast(message: "New challenge sent. Enter it here once it arrives."), seconds: 4.5)
+                    env.toasts.show(Toast(message: String(localized: "New challenge sent. Enter it here once it arrives.")), seconds: 4.5)
                 }
             } catch {
                 Haptics.error()
-                env.toasts.show(Toast(message: "Couldn't verify the webhook: \(error.userMessage)", kind: .error), seconds: 4.5)
+                env.toasts.show(Toast(message: String(localized: "Couldn't verify the webhook: \(error.userMessage)"), kind: .error), seconds: 4.5)
             }
             resending = false
         }

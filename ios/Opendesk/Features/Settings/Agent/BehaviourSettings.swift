@@ -21,7 +21,7 @@ struct BehaviourSettings: View {
         let store = env.agent
         let base = store.config?.behaviour ?? AgentBehaviour()
         let dirty = started && edit != base
-        AccountPage(title: "Behaviour", spacing: 22) {
+        AccountPage(title: String(localized: "Behaviour"), spacing: 22) {
             AgentIntro(text: "How the AI agent answers chat widget visitors: what it knows, which model it uses and where it stops.")
             if store.config == nil {
                 if let error = store.configError {
@@ -31,7 +31,7 @@ struct BehaviourSettings: View {
                 }
             } else {
                 if !store.aiOn {
-                    AgentOffNotice(title: "AI is off for this workspace.", message: "The agent can't answer anyone until AI is on.", action: "Open AI settings")
+                    AgentOffNotice(title: String(localized: "AI is off for this workspace."), message: String(localized: "The agent can't answer anyone until AI is on."), action: "Open AI settings")
                 }
                 actions(store, dirty: dirty)
                 Panel {
@@ -54,19 +54,19 @@ struct BehaviourSettings: View {
                 }
                 bots(store)
                 VStack(alignment: .leading, spacing: 8) {
-                    AgentGroupTitle(title: "Model and limits", hint: "A larger model answers harder questions and costs more per reply.")
+                    AgentGroupTitle(title: String(localized: "Model and limits"), hint: String(localized: "A larger model answers harder questions and costs more per reply."))
                     Panel {
-                        AgentModelRow(title: "Agent model", subtitle: "Each reply costs what it uses on this model, so a pricier model or a longer conversation costs more.", model: $edit.widgetModel)
+                        AgentModelRow(title: String(localized: "Agent model"), subtitle: String(localized: "Each reply costs what it uses on this model, so a pricier model or a longer conversation costs more."), model: $edit.widgetModel)
                         AccountDivider()
-                        AccountRow(symbol: "arrow.left.arrow.right", tone: .violet, title: "Replies per conversation", subtitle: "After this many replies in one conversation the agent hands off to your team.") {
+                        AccountRow(symbol: "arrow.left.arrow.right", tone: .violet, title: String(localized: "Replies per conversation"), subtitle: String(localized: "After this many replies in one conversation the agent hands off to your team.")) {
                             AgentStepper(value: $edit.widgetMaxReplies, range: 1 ... 100)
                         }
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    AgentGroupTitle(title: "Guardrails", hint: "Where the agent stops, and how much it may spend.")
+                    AgentGroupTitle(title: String(localized: "Guardrails"), hint: String(localized: "Where the agent stops, and how much it may spend."))
                     Panel(padding: 14) {
-                        AgentChipEditor(label: "Topics to decline", hint: "The agent politely declines these and offers a person instead.", items: $edit.widgetBlockedTopics, max: 20, prompt: "Legal advice", empty: "No blocked topics yet.", check: BotLimits.topicProblem)
+                        AgentChipEditor(label: String(localized: "Topics to decline"), hint: String(localized: "The agent politely declines these and offers a person instead."), items: $edit.widgetBlockedTopics, max: 20, prompt: String(localized: "Legal advice"), empty: "No blocked topics yet.", check: BotLimits.topicProblem)
                     }
                     Panel(padding: 14) {
                         VStack(alignment: .leading, spacing: 8) {
@@ -77,7 +77,7 @@ struct BehaviourSettings: View {
                         }
                     }
                     Panel {
-                        AccountToggleRow(symbol: "envelope.badge", tone: .blue, title: "Ask for an email before handing off", subtitle: "When the visitor hasn't shared an email, the agent asks for one so your team can follow up.", isOn: $edit.widgetCollectEmail)
+                        AccountToggleRow(symbol: "envelope.badge", tone: .blue, title: String(localized: "Ask for an email before handing off"), subtitle: String(localized: "When the visitor hasn't shared an email, the agent asks for one so your team can follow up."), isOn: $edit.widgetCollectEmail)
                     }
                 }
                 email(store)
@@ -131,7 +131,7 @@ struct BehaviourSettings: View {
     private func bots(_ store: AgentStore) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                AgentGroupTitle(title: "Bots", hint: "Who answers your customers: their name, look and personality. Rules on this page apply to every bot.")
+                AgentGroupTitle(title: String(localized: "Bots"), hint: String(localized: "Who answers your customers: their name, look and personality. Rules on this page apply to every bot."))
                 Spacer()
                 Button("Manage bots") { env.router.accountPath.append(.setting(.bots)) }
                     .buttonStyle(ChipButtonStyle())
@@ -168,7 +168,7 @@ struct BehaviourSettings: View {
         let answering = store.mailboxes.value.filter(\.aiAnswers)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                AgentGroupTitle(title: "Email", hint: "Mailboxes where \(store.assistantName) answers customer emails. Turn it on or off in each mailbox's settings.")
+                AgentGroupTitle(title: String(localized: "Email"), hint: String(localized: "Mailboxes where \(store.assistantName) answers customer emails. Turn it on or off in each mailbox's settings."))
                 Spacer()
                 Button("Open mailboxes") { env.router.accountPath.append(.setting(.mailboxes)) }
                     .buttonStyle(ChipButtonStyle())
@@ -185,7 +185,7 @@ struct BehaviourSettings: View {
                     ForEach(Array(answering.enumerated()), id: \.element.id) { index, mailbox in
                         if index > 0 { AccountDivider() }
                         SettingsDetailLink(page: .mailboxes, id: mailbox.id) {
-                            AccountRow(symbol: "tray", tone: .blue, title: mailbox.name.isEmpty ? mailbox.email : mailbox.name, subtitle: mailbox.outsideHours ? "\(mailbox.email) · Outside business hours" : mailbox.email) {
+                            AccountRow(symbol: "tray", tone: .blue, title: mailbox.name.isEmpty ? mailbox.email : mailbox.name, subtitle: mailbox.outsideHours ? String(localized: "\(mailbox.email) · Outside business hours") : mailbox.email) {
                                 HStack(spacing: 8) {
                                     TonePill(text: mailbox.sends ? "Sends automatically" : "Draft for review", tone: mailbox.sends ? .violet : .gray)
                                     Chevron()
@@ -204,7 +204,7 @@ struct BehaviourSettings: View {
         do {
             try await store.saveBehaviour(edit)
             Haptics.success()
-            env.toasts.show("Agent settings saved", kind: .success)
+            env.toasts.show(String(localized: "Agent settings saved"), kind: .success)
         } catch {
             env.toasts.error(error)
         }

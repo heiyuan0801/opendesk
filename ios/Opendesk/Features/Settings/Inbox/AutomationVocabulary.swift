@@ -15,21 +15,21 @@ enum AutomationTrigger: String, LenientEnum, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .ticketCreated: "A ticket is created"
-        case .customerReplied: "The customer replies"
-        case .agentReplied: "An agent replies"
-        case .ticketUpdated: "A ticket is updated"
-        case .callEnded: "A call ends"
+        case .ticketCreated: String(localized: "A ticket is created")
+        case .customerReplied: String(localized: "The customer replies")
+        case .agentReplied: String(localized: "An agent replies")
+        case .ticketUpdated: String(localized: "A ticket is updated")
+        case .callEnded: String(localized: "A call ends")
         }
     }
 
     var short: String {
         switch self {
-        case .ticketCreated: "Ticket created"
-        case .customerReplied: "Customer replied"
-        case .agentReplied: "Agent replied"
-        case .ticketUpdated: "Ticket updated"
-        case .callEnded: "Call ended"
+        case .ticketCreated: String(localized: "Ticket created")
+        case .customerReplied: String(localized: "Customer replied")
+        case .agentReplied: String(localized: "Agent replied")
+        case .ticketUpdated: String(localized: "Ticket updated")
+        case .callEnded: String(localized: "Call ended")
         }
     }
 
@@ -70,29 +70,29 @@ enum AutomationVocabulary {
 
     static func fieldTitle(_ field: String) -> String {
         switch field {
-        case "subject": "Subject"
-        case "body": "Message text"
-        case "from_email": "Sender email"
-        case "channel": "Channel"
-        case "mailbox_id": "Mailbox"
-        case "priority": "Priority"
-        case "severity": "Severity"
-        case "status": "Status"
-        case "tag": "Label"
-        case "received_at": "Address written to"
-        case "team_id": "Team"
-        case "brand_id": "Brand"
-        case "widget_id": "Chat widget"
-        case "assignee_id": "Assignee"
-        case "call_outcome": "Call outcome"
-        case "call_direction": "Call direction"
-        case "call_time": "Call time"
-        case "call_missed_reason": "Missed call reason"
-        case "call_line": "Call line"
-        case "call_tag": "Call label"
-        case "time": "Business hours"
-        case "sentiment": "Sentiment"
-        case "ai_decide": "Ask Ollie a yes/no question"
+        case "subject": String(localized: "Subject")
+        case "body": String(localized: "Message text")
+        case "from_email": String(localized: "Sender email")
+        case "channel": String(localized: "Channel")
+        case "mailbox_id": String(localized: "Mailbox")
+        case "priority": String(localized: "Priority")
+        case "severity": String(localized: "Severity")
+        case "status": String(localized: "Status")
+        case "tag": String(localized: "Label")
+        case "received_at": String(localized: "Address written to")
+        case "team_id": String(localized: "Team")
+        case "brand_id": String(localized: "Brand")
+        case "widget_id": String(localized: "Chat widget")
+        case "assignee_id": String(localized: "Assignee")
+        case "call_outcome": String(localized: "Call outcome")
+        case "call_direction": String(localized: "Call direction")
+        case "call_time": String(localized: "Call time")
+        case "call_missed_reason": String(localized: "Missed call reason")
+        case "call_line": String(localized: "Call line")
+        case "call_tag": String(localized: "Call label")
+        case "time": String(localized: "Business hours")
+        case "sentiment": String(localized: "Sentiment")
+        case "ai_decide": String(localized: "Ask Ollie a yes/no question")
         default: field
         }
     }
@@ -113,14 +113,14 @@ enum AutomationVocabulary {
 
     static func opTitle(_ op: String) -> String {
         switch op {
-        case "contains": "contains"
-        case "not_contains": "doesn't contain"
-        case "equals", "eq": "is"
-        case "not_equals": "is not"
-        case "gt": "is above"
-        case "lt": "is below"
-        case "any": "contains any of"
-        case "none": "contains none of"
+        case "contains": String(localized: "contains")
+        case "not_contains": String(localized: "doesn't contain")
+        case "equals", "eq": String(localized: "is")
+        case "not_equals": String(localized: "is not")
+        case "gt": String(localized: "is above")
+        case "lt": String(localized: "is below")
+        case "any": String(localized: "contains any of")
+        case "none": String(localized: "contains none of")
         default: op
         }
     }
@@ -156,16 +156,16 @@ enum AutomationVocabulary {
 
     // MARK: Fixed values
 
-    static let callOutcomes: [(String, String)] = [("missed", "Missed"), ("voicemail", "Voicemail"), ("answered", "Answered")]
-    static let callDirections: [(String, String)] = [("inbound", "Inbound"), ("outbound", "Outbound")]
-    static let callTimes: [(String, String)] = [("outside_business_hours", "Outside business hours"), ("business_hours", "Within business hours")]
+    static let callOutcomes: [(String, String)] = [("missed", String(localized: "Missed")), ("voicemail", String(localized: "Voicemail")), ("answered", String(localized: "Answered"))]
+    static let callDirections: [(String, String)] = [("inbound", String(localized: "Inbound")), ("outbound", String(localized: "Outbound"))]
+    static let callTimes: [(String, String)] = [("outside_business_hours", String(localized: "Outside business hours")), ("business_hours", String(localized: "Within business hours"))]
     static let callReasons: [(String, String)] = [
-        ("out_of_opening_hours", "Outside opening hours"), ("no_available_agent", "No teammate available"),
-        ("agents_did_not_answer", "Nobody answered"), ("abandoned_in_ivr", "Hung up in the menu"),
-        ("abandoned_in_classic", "Hung up while waiting"), ("short_abandoned", "Hung up quickly"), ("no_answer", "Not answered"),
-        ("busy", "Line busy"), ("cancelled", "Hung up before an answer"), ("abandon", "Hung up in the queue"), ("failed", "Call failed"),
+        ("out_of_opening_hours", String(localized: "Outside opening hours")), ("no_available_agent", String(localized: "No teammate available")),
+        ("agents_did_not_answer", String(localized: "Nobody answered")), ("abandoned_in_ivr", String(localized: "Hung up in the menu")),
+        ("abandoned_in_classic", String(localized: "Hung up while waiting")), ("short_abandoned", String(localized: "Hung up quickly")), ("no_answer", String(localized: "Not answered")),
+        ("busy", String(localized: "Line busy")), ("cancelled", String(localized: "Hung up before an answer")), ("abandon", String(localized: "Hung up in the queue")), ("failed", String(localized: "Call failed")),
     ]
-    static let sentiments: [(String, String)] = [("positive", "Positive"), ("neutral", "Neutral"), ("negative", "Negative"), ("frustrated", "Frustrated")]
+    static let sentiments: [(String, String)] = [("positive", String(localized: "Positive")), ("neutral", String(localized: "Neutral")), ("negative", String(localized: "Negative")), ("frustrated", String(localized: "Frustrated"))]
 
     static func placeholder(for field: String) -> String {
         switch field {
@@ -204,27 +204,27 @@ enum AutomationVocabulary {
     static func fieldOpTitle(_ op: String, type: CustomField.Kind?) -> String {
         if type == .date {
             switch op {
-            case "gt": return "is after"
-            case "gte": return "is on or after"
-            case "lt": return "is before"
-            case "lte": return "is on or before"
+            case "gt": return String(localized: "is after")
+            case "gte": return String(localized: "is on or after")
+            case "lt": return String(localized: "is before")
+            case "lte": return String(localized: "is on or before")
             default: break
             }
         }
         switch op {
-        case "eq": return "is"
-        case "ne": return "is not"
-        case "contains": return "contains"
-        case "not_contains": return "doesn't contain"
-        case "gt": return "is more than"
-        case "gte": return "is at least"
-        case "lt": return "is less than"
-        case "lte": return "is at most"
-        case "any": return "is any of"
-        case "all": return "has all of"
-        case "none": return "is none of"
-        case "set": return "is set"
-        case "not_set": return "is empty"
+        case "eq": return String(localized: "is")
+        case "ne": return String(localized: "is not")
+        case "contains": return String(localized: "contains")
+        case "not_contains": return String(localized: "doesn't contain")
+        case "gt": return String(localized: "is more than")
+        case "gte": return String(localized: "is at least")
+        case "lt": return String(localized: "is less than")
+        case "lte": return String(localized: "is at most")
+        case "any": return String(localized: "is any of")
+        case "all": return String(localized: "has all of")
+        case "none": return String(localized: "is none of")
+        case "set": return String(localized: "is set")
+        case "not_set": return String(localized: "is empty")
         default: return op
         }
     }

@@ -80,8 +80,7 @@ final class SessionStore {
             }
         }
         #endif
-        if let saved = Preferences.instance, saved.isConfigured, saved.usesAllowedTransport { return saved }
-        return Instance.bundledDefault ?? .unconfigured
+        return .unconfigured
     }
 
     // MARK: Roles

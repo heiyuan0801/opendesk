@@ -11,22 +11,22 @@ struct TeamsSettings: View {
     private var meID: String { env.session.user?.id ?? "" }
 
     var body: some View {
-        AccountPage(title: "Teams") {
+        AccountPage(title: String(localized: "Teams")) {
             if store.loaded {
-                if !admin { SettingsReadOnlyNote(text: "Only admins can create and edit teams. You can join and leave open teams.") }
+                if !admin { SettingsReadOnlyNote(text: String(localized: "Only admins can create and edit teams. You can join and leave open teams.")) }
                 if store.teams.isEmpty {
                     Panel {
                         EmptyState(
                             symbol: "person.3",
-                            title: "No teams yet",
-                            message: "Teams group people around the tickets they handle, such as Support or Billing. Each gets its own inbox, hours and assignment.",
-                            actionTitle: admin ? "New team" : nil,
+                            title: String(localized: "No teams yet"),
+                            message: String(localized: "Teams group people around the tickets they handle, such as Support or Billing. Each gets its own inbox, hours and assignment."),
+                            actionTitle: admin ? String(localized: "New team") : nil,
                             action: admin ? { creating = true } : nil
                         )
                     }
                 } else {
                     if admin {
-                        Button { creating = true } label: { ButtonLabel(title: "New team", symbol: "plus") }
+                        Button { creating = true } label: { ButtonLabel(title: String(localized: "New team"), symbol: "plus") }
                             .buttonStyle(InkButtonStyle())
                     }
                     list
@@ -269,9 +269,9 @@ struct WSTeamDetail: View {
     private var meID: String { env.session.user?.id ?? "" }
 
     var body: some View {
-        AccountPage(title: store.team?.name ?? "Team") {
+        AccountPage(title: store.team?.name ?? String(localized: "Team")) {
             if let team = store.team {
-                if !admin { SettingsReadOnlyNote(text: "Only admins can edit teams.") }
+                if !admin { SettingsReadOnlyNote(text: String(localized: "Only admins can edit teams.")) }
                 overview(team)
                 general
                 membersSection
@@ -282,7 +282,7 @@ struct WSTeamDetail: View {
                 addresses(team)
                 if admin { danger(team) }
             } else if store.missing {
-                EmptyState(symbol: "person.3", title: "This team is gone", message: "It was deleted, or it's a private team you're not on.")
+                EmptyState(symbol: "person.3", title: String(localized: "This team is gone"), message: String(localized: "It was deleted, or it's a private team you're not on."))
             } else if let error = store.error {
                 ErrorState(message: error) { Task { await store.load(id: id) } }
             } else {
@@ -309,7 +309,7 @@ struct WSTeamDetail: View {
             .presentationCornerRadius(Theme.Radius.sheet)
         }
         .sheet(isPresented: $pickingZone) {
-            WSTimeZonePicker(title: "Timezone", selection: store.draft.hours.timezone) { store.draft.hours.timezone = $0 }
+            WSTimeZonePicker(title: String(localized: "Timezone"), selection: store.draft.hours.timezone) { store.draft.hours.timezone = $0 }
         }
         .sheet(item: $editingDay) { day in
             WSDayHoursSheet(day: day, ranges: Binding(
@@ -332,7 +332,7 @@ struct WSTeamDetail: View {
             if let team = store.team {
                 WSDeleteTeamSheet(team: team, others: env.directory.teams.filter { $0.id != team.id }) { moveTo in
                     try await store.delete(moveTo: moveTo)
-                    env.toasts.show("Team deleted", kind: .success)
+                    env.toasts.show(String(localized: "Team deleted"), kind: .success)
                     dismiss()
                 }
                 .presentationDetents([.medium, .large])
@@ -349,23 +349,23 @@ struct WSTeamDetail: View {
         return VStack(spacing: 12) {
             Panel {
                 WSSummaryStrip(items: [
-                    .init(label: "Members", value: "\(team.memberIDs.count)"),
-                    .init(label: "Open", value: "\(team.openCount)", tone: .blue),
-                    .init(label: "Unassigned", value: "\(team.unassignedCount)", tone: team.unassignedCount > 0 ? .amber : .gray),
+                    .init(label: String(localized: "Members"), value: "\(team.memberIDs.count)"),
+                    .init(label: String(localized: "Open"), value: "\(team.openCount)", tone: .blue),
+                    .init(label: String(localized: "Unassigned"), value: "\(team.unassignedCount)", tone: team.unassignedCount > 0 ? .amber : .gray),
                 ])
             }
             HStack(spacing: 10) {
                 Button {
                     env.inbox.setScope(.team(team.id, .unassigned))
                     env.router.show(.tickets, [])
-                } label: { ButtonLabel(title: "Open inbox", symbol: "tray") }
+                } label: { ButtonLabel(title: String(localized: "Open inbox"), symbol: "tray") }
                     .buttonStyle(OutlineButtonStyle(height: 40))
                 if isMember {
-                    Button { askLeave(team) } label: { ButtonLabel(title: "Leave team", symbol: "rectangle.portrait.and.arrow.right") }
+                    Button { askLeave(team) } label: { ButtonLabel(title: String(localized: "Leave team"), symbol: "rectangle.portrait.and.arrow.right") }
                         .buttonStyle(OutlineButtonStyle(height: 40))
                         .disabled(!env.session.canWrite)
                 } else if !team.isPrivate || admin {
-                    Button { Task { await join() } } label: { ButtonLabel(title: "Join team", symbol: "person.badge.plus") }
+                    Button { Task { await join() } } label: { ButtonLabel(title: String(localized: "Join team"), symbol: "person.badge.plus") }
                         .buttonStyle(OutlineButtonStyle(height: 40))
                         .disabled(!env.session.canWrite)
                 }
@@ -374,10 +374,10 @@ struct WSTeamDetail: View {
     }
 
     private var general: some View {
-        AccountSection(title: "General") {
-            WSPanelField(label: "Name", text: $store.draft.name, prompt: "Support", disabled: !admin, counter: 60)
+        AccountSection(title: String(localized: "General")) {
+            WSPanelField(label: String(localized: "Name"), text: $store.draft.name, prompt: String(localized: "Support"), disabled: !admin, counter: 60)
             AccountDivider(tiles: false)
-            WSPanelField(label: "Description", text: $store.draft.description, prompt: "What this team handles", axis: .vertical, disabled: !admin, counter: 280)
+            WSPanelField(label: String(localized: "Description"), text: $store.draft.description, prompt: String(localized: "What this team handles"), axis: .vertical, disabled: !admin, counter: 280)
             AccountDivider(tiles: false)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Colour").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
@@ -394,9 +394,9 @@ struct WSTeamDetail: View {
             if rank(a.role) != rank(b.role) { return rank(a.role) < rank(b.role) }
             return (byID[a.userID]?.user.name ?? "").localizedCaseInsensitiveCompare(byID[b.userID]?.user.name ?? "") == .orderedAscending
         }
-        return AccountSection(title: "Members", footer: "Leads manage the team's tickets. Members are assigned tickets. Observers see the team's tickets without being assigned any.") {
+        return AccountSection(title: String(localized: "Members"), footer: String(localized: "Leads manage the team's tickets. Members are assigned tickets. Observers see the team's tickets without being assigned any.")) {
             if list.isEmpty {
-                AccountRow(symbol: "person.3", title: "No one yet", subtitle: "Add people so the team's tickets reach someone.")
+                AccountRow(symbol: "person.3", title: String(localized: "No one yet"), subtitle: String(localized: "Add people so the team's tickets reach someone."))
             }
             ForEach(Array(list.enumerated()), id: \.element.userID) { index, membership in
                 if index > 0 { Hairline(inset: 56) }
@@ -405,7 +405,7 @@ struct WSTeamDetail: View {
             if admin {
                 Hairline(inset: 0)
                 Button { adding = true } label: {
-                    AccountRow(symbol: "plus", tone: .blue, title: "Add people")
+                    AccountRow(symbol: "plus", tone: .blue, title: String(localized: "Add people"))
                 }
                 .buttonStyle(RowPressStyle())
             }
@@ -448,13 +448,13 @@ struct WSTeamDetail: View {
     }
 
     private var privacy: some View {
-        AccountSection(title: "Visibility") {
+        AccountSection(title: String(localized: "Visibility")) {
             AccountToggleRow(
                 symbol: "lock", tone: .violet,
-                title: "Private team",
+                title: String(localized: "Private team"),
                 subtitle: store.draft.isPrivate
-                    ? "Only the team's members and admins see its tickets. Everyone else gets a not found."
-                    : "Everyone in the workspace sees this team's tickets.",
+                    ? String(localized: "Only the team's members and admins see its tickets. Everyone else gets a not found.")
+                    : String(localized: "Everyone in the workspace sees this team's tickets."),
                 isOn: Binding(get: { store.draft.isPrivate }, set: { next in askPrivacy(next) }),
                 disabled: !admin
             )
@@ -463,11 +463,11 @@ struct WSTeamDetail: View {
 
     private func askPrivacy(_ next: Bool) {
         confirm = AccountConfirm(
-            title: next ? "Make this team private?" : "Open this team to everyone?",
+            title: next ? String(localized: "Make this team private?") : String(localized: "Open this team to everyone?"),
             message: next
-                ? "Its tickets disappear for everyone who isn't on the team or an admin, including from their views, search and reports. Takes effect when you save."
-                : "Everyone in the workspace will see this team's tickets. Takes effect when you save.",
-            confirmTitle: next ? "Make private" : "Make open",
+                ? String(localized: "Its tickets disappear for everyone who isn't on the team or an admin, including from their views, search and reports. Takes effect when you save.")
+                : String(localized: "Everyone in the workspace will see this team's tickets. Takes effect when you save."),
+            confirmTitle: next ? String(localized: "Make private") : String(localized: "Make open"),
             destructive: false
         ) {
             store.draft.isPrivate = next
@@ -475,7 +475,7 @@ struct WSTeamDetail: View {
     }
 
     private var hoursSection: some View {
-        AccountSection(title: "Business hours", footer: "SLA targets for this team's tickets count only these hours.") {
+        AccountSection(title: String(localized: "Business hours"), footer: String(localized: "SLA targets for this team's tickets count only these hours.")) {
             VStack(alignment: .leading, spacing: 8) {
                 AccountSegmented(options: [false, true], selection: $store.draft.ownHours) { $0 ? "Own hours" : "Workspace hours" }
                     .disabled(!admin)
@@ -488,7 +488,7 @@ struct WSTeamDetail: View {
             if store.draft.ownHours {
                 Hairline(inset: 14)
                 Button { pickingZone = true } label: {
-                    AccountRow(title: "Timezone") { AccountDisclosure(value: store.draft.hours.timezone.replacingOccurrences(of: "_", with: " ")) }
+                    AccountRow(title: String(localized: "Timezone")) { AccountDisclosure(value: store.draft.hours.timezone.replacingOccurrences(of: "_", with: " ")) }
                 }
                 .buttonStyle(RowPressStyle())
                 .disabled(!admin)
@@ -579,9 +579,9 @@ struct WSTeamDetail: View {
 
     private var assignment: some View {
         let workspace = "Workspace (\(WSAssignModes.title(store.workspaceAssign).lowercased()))"
-        return AccountSection(title: "Assignment", footer: WSAssignModes.hint(store.draft.assignMode.isEmpty ? store.workspaceAssign : store.draft.assignMode)) {
+        return AccountSection(title: String(localized: "Assignment"), footer: WSAssignModes.hint(store.draft.assignMode.isEmpty ? store.workspaceAssign : store.draft.assignMode)) {
             WSMenuRow(
-                title: "New tickets",
+                title: String(localized: "New tickets"),
                 options: [""] + WSAssignModes.all,
                 selection: $store.draft.assignMode,
                 label: { $0.isEmpty ? workspace : WSAssignModes.title($0) },
@@ -591,8 +591,8 @@ struct WSTeamDetail: View {
     }
 
     private var signature: some View {
-        AccountSection(title: "Signature", footer: "Added to replies from this team's addresses when the mailbox uses team signatures.") {
-            WSPanelField(label: "Team signature", text: $store.draft.signature, prompt: "The \(store.draft.name.isEmpty ? "Support" : store.draft.name) team", axis: .vertical, disabled: !admin)
+        AccountSection(title: String(localized: "Signature"), footer: String(localized: "Added to replies from this team's addresses when the mailbox uses team signatures.")) {
+            WSPanelField(label: String(localized: "Team signature"), text: $store.draft.signature, prompt: String(localized: "The \(store.draft.name.isEmpty ? "Support" : store.draft.name) team"), axis: .vertical, disabled: !admin)
         }
     }
 
@@ -600,7 +600,7 @@ struct WSTeamDetail: View {
     private func addresses(_ team: WSTeam) -> some View {
         let boxes = store.mailboxes.filter { $0.teamID == team.id || $0.aliasTeams.values.contains(team.id) }
         if !boxes.isEmpty {
-            AccountSection(title: "Addresses", footer: "Email to these addresses lands in this team's inbox.") {
+            AccountSection(title: String(localized: "Addresses"), footer: String(localized: "Email to these addresses lands in this team's inbox.")) {
                 ForEach(Array(boxes.enumerated()), id: \.element.id) { index, box in
                     if index > 0 { AccountDivider() }
                     let aliases = box.aliasTeams.filter { $0.value == team.id }.map(\.key).sorted()
@@ -608,7 +608,7 @@ struct WSTeamDetail: View {
                         AccountRow(
                             symbol: "envelope", tone: .indigo,
                             title: box.teamID == team.id ? box.email : (aliases.first ?? box.email),
-                            subtitle: box.teamID == team.id ? (aliases.isEmpty ? nil : "Also \(aliases.joined(separator: ", "))") : "Alias of \(box.email)"
+                            subtitle: box.teamID == team.id ? (aliases.isEmpty ? nil : "Also \(aliases.joined(separator: ", "))") : String(localized: "Alias of \(box.email)")
                         ) { AccountDisclosure() }
                     }
                 }
@@ -619,7 +619,7 @@ struct WSTeamDetail: View {
     private func danger(_ team: WSTeam) -> some View {
         AccountSection {
             Button { deleting = true } label: {
-                AccountRow(symbol: "trash", tone: .red, title: "Delete team", subtitle: "Its tickets move to another team or to no team.", titleColor: Tone.red.text)
+                AccountRow(symbol: "trash", tone: .red, title: String(localized: "Delete team"), subtitle: String(localized: "Its tickets move to another team or to no team."), titleColor: Tone.red.text)
             }
             .buttonStyle(RowPressStyle())
         }
@@ -632,7 +632,7 @@ struct WSTeamDetail: View {
             do {
                 try await store.save()
                 Haptics.success()
-                env.toasts.show("Team saved", kind: .success)
+                env.toasts.show(String(localized: "Team saved"), kind: .success)
             } catch {
                 Haptics.error()
                 env.toasts.error(error)
@@ -644,7 +644,7 @@ struct WSTeamDetail: View {
         do {
             try await store.join()
             Haptics.success()
-            env.toasts.show("You joined \(store.team?.name ?? "the team")", kind: .success)
+            env.toasts.show(String(localized: "You joined \(store.team?.name ?? "the team")"), kind: .success)
         } catch {
             env.toasts.error(error)
         }
@@ -652,15 +652,15 @@ struct WSTeamDetail: View {
 
     private func askLeave(_ team: WSTeam) {
         confirm = AccountConfirm(
-            title: "Leave \(team.name)?",
+            title: String(localized: "Leave \(team.name)?"),
             message: team.isPrivate && !admin
-                ? "You stop getting its tickets, and as it's private you won't see them anymore."
-                : "You stop getting its tickets. You can join again at any time.",
-            confirmTitle: "Leave team"
+                ? String(localized: "You stop getting its tickets, and as it's private you won't see them anymore.")
+                : String(localized: "You stop getting its tickets. You can join again at any time."),
+            confirmTitle: String(localized: "Leave team")
         ) {
             do {
                 try await store.leave()
-                env.toasts.show("You left \(team.name)", kind: .success)
+                env.toasts.show(String(localized: "You left \(team.name)"), kind: .success)
             } catch {
                 env.toasts.error(error)
             }
@@ -722,22 +722,22 @@ struct WSNewTeamSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                AccountSheetHeader(title: "New team", subtitle: "A team gets its own inbox, hours and assignment.") { dismiss() }
-                ODTextField(label: "Name", text: $name, prompt: "Support", submitLabel: .done)
-                AccountTextEditor(label: "Description", text: $description, prompt: "What this team handles", minHeight: 70)
+                AccountSheetHeader(title: String(localized: "New team"), subtitle: String(localized: "A team gets its own inbox, hours and assignment.")) { dismiss() }
+                ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Support"), submitLabel: .done)
+                AccountTextEditor(label: String(localized: "Description"), text: $description, prompt: String(localized: "What this team handles"), minHeight: 70)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Colour").font(ODFont.sans(13, weight: .medium)).foregroundStyle(Theme.fg2)
                     WSColorSwatches(value: $color)
                 }
                 Panel {
                     VStack(spacing: 0) {
-                        AccountToggleRow(title: "Add me to the team", subtitle: "As its lead.", isOn: $joinIt)
+                        AccountToggleRow(title: String(localized: "Add me to the team"), subtitle: String(localized: "As its lead."), isOn: $joinIt)
                         AccountDivider(tiles: false)
-                        AccountToggleRow(title: "Private team", subtitle: "Only its members and admins see its tickets.", isOn: $isPrivate)
+                        AccountToggleRow(title: String(localized: "Private team"), subtitle: String(localized: "Only its members and admins see its tickets."), isOn: $isPrivate)
                     }
                 }
                 FormError(text: error)
-                Button(action: create) { ButtonLabel(title: "Create team", busy: busy) }
+                Button(action: create) { ButtonLabel(title: String(localized: "Create team"), busy: busy) }
                     .buttonStyle(InkButtonStyle())
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || busy)
             }
@@ -764,7 +764,7 @@ struct WSNewTeamSheet: View {
             do {
                 let team: WSTeam = try await env.session.api.post("v1/teams", body: JSONValue.object(body))
                 Haptics.success()
-                env.toasts.show("Team created", kind: .success)
+                env.toasts.show(String(localized: "Team created"), kind: .success)
                 dismiss()
                 created(team)
             } catch {
@@ -825,7 +825,7 @@ struct WSAddTeamMembers: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Theme.chrome)
-            .searchable(text: $query, prompt: "Search members")
+            .searchable(text: $query, prompt: String(localized: "Search members"))
             .navigationTitle("Add people")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -920,8 +920,8 @@ struct WSHolidaySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            AccountSheetHeader(title: "Add a holiday", subtitle: "The team counts as closed all day.") { dismiss() }
-            ODTextField(label: "Name", text: $name, prompt: "New Year's Day", submitLabel: .done)
+            AccountSheetHeader(title: String(localized: "Add a holiday"), subtitle: String(localized: "The team counts as closed all day.")) { dismiss() }
+            ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "New Year's Day"), submitLabel: .done)
             DatePicker("Day", selection: $date, displayedComponents: .date)
                 .font(ODFont.sans(15.5))
             Button {
@@ -930,7 +930,7 @@ struct WSHolidaySheet: View {
                 let raw = String(format: "%04d-%02d-%02d", parts.year ?? 2026, parts.month ?? 1, parts.day ?? 1)
                 add(WSHoliday(date: raw, name: name.trimmingCharacters(in: .whitespaces)))
                 dismiss()
-            } label: { ButtonLabel(title: "Add holiday") }
+            } label: { ButtonLabel(title: String(localized: "Add holiday")) }
                 .buttonStyle(InkButtonStyle())
             Spacer(minLength: 0)
         }
@@ -954,19 +954,19 @@ struct WSDeleteTeamSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                AccountSheetHeader(title: "Delete \(team.name)?", subtitle: "Members stay in the workspace. Rules and views that use this team stop matching it.") { dismiss() }
+                AccountSheetHeader(title: String(localized: "Delete \(team.name)?"), subtitle: String(localized: "Members stay in the workspace. Rules and views that use this team stop matching it.")) { dismiss() }
                 Panel {
                     WSMenuRow(
-                        title: "Move its tickets to",
+                        title: String(localized: "Move its tickets to"),
                         subtitle: team.openCount > 0 ? wsPlural(team.openCount, "1 open ticket", "\(team.openCount) open tickets") : nil,
                         options: [""] + others.map(\.id),
                         selection: $moveTo,
                         label: { id in id.isEmpty ? "No team" : (others.first { $0.id == id }?.name ?? "Team") }
                     )
                 }
-                ODTextField(label: "Type \(team.name) to confirm", text: $typed, prompt: team.name, submitLabel: .done)
+                ODTextField(label: String(localized: "Type \(team.name) to confirm"), text: $typed, prompt: team.name, submitLabel: .done)
                 FormError(text: error)
-                Button(action: run) { ButtonLabel(title: "Delete team", busy: busy) }
+                Button(action: run) { ButtonLabel(title: String(localized: "Delete team"), busy: busy) }
                     .buttonStyle(AccountDangerButtonStyle())
                     .disabled(typed.trimmingCharacters(in: .whitespaces) != team.name || busy)
             }

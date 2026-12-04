@@ -374,8 +374,8 @@ struct KBCollectionSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    ODTextField(label: "Name", text: $name, prompt: "Billing and plans", submitLabel: .next)
-                    ODTextField(label: "Description", text: $description, prompt: "Shown under the name on the help center", submitLabel: .done) { save() }
+                    ODTextField(label: String(localized: "Name"), text: $name, prompt: String(localized: "Billing and plans"), submitLabel: .next)
+                    ODTextField(label: String(localized: "Description"), text: $description, prompt: String(localized: "Shown under the name on the help center"), submitLabel: .done) { save() }
                     if !trimmed.isEmpty {
                         HStack(spacing: 6) {
                             Image(systemName: "link").font(.system(size: 11))
@@ -386,7 +386,7 @@ struct KBCollectionSheet: View {
                     }
                     FormError(text: error)
                     Button(action: save) {
-                        ButtonLabel(title: draft.collection == nil ? "Create collection" : "Save", busy: saving)
+                        ButtonLabel(title: draft.collection == nil ? String(localized: "Create collection") : String(localized: "Save"), busy: saving)
                     }
                     .buttonStyle(InkButtonStyle())
                     .disabled(trimmed.isEmpty || saving)
@@ -395,7 +395,7 @@ struct KBCollectionSheet: View {
                 .motion(Motion.fade, value: trimmed.isEmpty)
             }
             .background(Theme.chrome)
-            .navigationTitle(draft.collection == nil ? "New collection" : "Rename collection")
+            .navigationTitle(draft.collection == nil ? String(localized: "New collection") : String(localized: "Rename collection"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -418,11 +418,11 @@ struct KBCollectionSheet: View {
             do {
                 if let collection = draft.collection {
                     try await KBStore.shared.updateCollection(collection.id, name: trimmed, description: description)
-                    env.toasts.show("Collection renamed", kind: .success)
+                    env.toasts.show(String(localized: "Collection renamed"), kind: .success)
                 } else {
                     let collection = try await KBStore.shared.createCollection(name: trimmed, description: description)
                     KBStore.shared.collectionID = collection.id
-                    env.toasts.show("Collection created", kind: .success)
+                    env.toasts.show(String(localized: "Collection created"), kind: .success)
                 }
                 Haptics.success()
                 dismiss()

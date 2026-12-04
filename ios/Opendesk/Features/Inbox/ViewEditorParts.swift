@@ -285,8 +285,8 @@ struct ViewExclusionPicker: View {
     enum Kind {
         case contacts, companies
 
-        var title: String { self == .contacts ? "Leave out contacts" : "Leave out companies" }
-        var prompt: String { self == .contacts ? "Search contacts" : "Search companies" }
+        var title: String { self == .contacts ? String(localized: "Leave out contacts") : String(localized: "Leave out companies") }
+        var prompt: String { self == .contacts ? String(localized: "Search contacts") : String(localized: "Search companies") }
     }
 
     struct Choice: Identifiable, Hashable {
@@ -355,7 +355,7 @@ struct ViewExclusionPicker: View {
                             }
                         }
                     } else if !loading, !search.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Text(kind == .contacts ? "No contact matches." : "No company matches.")
+                        Text(kind == .contacts ? String(localized: "No contact matches.") : String(localized: "No company matches."))
                             .font(ODFont.callout)
                             .foregroundStyle(Theme.fg3)
                             .padding(.horizontal, 4)
@@ -425,10 +425,10 @@ struct ViewExclusionPicker: View {
                     switch kind {
                     case .contacts:
                         let contact: Contact? = try? await api.get("v1/contacts/\(id)")
-                        return (index, Choice(id: id, name: contact?.displayName ?? "A removed contact", detail: contact?.email))
+                        return (index, Choice(id: id, name: contact?.displayName ?? String(localized: "A removed contact"), detail: contact?.email))
                     case .companies:
                         let company: Company? = try? await api.get("v1/companies/\(id)")
-                        return (index, Choice(id: id, name: company.map { $0.name.isEmpty ? $0.domain : $0.name } ?? "A removed company", detail: company?.domain))
+                        return (index, Choice(id: id, name: company.map { $0.name.isEmpty ? $0.domain : $0.name } ?? String(localized: "A removed company"), detail: company?.domain))
                     }
                 }
             }
