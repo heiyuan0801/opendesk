@@ -43,8 +43,13 @@ function jsonFor(schema, messages) {
       };
     }
     case "translation": {
-      const text = user.match(/<text[^>]*>([\s\S]*?)<\/text>/)?.[1] ?? "Hola";
-      return { translation: `[es] ${text.trim()}`, source_language: "en" };
+      const text = user.match(/<text[^>]*>([\s\S]*?)<\/text>/)?.[1]?.trim() ?? "";
+      const target = user.match(/Target language: ([\w-]+)\./)?.[1] ?? "und";
+      const spanish = /\bhola\b/i.test(text);
+      if (spanish && /^en\b/i.test(target)) {
+        return { translation: "Hello, I changed my password and still can't sign in.", source_language: "es" };
+      }
+      return { translation: `[${target}] ${text}`, source_language: spanish ? "es" : "en" };
     }
     case "kb_article":
       return {

@@ -43,8 +43,8 @@ export async function run(t) {
     const msg = owner.getByRole("article").filter({ hasText: "Hola, cambié" });
     await msg.hover();
     await msg.getByRole("button", { name: /Translate/ }).click();
-    await owner.getByText(/Translated from/).first().waitFor({ timeout: 15_000 });
-    await owner.getByText("[es]").first().waitFor();
+    await owner.getByText(/Translated from Spanish/).first().waitFor({ timeout: 15_000 });
+    await owner.getByText("Hello, I changed my password and still can't sign in.").first().waitFor();
   });
 
   const editor = owner.getByRole("textbox", { name: "Reply" });
