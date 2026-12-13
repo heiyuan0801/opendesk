@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -15,6 +17,30 @@ import (
 	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/httpx"
 )
+
+type signupGrowth struct {
+	referral   string
+	redemption string
+}
+
+func (s *svc) recordSignupGrowth(ctx context.Context, tx pgx.Tx, uid uuid.UUID, offers signupGrowth) error {
+	if offers.referral != "" {
+		if err := growth.RecordSignup(ctx, tx, uid, offers.referral); err != nil {
+			return err
+		}
+	}
+	if strings.TrimSpace(offers.redemption) == "" {
+		return nil
+	}
+	if s.d.Plan == nil || !s.d.Plan.Billing {
+		return httpx.E(422, "plan_redemption_unavailable", "Plan redemption is currently unavailable.")
+	}
+	err := growth.ClaimSignupPlan(ctx, tx, uid, offers.redemption)
+	if errors.Is(err, growth.ErrInvalidPlanRedemptionCode) {
+		return httpx.E(422, "plan_redemption_invalid", "This plan redemption code is invalid, expired, or fully claimed.")
+	}
+	return err
+}
 
 type referralCampaign struct {
 	ID        uuid.UUID `json:"id"`

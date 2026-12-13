@@ -419,7 +419,7 @@ func (s *svc) logoutTargets(ctx context.Context, q db.Querier, p sessionRef, in 
 			}
 		}
 	}
-	if in.RefreshToken != "" && len(targets) == 0 {
+	if ri.Native && in.RefreshToken != "" && len(targets) == 0 {
 		var r sessionRef
 		err := q.QueryRow(ctx, `SELECT user_id, id FROM sessions WHERE refresh_hash = $1 AND revoked_at IS NULL`,
 			crypto.HashToken(in.RefreshToken)).Scan(&r.uid, &r.sid)

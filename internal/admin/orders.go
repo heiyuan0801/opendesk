@@ -19,7 +19,7 @@ func (s *svc) registerOrders(api huma.API) {
 	op(s, api, huma.Operation{OperationID: "admin-list-orders", Method: http.MethodGet, Path: path, Summary: "List payment orders"},
 		func(ctx context.Context, in *struct {
 			httpx.ListParams
-			Provider string `query:"provider" enum:"stripe,wechat_pay,alipay"`
+			Provider string `query:"provider" enum:"stripe,wechat_pay,alipay,epay"`
 			Status   string `query:"status" enum:"pending,paid,failed,expired,partially_refunded,refunded,refund_pending"`
 		}) (*struct {
 			Body httpx.Page[billing.PaymentOrder]

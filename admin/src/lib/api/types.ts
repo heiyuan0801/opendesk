@@ -30,7 +30,7 @@ export type AdminAuthResult = { access_token: string; expires_in: number; admin:
 
 export type Page<T> = { data: T[]; next_cursor: string | null };
 
-export const ORDER_PROVIDERS = ["stripe", "wechat_pay", "alipay"] as const;
+export const ORDER_PROVIDERS = ["stripe", "wechat_pay", "alipay", "epay"] as const;
 export const ORDER_STATUSES = ["pending", "paid", "failed", "expired", "partially_refunded", "refunded", "refund_pending"] as const;
 export type OrderProvider = (typeof ORDER_PROVIDERS)[number];
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -47,6 +47,8 @@ export type AdminOrder = {
   created_at: string;
   paid_at: string | null;
   provider_reference?: string;
+  pay_type?: "alipay" | "wxpay";
+  ai_usd?: number;
   refundable: boolean;
 };
 export type OrderFilters = { provider?: OrderProvider; status?: OrderStatus };
@@ -70,7 +72,7 @@ export type AdminUserRow = {
 };
 export type AdminSession = {
   id: string;
-  client: "web" | "desktop" | "ios";
+  client: "web" | "desktop" | "ios" | "android";
   ip: string;
   user_agent: string;
   mfa_verified: boolean;

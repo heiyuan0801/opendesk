@@ -8,7 +8,7 @@ interface Props { locale: SiteLocale }
 const { locale } = Astro.props;
 const t = messages(locale);
 
-const cols = [
+const cols: { title: string; contactEmail?: boolean; links: { href?: string; label: string; docsPath?: string }[] }[] = [
   {
     title: t.product,
     links: [
@@ -36,6 +36,7 @@ const cols = [
   },
   {
     title: t.company,
+    contactEmail: true,
     links: [
       { href: '/blog/', label: t.blog },
       { href: '/security/', label: t.security },
@@ -77,6 +78,11 @@ const year = new Date().getFullYear();
                   <a href={l.href} data-brand-docs={l.docsPath} class="text-[14px] text-muted transition-colors hover:text-fg">{l.label}</a>
                 </li>
               ))}
+              {c.contactEmail && (
+                <li data-brand-contact-row hidden>
+                  <a data-brand-contact dir="ltr" class="break-all text-[14px] text-muted transition-colors hover:text-fg"></a>
+                </li>
+              )}
             </ul>
           </div>
         ))}

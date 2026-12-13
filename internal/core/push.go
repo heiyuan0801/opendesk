@@ -26,10 +26,10 @@ import (
 	"github.com/useopendesk/opendesk/internal/push"
 )
 
-// Push to the iPhone app (contracts/native.md "Push") and to browsers ("Web Push"):
+// Push to the phone apps (contracts/native.md "Notifications") and to browsers ("Web Push"):
 // hd.Notify enqueues a PushNotificationArgs in its transaction, reading notifications
 // enqueues a badge update, and these workers deliver them directly over APNs, through the
-// relay, or over Web Push.
+// relay, FCM or Web Push.
 
 const (
 	relayRegisterPerIP   = 30   // per hour
@@ -72,7 +72,7 @@ func (s *svc) instanceKey() ed25519.PrivateKey {
 
 // enqueueBadge queues a badge update for a user with a phone, in tx.
 func (s *svc) enqueueBadge(ctx context.Context, tx pgx.Tx, uid uuid.UUID) error {
-	if s.d.Cfg.PushMode() == "off" {
+	if s.d.Cfg.PushMode() == "off" && s.d.FCM == nil {
 		return nil
 	}
 	var phone bool
@@ -92,9 +92,22 @@ type pushDevice struct {
 }
 
 // liveDevices are the user's phones whose sessions are still signed in.
-func liveDevices(ctx context.Context, q db.Querier, uid uuid.UUID) ([]pushDevice, error) {
+func (s *svc) liveDevices(ctx context.Context, q db.Querier, uid uuid.UUID) ([]pushDevice, error) {
+	modes := make([]string, 0, 2)
+	if s.d.APNs != nil {
+		modes = append(modes, "direct")
+	}
+	if s.push.relay != nil {
+		modes = append(modes, "relay")
+	}
+	if s.d.FCM != nil {
+		modes = append(modes, "fcm")
+	}
+	if len(modes) == 0 {
+		return nil, nil
+	}
 	rows, err := q.Query(ctx, `SELECT d.id, d.mode, d.environment, d.token_sealed, d.muted_types FROM `+liveDevice+`
-		WHERE d.user_id = $1 LIMIT 50`, uid)
+		WHERE d.user_id = $1 AND d.mode = ANY($2) LIMIT 50`, uid, modes)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +126,7 @@ func unreadBadge(ctx context.Context, q db.Querier, uid uuid.UUID) (int, error) 
 	return n, err
 }
 
-// deliver sends p to one device. A token APNs dropped deletes the device. subtitle (the
+// deliver sends p to one device. An unregistered token removes the device. subtitle (the
 // ticket subject) goes only into a push this instance sends to APNs itself.
 func (s *svc) deliver(ctx context.Context, dev pushDevice, p push.Push, subtitle string) error {
 	raw, err := s.d.Box.Open(dev.sealed)
@@ -129,17 +142,19 @@ func (s *svc) deliver(ctx context.Context, dev pushDevice, p push.Push, subtitle
 		err = s.d.APNs.Send(ctx, string(raw), dev.env, p, payload)
 	case dev.mode == "relay" && s.push.relay != nil:
 		err = s.push.relay.Send(ctx, string(raw), p)
+	case dev.mode == "fcm" && s.d.FCM != nil:
+		err = s.d.FCM.Send(ctx, string(raw), s.d.Cfg.APIURL, dev.id, p)
 	default:
 		return nil // this instance no longer pushes that way
 	}
 	if errors.Is(err, push.ErrUnregistered) {
-		_, err = s.d.DB.Pool.Exec(ctx, `DELETE FROM push_devices WHERE id = $1`, dev.id)
+		_, err = s.d.DB.Pool.Exec(ctx, `DELETE FROM push_devices WHERE id = $1 AND token_sealed = $2`, dev.id, dev.sealed)
 		return err
 	}
 	if err != nil {
 		return err
 	}
-	_, err = s.d.DB.Pool.Exec(ctx, `UPDATE push_devices SET last_push_at = now() WHERE id = $1`, dev.id)
+	_, err = s.d.DB.Pool.Exec(ctx, `UPDATE push_devices SET last_push_at = now() WHERE id = $1 AND token_sealed = $2`, dev.id, dev.sealed)
 	return err
 }
 
@@ -208,7 +223,7 @@ func (w *pushNotificationWorker) Work(ctx context.Context, job *river.Job[jobs.P
 	}
 	var devs []pushDevice
 	if ch.Push {
-		if devs, err = liveDevices(ctx, q, a.UserID); err != nil {
+		if devs, err = w.s.liveDevices(ctx, q, a.UserID); err != nil {
 			return err
 		}
 		devs = slices.DeleteFunc(devs, func(d pushDevice) bool { return slices.Contains(d.muted, typ) })
@@ -260,7 +275,7 @@ func (w *pushBadgeWorker) Timeout(*river.Job[jobs.PushBadgeArgs]) time.Duration 
 
 func (w *pushBadgeWorker) Work(ctx context.Context, job *river.Job[jobs.PushBadgeArgs]) error {
 	q := w.s.d.DB.Pool
-	devs, err := liveDevices(ctx, q, job.Args.UserID)
+	devs, err := w.s.liveDevices(ctx, q, job.Args.UserID)
 	if err != nil || len(devs) == 0 {
 		return err
 	}

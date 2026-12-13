@@ -91,6 +91,11 @@ const fixtures: Record<string, unknown> = {
     enabled: false, default_provider: "workspace_ai", base_url: "https://index-translate.bilibili.com/v1",
     model: "Index-Translate-35B-A3B", has_api_key: false,
   },
+  "/v1/admin/platform-ai": {
+    revision: 2, active_revision: 1, active_provider: "none", active_model: "",
+    active_usage_markup: 1.5, pricing: { usage_markup: 2, model_prices: [{ model: "support-priced", input_usd_per_mtok: 1, output_usd_per_mtok: 4 }] },
+    use_deployment: false, base_url: "https://example.test/v1", model: "support-preview", fast_model: "", has_api_key: true,
+  },
   "/v1/admin/audit": page([{ id: "a1", actor: { type: "cli", id: null, email: "cli" }, action: "admin.granted", target_type: "user", target_id: "u1", data: { role: "viewer" }, ip: "", created_at: now }]),
   "/v1/admin/workspaces/w1": {
     id: "w1",
@@ -242,7 +247,7 @@ describe("the panel", () => {
     expect(dialog?.querySelector('[type="submit"]')?.textContent).toMatch(/Refund USD\s59\.00/);
   });
 
-  it.each(["/site-settings", "/platform-mail", "/platform-social-login", "/platform-billing", "/platform-translation"])("keeps %s out of a viewer's navigation and routes", async (path) => {
+  it.each(["/site-settings", "/platform-mail", "/platform-social-login", "/platform-billing", "/platform-ai", "/platform-translation"])("keeps %s out of a viewer's navigation and routes", async (path) => {
     signedIn = true;
     const { router } = await render(path);
     expect(router.state.location.pathname).toBe("/");
@@ -276,5 +281,17 @@ describe("the panel", () => {
     const inputs = [...document.querySelectorAll("input")].map((input) => input.value);
     expect(inputs).toContain("https://index-translate.bilibili.com/v1");
     expect(inputs).toContain("Index-Translate-35B-A3B");
+  });
+
+  it("shows the saved platform AI settings to a super admin", async () => {
+    signedIn = true;
+    const { router, text } = await render("/platform-ai", true);
+    expect(router.state.location.pathname).toBe("/platform-ai");
+    expect(text()).toContain("Restart the API and workers to apply them");
+    const inputs = [...document.querySelectorAll("input")];
+    expect(inputs.map((input) => input.value)).toContain("support-preview");
+    expect(inputs.map((input) => input.value)).toContain("support-priced");
+    expect(inputs.map((input) => input.value)).toContain("2");
+    expect(inputs.find((input) => input.type === "password")?.value).toBe("");
   });
 });

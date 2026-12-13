@@ -22,6 +22,7 @@ import (
 func Register(d *deps.Deps, api huma.API, r chi.Router) {
 	s := newSvc(d)
 	s.registerAuth(api)
+	r.Get("/v1/auth/android/turnstile", s.androidTurnstile)
 	s.registerAccounts(api)
 	s.registerOAuth(api, r)
 	s.registerTOTP(api)

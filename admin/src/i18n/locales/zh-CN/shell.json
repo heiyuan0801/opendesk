@@ -1,4 +1,31 @@
 {
+  "planRedemption": {
+    "title": "套餐兑换码",
+    "create": "新建兑换码",
+    "generate": "生成兑换码",
+    "createDescription": "新用户可以通过分享链接注册领取套餐，也可以在注册时手动输入兑换码。",
+    "empty": "暂无套餐兑换码。",
+    "billingDisabled": "开启平台计费后，用户即可兑换套餐。",
+    "name": "内部名称",
+    "plan": "套餐",
+    "duration": "套餐有效期（天）",
+    "durationHint": "从新用户创建第一个工作区时开始计算。",
+    "maxClaims": "最多领取次数",
+    "maxClaimsHint": "每个新账号只能领取一次。",
+    "expires": "领取截止时间",
+    "expiresAt": "领取截止于 {{date}}",
+    "noExpiry": "领取无截止时间",
+    "terms": "{{plan}} · {{days}} 天 · 已领取 {{claims}} / {{max}}",
+    "copyCode": "复制兑换码",
+    "copyLink": "复制注册链接",
+    "copied": "已复制",
+    "created": "已生成兑换码",
+    "active": "可领取",
+    "expired": "已过期",
+    "exhausted": "已领完",
+    "disabled": "已停用",
+    "enabledCode": "启用 {{name}}"
+  },
   "campaigns": {
     "copied": "链接已复制",
     "copy": "复制活动链接",
@@ -43,6 +70,7 @@
   "platformSettings": "平台设置",
   "nav": {
     "orders": "订单管理",
+    "platformAI": "平台 AI",
     "platformTranslation": "翻译设置",
     "platformMail": "注册与发信",
     "platformSocialLogin": "第三方登录",
@@ -64,6 +92,7 @@
     "search": "搜索当前页面",
     "go": {
       "orders": "打开订单管理",
+      "platformAI": "打开平台 AI",
       "platformTranslation": "打开翻译设置",
       "platformMail": "打开注册与发信",
       "platformSocialLogin": "打开第三方登录",
@@ -83,6 +112,7 @@
   },
   "titles": {
     "orders": "订单管理",
+    "platformAI": "平台 AI",
     "platformTranslation": "翻译设置",
     "platformMail": "注册与发信",
     "platformSocialLogin": "第三方登录",

@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { api, type Campaign, type CampaignSettings } from "@/lib/api/endpoints";
 import { q, qk } from "@/lib/queries";
+import { PlanRedemptionCodes } from "./PlanRedemptionCodes";
 
 function localInputDate(value: string | Date) {
   const instant = new Date(value);
@@ -48,6 +49,7 @@ export default function Campaigns() {
       )} />
       <PageBody>
         <PageColumn>
+          {!denied && <PlanRedemptionCodes />}
           {campaigns.isPending ? <Skeleton className="h-20" /> : campaigns.isError ? (
             <ErrorState error={campaigns.error} onRetry={() => void campaigns.refetch()} />
           ) : (

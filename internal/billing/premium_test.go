@@ -40,7 +40,9 @@ func TestPremiumCheckout(t *testing.T) {
 		b.num("prices", "premium_month", "unit_amount") != 2500 || b.num("prices", "premium_year", "unit_amount") != 25000 {
 		t.Fatalf("new workspace: %s", b.Raw)
 	}
-	expect(t, owner.do("POST", "/v1/billing/checkout", map[string]any{"plan": "premium", "interval": "year"}), 200, "")
+	annual := e.signup("annual")
+	annual.newWorkspace("Annual workspace")
+	expect(t, annual.do("POST", "/v1/billing/checkout", map[string]any{"plan": "premium", "interval": "year"}), 200, "")
 	if f := e.fake.lastSession(); f.Get("line_items[0][price]") != "price_premium_y" || f.Get("metadata[plan]") != "premium" {
 		t.Fatalf("yearly premium checkout: %v", f)
 	}
@@ -58,7 +60,9 @@ func TestPremiumCheckout(t *testing.T) {
 	}
 	expect(t, owner.do("POST", "/v1/billing/checkout", map[string]any{"plan": "collab"}), 422, "")
 	// Pro still opens on the pro price.
-	expect(t, owner.do("POST", "/v1/billing/checkout", nil), 200, "")
+	pro := e.signup("pro-owner")
+	pro.newWorkspace("Pro workspace")
+	expect(t, pro.do("POST", "/v1/billing/checkout", nil), 200, "")
 	if f := e.fake.lastSession(); f.Get("line_items[0][price]") != "price_pro" || f.Get("metadata[plan]") != "pro" {
 		t.Fatalf("pro checkout: %v", f)
 	}

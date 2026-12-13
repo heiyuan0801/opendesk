@@ -13,12 +13,20 @@
   "webhook": "URL für Zahlungsbenachrichtigungen",
   "credentialSaved": "Gespeichert. Leer lassen, um den Wert zu behalten.",
   "enable": "{{provider}} aktivieren",
+  "qqWallet": "QQ Wallet",
+  "epayTopUp": {
+    "title": "KI-Guthaben aufladen",
+    "price": "CNY-Fen pro US-Dollar KI-Guthaben",
+    "hint": "Bei 720 kosten 10 US-Dollar KI-Guthaben 72,00 ¥. Aktiviere die Zahlungsarten deines EPay-Händlerkontos."
+  },
   "provider": {
+    "epay": "EPay",
     "stripe": "Stripe",
     "wechat": "WeChat Pay",
     "alipay": "Alipay"
   },
   "hint": {
+    "epay": "Für EPay-V1-kompatible Gateways. Wählen Sie eine freigeschaltete Zahlungsmethode und verwenden Sie eine öffentliche HTTPS-Benachrichtigungs-URL.",
     "stripe": "Verwenden Sie Stripe-Preis-IDs für Abos pro Platz und eine optionale einmalige KI-Aufladung. Stripe prüft Schlüssel und Preise ohne Abbuchung.",
     "wechat": "Einmalige Vorauszahlung. Die API-Benachrichtigungs-URL benötigt öffentliches HTTPS.",
     "alipay": "Einmalige Vorauszahlung. Die API-Benachrichtigungs-URL benötigt öffentliches HTTPS."
@@ -30,6 +38,9 @@
   },
   "trialHint": "0 deaktiviert die Testphase. 1–730 Tage gelten für das erste Stripe-Abo eines berechtigten Arbeitsbereichs. Stripe erfasst die Zahlungsmethode vor Beginn.",
   "field": {
+    "gateway_url": "Gateway-URL",
+    "merchant_key": "Händlerschlüssel",
+    "pay_type": "Zahlungsart für vorausbezahlte Tarife",
     "trial_days": "Tage für den kostenlosen Stripe-Test",
     "name": "Anzeigename",
     "description": "Beschreibung",

@@ -17,10 +17,12 @@
     "actions": "操作"
   },
   "provider": {
+    "epay": "易支付",
     "stripe": "Stripe",
     "wechat_pay": "微信支付",
     "alipay": "支付宝"
   },
+  "aiUsage": "{{amount}} AI 额度",
   "kind": {
     "subscription": "订阅",
     "top_up": "AI 余额充值",

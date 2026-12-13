@@ -1,4 +1,31 @@
 {
+  "planRedemption": {
+    "title": "Einlösecodes für Tarife",
+    "create": "Neuer Einlösecode",
+    "generate": "Code generieren",
+    "createDescription": "Neue Nutzer können den Tarif über den Registrierungslink oder mit dem Code erhalten.",
+    "empty": "Noch keine Einlösecodes für Tarife.",
+    "billingDisabled": "Aktiviere die Plattformabrechnung, damit Nutzer Tarife einlösen können.",
+    "name": "Interner Name",
+    "plan": "Tarif",
+    "duration": "Tariflaufzeit (Tage)",
+    "durationHint": "Beginnt mit dem ersten Arbeitsbereich des neuen Nutzers.",
+    "maxClaims": "Maximale Einlösungen",
+    "maxClaimsHint": "Jedes neue Konto kann den Code einmal einlösen.",
+    "expires": "Einlösefrist",
+    "expiresAt": "Einlösbar bis {{date}}",
+    "noExpiry": "Keine Einlösefrist",
+    "terms": "{{plan}} · {{days}} Tage · {{claims}} von {{max}} eingelöst",
+    "copyCode": "Code kopieren",
+    "copyLink": "Registrierungslink kopieren",
+    "copied": "Kopiert",
+    "created": "Einlösecode erstellt",
+    "active": "Aktiv",
+    "expired": "Abgelaufen",
+    "exhausted": "Aufgebraucht",
+    "disabled": "Deaktiviert",
+    "enabledCode": "{{name}} aktivieren"
+  },
   "campaigns": {
     "copied": "Link kopiert",
     "copy": "Kampagnenlink kopieren",
@@ -43,6 +70,7 @@
   "platformSettings": "Plattformeinstellungen",
   "nav": {
     "orders": "Bestellungen",
+    "platformAI": "Plattform-KI",
     "platformTranslation": "Übersetzungseinstellungen",
     "platformMail": "Registrierung und E-Mail",
     "platformSocialLogin": "Drittanbieter-Anmeldung",
@@ -64,6 +92,7 @@
     "search": "Diese Seite durchsuchen",
     "go": {
       "orders": "Bestellungen öffnen",
+      "platformAI": "Plattform-KI öffnen",
       "platformTranslation": "Übersetzungseinstellungen öffnen",
       "platformMail": "Registrierung und E-Mail öffnen",
       "platformSocialLogin": "Drittanbieter-Anmeldung öffnen",
@@ -83,6 +112,7 @@
   },
   "titles": {
     "orders": "Bestellungen",
+    "platformAI": "Plattform-KI",
     "platformTranslation": "Übersetzungseinstellungen",
     "platformMail": "Registrierung und E-Mail",
     "platformSocialLogin": "Drittanbieter-Anmeldung",

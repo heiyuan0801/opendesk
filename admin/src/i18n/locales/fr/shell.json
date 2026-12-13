@@ -1,4 +1,31 @@
 {
+  "planRedemption": {
+    "title": "Codes d’activation d’offres",
+    "create": "Nouveau code d’activation",
+    "generate": "Générer le code",
+    "createDescription": "Les nouveaux utilisateurs peuvent activer cette offre en s’inscrivant via le lien partagé ou en saisissant le code.",
+    "empty": "Aucun code d’activation d’offre.",
+    "billingDisabled": "Activez la facturation de la plateforme pour que les utilisateurs puissent activer une offre.",
+    "name": "Nom interne",
+    "plan": "Offre",
+    "duration": "Durée de l’offre (jours)",
+    "durationHint": "Commence à la création du premier espace de travail du nouvel utilisateur.",
+    "maxClaims": "Nombre maximal d’utilisations",
+    "maxClaimsHint": "Chaque nouveau compte peut utiliser le code une fois.",
+    "expires": "Date limite d’utilisation",
+    "expiresAt": "Utilisable jusqu’au {{date}}",
+    "noExpiry": "Aucune date limite",
+    "terms": "{{plan}} · {{days}} j · {{claims}} utilisations sur {{max}}",
+    "copyCode": "Copier le code",
+    "copyLink": "Copier le lien d’inscription",
+    "copied": "Copié",
+    "created": "Code d’activation créé",
+    "active": "Actif",
+    "expired": "Expiré",
+    "exhausted": "Épuisé",
+    "disabled": "Désactivé",
+    "enabledCode": "Activer {{name}}"
+  },
   "campaigns": {
     "copied": "Lien copié",
     "copy": "Copier le lien de campagne",
@@ -43,6 +70,7 @@
   "platformSettings": "Paramètres de la plateforme",
   "nav": {
     "orders": "Commandes",
+    "platformAI": "IA de la plateforme",
     "platformTranslation": "Paramètres de traduction",
     "platformMail": "Inscriptions et e-mails",
     "platformSocialLogin": "Connexion tierce",
@@ -64,6 +92,7 @@
     "search": "Rechercher dans cette page",
     "go": {
       "orders": "Accéder aux commandes",
+      "platformAI": "Ouvrir l’IA de la plateforme",
       "platformTranslation": "Ouvrir les paramètres de traduction",
       "platformMail": "Ouvrir les inscriptions et e-mails",
       "platformSocialLogin": "Ouvrir la connexion tierce",
@@ -83,6 +112,7 @@
   },
   "titles": {
     "orders": "Commandes",
+    "platformAI": "IA de la plateforme",
     "platformTranslation": "Paramètres de traduction",
     "platformMail": "Inscriptions et e-mails",
     "platformSocialLogin": "Connexion tierce",

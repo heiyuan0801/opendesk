@@ -12,12 +12,15 @@ export type PlatformPlanOffer = {
   import_bytes?: number;
   collab_storage_bytes?: number;
 };
-export type PlatformProvider = "stripe" | "wechat" | "alipay";
+export type PlatformProvider = "stripe" | "wechat" | "alipay" | "epay";
+export type EPayType = "alipay" | "wxpay" | "qqpay";
+export type EPayTopUp = { cny_fen_per_usd: number; alipay: boolean; wxpay: boolean };
 export type PlatformCycle = "pro_month" | "pro_year" | "premium_month" | "premium_year";
 export type PlatformBillingSettings = {
   stripe: { enabled: boolean; secret_key?: string; webhook_secret?: string; top_up: string; trial_days?: number } & Record<PlatformCycle, string>;
   wechat: { enabled: boolean; app_id: string; merchant_id: string; serial: string; public_key_id: string; private_key?: string; api_v3_key?: string; public_key?: string };
   alipay: { enabled: boolean; app_id: string; seller_id: string; sandbox: boolean; private_key?: string; public_key?: string };
+  epay: { enabled: boolean; gateway_url: string; merchant_id: string; pay_type: EPayType; merchant_key?: string; top_up?: EPayTopUp };
   cny_prices: Record<PlatformCycle, number>;
   catalog: Partial<Record<PlatformPlan, PlatformPlanOffer>>;
 };

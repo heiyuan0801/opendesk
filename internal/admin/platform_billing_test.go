@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/useopendesk/opendesk/internal/billing"
+	"github.com/useopendesk/opendesk/internal/config"
 	"github.com/useopendesk/opendesk/internal/plan"
 )
 
@@ -28,6 +29,7 @@ func TestPlatformBillingSettings(t *testing.T) {
 	const path = "/v1/admin/platform-billing"
 	const key = "sk_test_platform_settings"
 	const hook = "whsec_platform_fixture"
+	const epayKey = "synthetic-epay-platform-settings"
 	var providerReads atomic.Int32
 	var rejectRequests atomic.Bool
 	stripe := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -54,6 +56,7 @@ func TestPlatformBillingSettings(t *testing.T) {
 	}))
 	defer stripe.Close()
 	e.d.Cfg.StripeSecretKey = ""
+	e.d.Cfg.APIURL = "https://api.example.test"
 	e.d.Cfg.StripeAPIURL = stripe.URL
 	e.d.Cfg.BillingPlanCatalog = `{"free":{"max_members":17}}`
 	super := e.signInAs(t, RoleSuper)
@@ -75,7 +78,11 @@ func TestPlatformBillingSettings(t *testing.T) {
 	settings.Stripe.ProMonth = "price_monthly"
 	settings.Stripe.ProYear = "price_annual"
 	settings.CNYPrices.PremiumMonth = 19900
+	settings.EPay = &billing.PlatformEPaySettings{Enabled: true, GatewayURL: stripe.URL + "/epay/submit.php", MerchantID: "1001",
+		Key: epayKey, PayType: "wxpay", TopUp: &config.EPayTopUpConfig{Alipay: true, WeChat: true}}
 	update.Settings = settings
+	want(t, "EPay top-up methods need a price", super.do("PUT", path, update), 422)
+	settings.EPay.TopUp.CNYFenPerUSD = 721
 	want(t, "viewer cannot save", viewer.do("PUT", path, update), 403)
 	saved := super.do("PUT", path, update)
 	want(t, "save billing draft", saved, 200)
@@ -84,14 +91,17 @@ func TestPlatformBillingSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	if view.Revision != 1 || view.ActiveRevision != 0 || view.BillingEnabled || !view.CredentialStatus["stripe_secret_key"] ||
-		!view.CredentialStatus["stripe_webhook_secret"] || view.Settings.Stripe.SecretKey != "" || view.Settings.Stripe.WebhookSecret != "" {
+		!view.CredentialStatus["stripe_webhook_secret"] || view.Settings.Stripe.SecretKey != "" || view.Settings.Stripe.WebhookSecret != "" ||
+		view.Settings.EPay == nil || view.Settings.EPay.GatewayURL != stripe.URL+"/epay" || !view.CredentialStatus["epay_merchant_key"] ||
+		view.Settings.EPay.Key != "" || view.Settings.EPay.TopUp == nil || *view.Settings.EPay.TopUp != *settings.EPay.TopUp ||
+		view.WebhookURLs["epay"] != "https://api.example.test/v1/billing/domestic/epay/webhook" {
 		t.Fatalf("invalid saved view: %s", saved.Raw)
 	}
 	var stored []byte
 	if err := e.d.DB.Pool.QueryRow(ctx, `SELECT ciphertext FROM platform_billing_settings WHERE id = 1`).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
-	if len(stored) == 0 || bytes.Contains(stored, []byte(key)) || bytes.Contains(stored, []byte(hook)) {
+	if len(stored) == 0 || bytes.Contains(stored, []byte(key)) || bytes.Contains(stored, []byte(hook)) || bytes.Contains(stored, []byte(epayKey)) {
 		t.Fatal("provider credentials were not encrypted")
 	}
 	want(t, "reject outdated revision", super.do("PUT", path, update), 409)
@@ -101,6 +111,8 @@ func TestPlatformBillingSettings(t *testing.T) {
 	verified := providerReads.Load()
 	n := 9
 	view.Settings.Catalog["free"] = plan.CatalogOverride{MaxMembers: &n}
+	view.Settings.EPay.TopUp = nil // An older client can still edit EPay and plans.
+	view.Settings.CNYPrices = billing.PlatformCNYPrices{}
 	saved = super.do("PUT", path, billing.PlatformBillingUpdate{Revision: 1, Settings: view.Settings})
 	want(t, "save only the plan while Stripe is unavailable", saved, 200)
 	if providerReads.Load() != verified || bytes.Contains(saved.Raw, []byte(key)) || bytes.Contains(saved.Raw, []byte(hook)) {
@@ -113,9 +125,13 @@ func TestPlatformBillingSettings(t *testing.T) {
 	if active.PlatformBillingRevision != 2 || !active.BillingEnabled() ||
 		active.StripePricePro != "price_monthly" || active.StripePriceProYear != "price_annual" ||
 		active.StripeSecretKey != key || active.StripeWebhookSecret != hook ||
-		len(active.DomesticPayments.Prices) != 1 || active.DomesticPayments.Prices[0].Fen != 19900 {
+		len(active.DomesticPayments.Prices) != 0 || !active.DomesticPaymentsEnabled() || active.DomesticPayments.EPay == nil ||
+		active.DomesticPayments.EPay.Key != epayKey || active.DomesticPayments.EPay.PayType != "wxpay" ||
+		active.DomesticPayments.EPay.TopUp != *settings.EPay.TopUp {
 		t.Fatal("boot did not atomically load billing settings")
 	}
+	view.Settings.EPay = &billing.PlatformEPaySettings{Enabled: true, GatewayURL: stripe.URL + "/different", MerchantID: "1001", PayType: "wxpay"}
+	want(t, "changing the gateway requires a new EPay key", super.do("PUT", path, billing.PlatformBillingUpdate{Revision: 2, Settings: view.Settings}), 422)
 	plans := plan.New(true, 1)
 	if err := plans.ConfigureCatalog(active.BillingPlanCatalog); err != nil || plans.Offers()["free"].MaxMembers != n {
 		t.Fatal("the saved plan limits did not reach enforcement")

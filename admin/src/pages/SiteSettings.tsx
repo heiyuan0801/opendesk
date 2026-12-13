@@ -14,15 +14,17 @@ import { api, type SiteImageKind, type SiteSettings as Settings } from "@/lib/ap
 import { config } from "@/lib/config";
 import { q, qk } from "@/lib/queries";
 
-type URLField = Exclude<keyof Settings, "name">;
+type URLField = Exclude<keyof Settings, "name" | "contactEmail">;
 const images = { logo: "logoUrl", icon: "iconUrl" } as const;
 const imageKinds = ["logo", "icon"] as const;
 const linkFields = ["websiteUrl", "docsUrl", "termsUrl", "privacyUrl"] as const;
-const fields = ["name", ...imageKinds.map((kind) => images[kind]), ...linkFields] as const;
+const urlFields = [...imageKinds.map((kind) => images[kind]), ...linkFields] as const;
+const fields = ["name", "contactEmail", ...urlFields] as const;
 const imageTypes = "image/png,image/jpeg,image/gif,image/webp";
 const maxImageSize = 5 * 1024 * 1024;
 const maxNameLength = 40;
 const maxURLLength = 2048;
+const maxEmailLength = 254;
 
 function resolveURL(value: string, field: URLField): string | undefined {
   if (!value || value.length > maxURLLength || /[\\\p{Cc}]/u.test(value) || (field === "docsUrl" && /[?#]/.test(value))) return;
@@ -66,8 +68,10 @@ function SettingsForm({ saved }: { saved: Settings }) {
   for (const field of fields) normalized[field] = draft[field]?.trim() ?? "";
   const dirty = fields.some((field) => normalized[field] !== (saved[field] ?? ""));
   const nameValid = Boolean(normalized.name) && [...normalized.name].length <= maxNameLength && !/\p{Cc}/u.test(normalized.name);
-  const badLinks = new Set(fields.filter((field) => field !== "name" && normalized[field] && !resolveURL(normalized[field], field)));
-  const canSave = dirty && nameValid && badLinks.size === 0;
+  const badLinks = new Set(urlFields.filter((field) => normalized[field] && !resolveURL(normalized[field], field)));
+  const email = normalized.contactEmail ?? "";
+  const badEmail = Boolean(email) && (email.length > maxEmailLength || !/^[^\s@<>,]+@[^\s@<>,]+$/.test(email));
+  const canSave = dirty && nameValid && !badEmail && badLinks.size === 0;
   const save = useMutation({
     mutationFn: () => api.siteSettings.save(normalized),
     onMutate: () => qc.cancelQueries({ queryKey: qk.siteSettings }),
@@ -127,6 +131,10 @@ function SettingsForm({ saved }: { saved: Settings }) {
         </Section>
         <Section title={t("links")}>
           <div className="grid gap-4">
+            <Field label={t("fields.contactEmail")} hint={t("contactEmailHint")} error={badEmail ? t("invalidEmail") : undefined}>
+              {(props) => <TextInput {...props} type="email" dir="ltr" autoComplete="off" spellCheck={false} disabled={busy}
+                value={draft.contactEmail ?? ""} onChange={(event) => setField("contactEmail", event.target.value)} />}
+            </Field>
             {linkFields.map((field) => <div key={field}>{urlInput(field)}</div>)}
             <p className="text-xs leading-5 text-fg-3">{t("policyHint")}</p>
             <Button asChild variant="link" className="justify-self-start"><Link to="/site-policies">{t("editPolicies")}<ArrowRight /></Link></Button>

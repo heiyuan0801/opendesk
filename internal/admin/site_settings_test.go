@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"html"
 	"image"
 	"image/png"
 	"mime/multipart"
@@ -48,6 +49,10 @@ func TestSiteSettings(t *testing.T) {
 	want(t, "viewer cannot save", viewer.do("PUT", settingsPath, map[string]any{"name": "Forbidden"}), 403)
 	want(t, "reject unsafe URL", super.do("PUT", settingsPath, map[string]any{"name": "客服工作台", "websiteUrl": "javascript:alert(1)"}), 422)
 	want(t, "reject scheme-relative URL", super.do("PUT", settingsPath, map[string]any{"name": "客服工作台", "iconUrl": "//invalid.example.test/logo"}), 422)
+	want(t, "reject multiple contact addresses", super.do("PUT", settingsPath, map[string]any{"name": "客服工作台", "contactEmail": "a@example.test, b@example.test"}), 422)
+	want(t, "reject a contact display name", super.do("PUT", settingsPath, map[string]any{"name": "客服工作台", "contactEmail": "Help <a@example.test>"}), 422)
+	const contactPath = "/policies/contact?lang=zh-CN"
+	want(t, "contact page requires contact details", public.do("GET", contactPath, nil), 404)
 
 	var picture bytes.Buffer
 	if err := png.Encode(&picture, image.NewNRGBA(image.Rect(0, 0, 120, 24))); err != nil {
@@ -81,13 +86,23 @@ func TestSiteSettings(t *testing.T) {
 	}
 	saved := super.do("PUT", settingsPath, map[string]any{
 		"name": " 客服工作台 ", "logoUrl": result.URL, "iconUrl": "/fav.png", "websiteUrl": "https://support.example.test/",
+		"contactEmail": " Help+sales@example.test ",
 	})
 	want(t, "save published settings", saved, 200)
 	published := public.do("GET", publicPath, nil)
 	want(t, "read published settings", published, 200)
 	if published.str("name") != "客服工作台" || published.str("logoUrl") != result.URL || published.str("iconUrl") != "https://app.example.test/fav.png" ||
-		published.str("docsUrl") != "https://app.example.test/docs" || published.str("websiteUrl") != "https://support.example.test/" || published.str("termsUrl") != "" {
+		published.str("docsUrl") != "https://app.example.test/docs" || published.str("websiteUrl") != "https://support.example.test/" ||
+		published.str("termsUrl") != "" || published.str("contactEmail") != "Help+sales@example.test" {
 		t.Fatalf("updated settings: %s", published.Raw)
+	}
+	contactPage := public.do("GET", contactPath, nil)
+	want(t, "public contact page", contactPage, 200)
+	contactHTML := html.UnescapeString(string(contactPage.Raw))
+	if contactPage.Header.Get("Content-Language") != "zh-CN" ||
+		!strings.Contains(contactHTML, "<h1>联系与支持</h1>") ||
+		!strings.Contains(contactHTML, `href="mailto:Help+sales@example.test"`) {
+		t.Fatalf("contact page missing localized title or email: %s", contactPage.Raw)
 	}
 	if adminRead := super.do("GET", settingsPath, nil); !bytes.Equal(adminRead.Raw, published.Raw) {
 		t.Fatalf("admin read differs from public settings: %s", adminRead.Raw)
@@ -112,9 +127,10 @@ func TestSiteSettings(t *testing.T) {
 	}
 	cleared := super.do("PUT", settingsPath, map[string]any{"name": "客服工作台"})
 	want(t, "clear custom icon and logo", cleared, 200)
-	if cleared.str("logoUrl") != "" || cleared.str("iconUrl") != "" || cleared.str("websiteUrl") != "https://site.example.test" {
+	if cleared.str("logoUrl") != "" || cleared.str("iconUrl") != "" || cleared.str("websiteUrl") != "https://site.example.test" || cleared.str("contactEmail") != "" {
 		t.Fatalf("cleared settings: %s", cleared.Raw)
 	}
+	want(t, "cleared email removes the fallback contact page", public.do("GET", contactPath, nil), 404)
 	if err := images.Collect(ctx, e.d); err != nil {
 		t.Fatal(err)
 	}

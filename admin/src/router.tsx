@@ -23,7 +23,7 @@ declare module "@tanstack/react-router" {
   }
   interface StaticDataRouteOption {
     /** Tab title, without the suffix: `titles.<title>` in the shell catalog. */
-    title?: "signIn" | "overview" | "workspaces" | "workspace" | "testWorkspaces" | "users" | "user" | "jobs" | "health" | "audit" | "admins" | "campaigns" | "orders" | "siteSettings" | "sitePolicies" | "platformMail" | "platformSocialLogin" | "platformBilling" | "platformTranslation";
+    title?: "signIn" | "overview" | "workspaces" | "workspace" | "testWorkspaces" | "users" | "user" | "jobs" | "health" | "audit" | "admins" | "campaigns" | "orders" | "siteSettings" | "sitePolicies" | "platformMail" | "platformSocialLogin" | "platformBilling" | "platformAI" | "platformTranslation";
   }
 }
 
@@ -230,6 +230,15 @@ const platformBillingRoute = createRoute({
   staticData: { title: "platformBilling" },
 });
 
+const platformAIRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/platform-ai",
+  beforeLoad: requirePlatformAdmin,
+  loader: ({ context }) => void context.queryClient.prefetchQuery(q.platformAI()),
+  component: page(() => import("./pages/PlatformAI")),
+  staticData: { title: "platformAI" },
+});
+
 const platformTranslationRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/platform-translation",
@@ -243,7 +252,7 @@ export const routeTree = rootRoute.addChildren([
   loginRoute,
   shellRoute.addChildren([
     overviewRoute, workspacesRoute, workspaceRoute, testWorkspacesRoute, usersRoute, userRoute, jobsRoute, healthRoute, auditRoute,
-    adminsRoute, campaignsRoute, ordersRoute, siteSettingsRoute, sitePoliciesRoute, platformMailRoute, platformSocialLoginRoute, platformBillingRoute, platformTranslationRoute,
+    adminsRoute, campaignsRoute, ordersRoute, siteSettingsRoute, sitePoliciesRoute, platformMailRoute, platformSocialLoginRoute, platformBillingRoute, platformAIRoute, platformTranslationRoute,
   ]),
 ]);
 

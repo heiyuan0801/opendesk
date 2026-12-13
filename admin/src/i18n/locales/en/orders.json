@@ -17,10 +17,12 @@
     "actions": "Actions"
   },
   "provider": {
+    "epay": "EPay",
     "stripe": "Stripe",
     "wechat_pay": "WeChat Pay",
     "alipay": "Alipay"
   },
+  "aiUsage": "{{amount}} in AI credits",
   "kind": {
     "subscription": "Subscription",
     "top_up": "AI credit top-up",

@@ -2476,23 +2476,27 @@ export type Billing = {
 };
 export type PaidPlan = "pro" | "premium";
 /** Billing.complimentary (contracts/billing.md "Complimentary plans"). */
-export type DomesticProvider = "wechat_pay" | "alipay";
+export type DomesticProvider = "wechat_pay" | "alipay" | "epay";
+export type EPayTopUpMethod = "alipay" | "wxpay";
+export type DomesticTopUpInput = { pay_type: EPayTopUpMethod; amount_usd_cents: number; expected_amount_fen: number };
 export type DomesticOrder = {
   id: string;
-  provider: DomesticProvider;
-  plan: PaidPlan;
-  term_months: number;
   amount_fen: number;
   checkout_url?: string;
+  checkout_mode?: "redirect" | "qr";
   expires_at: string;
   paid_at: string | null;
   closed_at?: string | null;
-};
+} & (
+  | { kind?: "prepaid"; provider: DomesticProvider; plan: PaidPlan; term_months: number }
+  | { kind: "top_up"; provider: "epay"; ai_usd: number; pay_type: EPayTopUpMethod }
+);
 export type DomesticPayments = {
   providers: DomesticProvider[];
   offers: { plan: PaidPlan; interval: "month" | "year"; amount_fen: number }[];
   terms: { plan: PaidPlan; expires_at: string }[];
   orders: DomesticOrder[];
+  ai_top_up?: { cny_fen_per_usd: number; pay_types: EPayTopUpMethod[] };
 };
 export type BillingComplimentary = {
   plan: PaidPlan;

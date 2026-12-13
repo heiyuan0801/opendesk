@@ -1,5 +1,6 @@
 import type { PlatformMailSettings, PlatformTranslationSettings, SocialLoginProvider, SocialLoginProviderKey } from "@/lib/api/endpoints";
 import type { PlatformBillingSettings, PlatformBillingView } from "@/lib/api/platformBilling";
+import type { PlatformAIPricing, PlatformAISettings } from "@/lib/api/platformAI";
 import { conflict, get, invalid, permit, post, put, respond, s } from "../router";
 
 export function registerPlatformSettings() {
@@ -70,6 +71,7 @@ export function registerPlatformSettings() {
       stripe: { enabled: false, top_up: "", pro_month: "", pro_year: "", premium_month: "", premium_year: "" },
       wechat: { enabled: false, app_id: "", merchant_id: "", serial: "", public_key_id: "" },
       alipay: { enabled: false, app_id: "", seller_id: "", sandbox: false },
+      epay: { enabled: false, gateway_url: "", merchant_id: "", pay_type: "alipay", top_up: { cny_fen_per_usd: 0, alipay: false, wxpay: false } },
       cny_prices: { pro_month: 0, pro_year: 0, premium_month: 0, premium_year: 0 }, catalog: {},
     },
     default_catalog: { free: { max_mailboxes: 1, max_members: 1, monthly_ai_usd: 0.5 }, pro: { monthly_ai_usd: 10 }, premium: { monthly_ai_usd: 30 } },
@@ -77,6 +79,7 @@ export function registerPlatformSettings() {
       stripe: "http://localhost:8080/v1/billing/stripe/webhook",
       wechat: "http://localhost:8080/v1/billing/domestic/wechat-pay/webhook",
       alipay: "http://localhost:8080/v1/billing/domestic/alipay/webhook",
+      epay: "http://localhost:8080/v1/billing/domestic/epay/webhook",
     },
   };
   get(billingPath, (ctx) => {
@@ -93,16 +96,58 @@ export function registerPlatformSettings() {
     const { secret_key, webhook_secret, ...stripe } = settings.stripe;
     const { private_key: wechatPrivate, api_v3_key, public_key: wechatPublic, ...wechat } = settings.wechat;
     const { private_key: alipayPrivate, public_key: alipayPublic, ...alipay } = settings.alipay;
+    const { merchant_key: epayKey, ...epay } = settings.epay ?? billing.settings.epay;
+    if (epay.gateway_url !== billing.settings.epay.gateway_url || epay.merchant_id !== billing.settings.epay.merchant_id) {
+      billing.credential_status.epay_merchant_key = false;
+    }
     for (const [key, value] of Object.entries({
       stripe_secret_key: secret_key, stripe_webhook_secret: webhook_secret,
       wechat_private_key: wechatPrivate, wechat_api_v3_key: api_v3_key, wechat_public_key: wechatPublic,
       alipay_private_key: alipayPrivate, alipay_public_key: alipayPublic,
+      epay_merchant_key: epayKey,
     })) {
       if (value) billing.credential_status[key] = true;
     }
-    billing.settings = { ...settings, stripe, wechat, alipay };
+    billing.settings = { ...settings, stripe, wechat, alipay, epay: { ...epay, top_up: epay.top_up ?? billing.settings.epay.top_up } };
     billing.revision += 1;
     return billing;
+  });
+
+  const platformAIPath = "/v1/admin/platform-ai";
+  const deploymentAI: PlatformAISettings = {
+    revision: 0, active_revision: 0, active_provider: "none", active_model: "",
+    active_fast_model: "", active_usage_markup: 1.5, pricing: { model_prices: [] },
+    use_deployment: true, base_url: "", model: "", fast_model: "", has_api_key: false,
+  };
+  let platformAI = deploymentAI;
+  get(platformAIPath, (ctx) => {
+    permit(ctx, "admins.manage");
+    return platformAI;
+  });
+  put(platformAIPath, (ctx) => {
+    permit(ctx, "admins.manage");
+    if (ctx.body.revision !== platformAI.revision) throw conflict("Refresh before editing.", "platform_ai_settings_changed");
+    const revision = platformAI.revision + 1;
+    const pricing = (ctx.body.pricing as PlatformAIPricing | undefined) ?? platformAI.pricing;
+    if (ctx.body.use_deployment === true) {
+      platformAI = { ...deploymentAI, revision, pricing };
+      return platformAI;
+    }
+    const base_url = s(ctx, "base_url")?.trim();
+    const model = s(ctx, "model")?.trim();
+    const fast_model = s(ctx, "fast_model")?.trim() ?? "";
+    const has_api_key = !!s(ctx, "api_key") || (base_url === platformAI.base_url && platformAI.has_api_key);
+    if (!base_url || !model || !has_api_key) throw invalid("Enter an endpoint, API key and model.");
+    platformAI = { ...platformAI, revision, base_url, model, fast_model, has_api_key, pricing, use_deployment: false };
+    return platformAI;
+  });
+  post(platformAIPath + "/models", (ctx) => {
+    permit(ctx, "admins.manage");
+    return { ok: true, models: ["support-preview", "support-preview-fast"] };
+  });
+  post(platformAIPath + "/test", (ctx) => {
+    permit(ctx, "admins.manage");
+    return { ok: true, models: [] };
   });
 
   const translationPath = "/v1/admin/platform-translation";

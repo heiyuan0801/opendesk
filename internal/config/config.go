@@ -195,6 +195,8 @@ type Config struct {
 	PushRelayURL string
 	// PushRelayServe serves /v1/push/relay/* for other instances (needs an APNs key).
 	PushRelayServe bool
+	// AndroidPush holds the Firebase project and client apps when FCM is configured.
+	AndroidPush *AndroidPushConfig
 
 	// Help center addresses (contracts/teams.md "Help center addresses"). HelpDomain puts
 	// each brand's help center at <slug>.<HelpDomain> (HELP_DOMAIN, e.g. opendeskhelp.com);
@@ -224,6 +226,7 @@ type Config struct {
 	StripeWebhookSecret         string
 	StripePreviousWebhookSecret string
 	StripePreviousWebhookUntil  time.Time
+	StripePortalConfiguration   string // optional Stripe Billing Portal configuration ID
 	PlatformBillingRevision     int64
 	StripePricePro              string // recurring per-seat price, monthly
 	StripePriceProYear          string // optional recurring per-seat price, yearly
@@ -233,14 +236,16 @@ type Config struct {
 	BillingPlanCatalog          string // optional JSON overrides of the built-in plans
 
 	// AI. AIProvider: openrouter | anthropic | openai (any OpenAI-compatible endpoint, e.g. Ollama) | none.
-	AIProvider        string
-	AnthropicAPIKey   string
-	OpenAIAPIKey      string
-	OpenAIBaseURL     string
-	OpenRouterAPIKey  string
-	OpenRouterBaseURL string // API root; chat is {base}/v1/chat/completions, Jev {base}/alpha/decisions
-	AIModel           string // drafting, summaries, answers
-	AIFastModel       string // triage, classification, short rewrites
+	AIProvider         string
+	PlatformAIRevision int64
+	PlatformOpenAI     *PlatformOpenAI
+	AnthropicAPIKey    string
+	OpenAIAPIKey       string
+	OpenAIBaseURL      string
+	OpenRouterAPIKey   string
+	OpenRouterBaseURL  string // API root; chat is {base}/v1/chat/completions, Jev {base}/alpha/decisions
+	AIModel            string // drafting, summaries, answers
+	AIFastModel        string // triage, classification, short rewrites
 	// AIModels are the models a workspace may choose (contracts/ai.md "Models"); empty = the defaults.
 	AIModels []string
 	// AIByOKDevTunnelHosts lists public hostnames using local benchmark-range DNS on development machines.
@@ -254,9 +259,11 @@ type Config struct {
 	// AIUsageMarkup multiplies a call's provider cost into what the workspace pays when
 	// billing is on (contracts/billing.md "Metered usage").
 	AIUsageMarkup float64
+	AIModelPrices map[string]AIModelPrice
 
 	// Decisions (contracts/ai.md "Decisions"). DecisionsProvider: typesafe (Jev) | openrouter (Jev) | llm | none.
 	DecisionsProvider string
+	DecisionsDisabled bool // The deployment explicitly disabled the decision engine.
 	TypesafeAPIKey    string
 	TypesafeAPIURL    string // base URL; the API path is /v1/systemone
 	TypesafeModel     string
@@ -566,13 +573,14 @@ func Load() (*Config, error) {
 		PosthogHost:          env("POSTHOG_HOST", "https://us.i.posthog.com"),
 		EventRetention:       envDuration("EVENT_RETENTION", 7*24*time.Hour),
 
-		StripeSecretKey:     env("STRIPE_SECRET_KEY", ""),
-		StripeWebhookSecret: env("STRIPE_WEBHOOK_SECRET", ""),
-		StripePricePro:      env("STRIPE_PRICE_PRO", ""),
-		StripePriceProYear:  env("STRIPE_PRICE_PRO_YEARLY", ""),
-		StripePriceTopUp:    env("STRIPE_PRICE_AI_TOPUP", env("STRIPE_PRICE_CREDITS", "")),
-		StripeAPIURL:        env("STRIPE_API_URL", ""),
-		BillingPlanCatalog:  env("BILLING_PLAN_CATALOG", ""),
+		StripeSecretKey:           env("STRIPE_SECRET_KEY", ""),
+		StripeWebhookSecret:       env("STRIPE_WEBHOOK_SECRET", ""),
+		StripePortalConfiguration: env("STRIPE_PORTAL_CONFIGURATION", ""),
+		StripePricePro:            env("STRIPE_PRICE_PRO", ""),
+		StripePriceProYear:        env("STRIPE_PRICE_PRO_YEARLY", ""),
+		StripePriceTopUp:          env("STRIPE_PRICE_AI_TOPUP", env("STRIPE_PRICE_CREDITS", "")),
+		StripeAPIURL:              env("STRIPE_API_URL", ""),
+		BillingPlanCatalog:        env("BILLING_PLAN_CATALOG", ""),
 
 		AIProvider:           env("AI_PROVIDER", ""),
 		AnthropicAPIKey:      env("ANTHROPIC_API_KEY", ""),
@@ -643,6 +651,7 @@ func Load() (*Config, error) {
 	if c.AIFastModel == "" {
 		c.AIFastModel = c.AIModel
 	}
+	c.DecisionsDisabled = c.DecisionsProvider == "none"
 	switch c.DecisionsProvider {
 	case "":
 		switch {
@@ -703,7 +712,7 @@ func Load() (*Config, error) {
 	}
 	c.MicrosoftMailboxOAuth = mailboxOAuth("MICROSOFT_MAILBOX_OAUTH", c.MicrosoftMailboxClientID, c.MicrosoftMailboxClientSecret)
 	var domesticErr error
-	c.DomesticPayments, domesticErr = loadDomesticPayments(c.APIURL)
+	c.DomesticPayments, domesticErr = loadDomesticPayments(c.APIURL, !c.IsProduction())
 	if domesticErr != nil {
 		return nil, domesticErr
 	}
@@ -843,6 +852,9 @@ func Load() (*Config, error) {
 		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || !(u.Scheme == "https" || (u.Scheme == "http" && local && !c.IsProduction())) {
 			return nil, errors.New("PUSH_RELAY_URL must be an https origin, e.g. https://api.opendesk.sh")
 		}
+	}
+	if c.AndroidPush, err = loadAndroidPush(os.Getenv("FCM_ANDROID_CONFIG_JSON"), os.Getenv("FCM_SERVICE_ACCOUNT_JSON")); err != nil {
+		return nil, err
 	}
 	if err := c.loadHelp(); err != nil {
 		return nil, err

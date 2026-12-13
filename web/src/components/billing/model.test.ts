@@ -14,6 +14,7 @@ import {
   hasSubscription,
   isComplimentary,
   limitState,
+  parseTopUpUSDCents,
   parseUsd,
   paymentMethodExpiry,
   paymentMethodLabel,
@@ -44,6 +45,13 @@ describe("money", () => {
     expect(yearlySavings(price(1900, "month"), price(22800, "year"))).toBeNull();
     expect(yearlySavings(price(1900, "month"), null)).toBeNull();
     expect(yearlySavings(price(1900, "month"), price(19000, "year", "eur"))).toBeNull();
+  });
+
+  it("reads the checkout decimal separator without stripping it as a thousands separator", () => {
+    expect(parseTopUpUSDCents("10,50", "de")).toBe(1050);
+    expect(parseTopUpUSDCents("10.50", "zh-CN")).toBe(1050);
+    expect(parseTopUpUSDCents("10,50", "en")).toBe(0);
+    expect(parseTopUpUSDCents("5.001", "en")).toBe(0);
   });
 });
 

@@ -6,6 +6,8 @@
   "documentTitle": "Titel",
   "body": "Text der Richtlinie",
   "bodyHint": "Verwenden Sie reinen Text. Trennen Sie Absätze durch eine Leerzeile.",
+  "loadDraft": "Vorgeschlagenen Entwurf laden",
+  "reviewDraft": "Ersetzen Sie die Angaben in Klammern vor der Veröffentlichung.",
   "lengthError": "Der Titel darf höchstens {{titleMax}} Zeichen und der Text höchstens {{bodyMax}} Zeichen enthalten.",
   "published": "Veröffentlicht",
   "unpublished": "Unveröffentlicht",

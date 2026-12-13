@@ -159,9 +159,10 @@ const loginRoute = createRoute({
 const registerRoute = createRoute({
   getParentRoute: () => authLayout,
   path: "/register",
-  validateSearch: (s: Record<string, unknown>): { next?: string; email?: string; add?: string; ref?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { next?: string; email?: string; add?: string; ref?: string; redeem?: string } => ({
     next: str(s.next), email: str(s.email), add: addMode(s.add),
     ref: typeof s.ref === "string" && s.ref.length === 36 ? s.ref : undefined,
+    redeem: typeof s.redeem === "string" && s.redeem.length <= 32 ? s.redeem : undefined,
   }),
   beforeLoad: guestOnly,
   loader: ({ context }) => context.queryClient.prefetchQuery(q.authConfig()),

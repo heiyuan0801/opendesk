@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { describeUserAgent } from "./userAgent";
 
 describe("describeUserAgent", () => {
+  it("names the native Android client", () => {
+    expect(describeUserAgent("HeyKefu/0.2.0 (Android; Mobile)")).toEqual({ label: "HeyKefu for Android", mobile: true });
+  });
   it("names browser and OS", () => {
     expect(
       describeUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36").label,

@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/useopendesk/opendesk/internal/config"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/plan"
 )
@@ -77,6 +78,8 @@ type catalog struct {
 
 const catalogTTL = time.Hour
 
+const tokensPerMillion = 1_000_000
+
 // modelIDs is the instance's list of models a workspace may choose, defaults first.
 func (s *Service) modelIDs() []string {
 	ids := []string{}
@@ -115,8 +118,11 @@ func (s *Service) Catalog(ctx context.Context) []ModelInfo {
 			}
 			m = ModelInfo{ID: id, Name: id}
 		}
+		if price, ok := s.customModelPrice(id); ok {
+			m.inUSD, m.outUSD, m.priced = price.InputUSDPerMTok/tokensPerMillion, price.OutputUSDPerMTok/tokensPerMillion, true
+		}
 		if m.priced {
-			perM := func(usd float64) float64 { return s.pay(usd * 1e6).USD() }
+			perM := func(usd float64) float64 { return s.pay(usd * tokensPerMillion).USD() }
 			m.USDPerMTok = &MTokPrice{Input: perM(m.inUSD), Output: perM(m.outUSD)}
 			t := typicalTokens["draft_reply"]
 			reply := s.pay(float64(t.in)*m.inUSD + float64(t.out)*m.outUSD).USD()
@@ -130,13 +136,44 @@ func (s *Service) Catalog(ctx context.Context) []ModelInfo {
 // allowedModel reports whether id is one of the instance's models.
 func (s *Service) allowedModel(id string) bool { return slices.Contains(s.modelIDs(), id) }
 
-// priceOf returns a model's USD price per input and output token when known.
+// priceOf returns a model's base billing price per input and output token when known.
 func (s *Service) priceOf(ctx context.Context, model string) (in, out float64, ok bool) {
+	if p, found := s.customModelPrice(model); found {
+		return p.InputUSDPerMTok / tokensPerMillion, p.OutputUSDPerMTok / tokensPerMillion, true
+	}
+	return s.providerPriceOf(ctx, model)
+}
+
+func (s *Service) providerPriceOf(ctx context.Context, model string) (in, out float64, ok bool) {
 	m, found := s.catalogInfo(ctx)[model]
 	if !found || !m.priced {
 		return 0, 0, false
 	}
 	return m.inUSD, m.outUSD, true
+}
+
+func (s *Service) customModelPrice(model string) (config.AIModelPrice, bool) {
+	if s.d.Plan == nil || !s.d.Plan.Billing {
+		return config.AIModelPrice{}, false
+	}
+	price, found := s.d.Cfg.AIModelPrices[model]
+	return price, found
+}
+
+func zeroModelPrice(price config.AIModelPrice) bool {
+	return price.InputUSDPerMTok == 0 && price.OutputUSDPerMTok == 0
+}
+
+// modelChargeBasis uses the model ID sent to the platform provider, which may return
+// a canonical ID for an alias. An unreported token count falls back to provider cost.
+func (s *Service) modelChargeBasis(model string, r Response) *float64 {
+	price, ok := s.customModelPrice(model)
+	input, output := max(r.InputTokens, 0), max(r.OutputTokens, 0)
+	if !ok || input == 0 && output == 0 && !zeroModelPrice(price) {
+		return nil
+	}
+	cost := (float64(input)*price.InputUSDPerMTok + float64(output)*price.OutputUSDPerMTok) / tokensPerMillion
+	return &cost
 }
 
 // catalogInfo returns the cached model metadata, refreshing it hourly. It is nil when
@@ -245,7 +282,7 @@ func (s *Service) costOf(ctx context.Context, r Response) float64 {
 	if r.InputTokens == 0 && r.OutputTokens == 0 {
 		return 0
 	}
-	in, out, ok := s.priceOf(ctx, r.Model)
+	in, out, ok := s.providerPriceOf(ctx, r.Model)
 	if !ok {
 		return 0
 	}
@@ -394,6 +431,17 @@ func (s *Service) featureCosts(ctx context.Context, set hd.AISettings, costs map
 			costs[feature] = 0
 		default:
 			costs[feature] = s.typicalCost(ctx, feature, s.tierModel(set, featureTier(feature))).USD()
+		}
+	}
+	if llm, ok := s.decider.(*llmDecider); ok && !ownKey {
+		if _, priced := s.customModelPrice(llm.Model()); priced {
+			for _, feature := range decisionFeatures {
+				t, known := typicalTokens[feature]
+				if !known {
+					t = typicalTokens["decide"]
+				}
+				costs[feature] = s.estimate(ctx, feature, llm.Model(), t.in, t.out).USD()
+			}
 		}
 	}
 }

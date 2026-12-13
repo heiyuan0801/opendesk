@@ -56,6 +56,10 @@ export default function Register() {
   const { data: cfg } = useQuery(q.authConfig());
   const invite = useMemo(() => inviteTokenFrom(search.next), [search.next]);
   const [token, setToken] = useState<string | null>(null);
+  const [showRedemption, setShowRedemption] = useState(false);
+  const [enteredCode, setEnteredCode] = useState<string | null>(null);
+  const redemption = enteredCode ?? search.redeem ?? "";
+  const redemptionCode = !invite ? redemption.trim() || undefined : undefined;
   const {
     register,
     handleSubmit,
@@ -79,6 +83,7 @@ export default function Register() {
         turnstile_token: token ?? undefined,
         invite_token: invite,
         referral_code: search.ref,
+        redemption_code: redemptionCode,
       });
       track("signup_completed", { invited: !!invite });
       router.history.push(await completeSignIn(tok, search.next));
@@ -94,6 +99,8 @@ export default function Register() {
           </>,
         );
       else if (isApiError(err, "signup_disabled")) setError(a("newSignupsAreTurnedOffAskAnAdmin"));
+      else if (isApiError(err, "plan_redemption_invalid")) setError(a("planRedemptionInvalid"));
+      else if (isApiError(err, "plan_redemption_unavailable")) setError(a("planRedemptionUnavailable"));
       else if (isApiError(err, "too_many_accounts")) setError(t("accounts.limit", { count: MAX_ACCOUNTS }));
       else setError(errorMessage(err));
     }
@@ -114,7 +121,26 @@ export default function Register() {
       <AuthHeading title={a("createYourAccount")} subtitle={invite ? a("youreJoiningAWorkspaceCreateAnAccountTo") : a("setUpASharedInboxForYourTeam")} />
       {!invite && (
         <>
-          <ProviderButtons next={search.next} verb="Sign up" referral={invite ? undefined : search.ref} />
+          <div className="mb-4 ph-no-capture" data-ph-mask>
+            {showRedemption || search.redeem ? (
+              <AuthField label={a("planRedemptionCode")}>
+                {(id) => (
+                  <>
+                    <TextInput id={id} inputSize="lg" className="font-mono" value={redemption}
+                      maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                      aria-describedby={`${id}-hint`}
+                      onChange={(e) => { setEnteredCode(e.target.value); setError(null); }} />
+                    <p id={`${id}-hint`} className="text-[12px] leading-4 text-fg-3">{a("planRedemptionHint")}</p>
+                  </>
+                )}
+              </AuthField>
+            ) : (
+              <button type="button" className="text-[12.5px] font-medium text-fg-2 hover:underline" onClick={() => setShowRedemption(true)}>
+                {a("havePlanRedemptionCode")}
+              </button>
+            )}
+          </div>
+          <ProviderButtons next={search.next} verb="Sign up" offers={{ referral: search.ref, redemption: redemptionCode }} />
           {!!cfg?.providers.length && <OrDivider />}
         </>
       )}

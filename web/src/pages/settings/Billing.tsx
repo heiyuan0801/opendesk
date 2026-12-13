@@ -18,11 +18,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Segmented } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
-import { RESUME_AUTO_RECHARGE_KEY, useBilling, useCanManageBilling, useCheckout, useFmt, usePortal } from "@/components/billing/hooks";
+import { RESUME_AUTO_RECHARGE_KEY, useBilling, useCanManageBilling, useCheckout, useDomesticPayments, useFmt, usePortal } from "@/components/billing/hooks";
 import { AutoRechargeSection } from "@/components/billing/AutoRecharge";
 import { PaymentAndInvoices } from "@/components/billing/Invoices";
 import { TopUpPanel } from "@/components/billing/TopUp";
 import { DomesticPaymentSection } from "@/components/billing/DomesticPayments";
+import { EPayTopUpPanel } from "@/components/billing/EPayTopUp";
 import { api } from "@/lib/api/endpoints";
 import { bytes } from "@/lib/format";
 import { Meter } from "@/components/billing/Meter";
@@ -43,6 +44,7 @@ import { useSitePolicies } from "@/lib/sitePolicies";
 export default function BillingPage() {
   const { t } = useTranslation("billing");
   const { data: b, isPending, isError, refetch } = useBilling();
+  const domestic = useDomesticPayments(!!b?.billing_enabled);
   const confirming = useCheckoutReturn(b);
   useScrollToHash(!isPending);
 
@@ -64,12 +66,12 @@ export default function BillingPage() {
           {confirming && <Notice icon={<Spinner className="size-3.5" />} title={t("notice.confirming")} body={t("notice.confirmingBody")} />}
           <Notices b={b} />
           <PlanCard b={b} />
-          <DomesticPaymentSection billing={b} />
+          {domestic && <DomesticPaymentSection key={domestic.workspace} billing={b} {...domestic} />}
           {canSubscribe(b) && (b.prices.pro_month || b.prices.pro_year) && <Upgrade b={b} />}
           {showPremium(b) && <PremiumPlan b={b} />}
           <BillingPolicyLinks />
           {(b.plan === "free" || b.limits.max_mailboxes > 0 || b.limits.max_members > 0) && <Limits b={b} />}
-          <AiBalance b={b} />
+          <AiBalance b={b} domestic={domestic} />
           {b.stripe_enabled !== false && <AutoRechargeSection b={b} />}
           {b.stripe_enabled !== false && <PaymentAndInvoices b={b} />}
           <ReferralCampaigns />
@@ -480,7 +482,7 @@ function Limits({ b }: { b: Billing }) {
   );
 }
 
-function AiBalance({ b }: { b: Billing }) {
+function AiBalance({ b, domestic }: { b: Billing; domestic: ReturnType<typeof useDomesticPayments> }) {
   const { t } = useTranslation("billing");
   const fmt = useFmt();
   const canManage = useCanManageBilling();
@@ -526,6 +528,7 @@ function AiBalance({ b }: { b: Billing }) {
           </span>
         </p>
         {canManage && b.prices.ai_top_up && <TopUpPanel b={b} />}
+        {domestic && <EPayTopUpPanel key={domestic.workspace} {...domestic} />}
       </Section>
     </div>
   );

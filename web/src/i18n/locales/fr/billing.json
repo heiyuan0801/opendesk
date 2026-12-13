@@ -181,6 +181,24 @@
     "usageBased": "Chaque appel d’IA est facturé selon son utilisation avec le modèle choisi. Les modèles plus chers coûtent davantage par appel.",
     "chooseModels": "Choisir les modèles"
   },
+  "domestic": {
+    "check": "Vérifier le paiement",
+    "paid": "Payé",
+    "pending": "Paiement en attente",
+    "expired": "Expiré",
+    "providerUnavailable": "Le paiement est temporairement indisponible."
+  },
+  "domesticTopUp": {
+    "title": "Recharger en CNY",
+    "alipay": "Alipay",
+    "wxpay": "WeChat Pay",
+    "pay": "Payer avec {{method}}",
+    "open": "Continuer vers {{method}}",
+    "scan": "Scannez avec {{method}} pour payer.",
+    "quote": "Payer {{price}} pour {{usd}} de crédit IA",
+    "priceChanged": "Le prix en CNY a changé. Vérifiez le nouveau montant avant de payer.",
+    "checkLater": "Vous pouvez vérifier ce paiement ou lancer une nouvelle recharge. Le crédit est ajouté dès confirmation du paiement."
+  },
   "topUp": {
     "title": "Ajouter du crédit d’utilisation de l’IA",
     "hint": "Un dollar de crédit par dollar payé. Sans expiration.",

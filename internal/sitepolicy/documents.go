@@ -16,16 +16,31 @@ import (
 )
 
 type Language struct {
-	Code string `json:"code"`
-	Name string `json:"name"`
+	Code         string `json:"code"`
+	Name         string `json:"name"`
+	contactTitle string
 }
 
 var languages = []Language{
-	{"en", "English"}, {"zh-CN", "简体中文"}, {"zh-TW", "繁體中文"}, {"es", "Español"},
-	{"fr", "Français"}, {"de", "Deutsch"}, {"pt", "Português"}, {"it", "Italiano"},
-	{"nl", "Nederlands"}, {"pl", "Polski"}, {"cs", "Čeština"}, {"ja", "日本語"},
-	{"ko", "한국어"}, {"tr", "Türkçe"}, {"az", "Azərbaycan dili"}, {"ar", "العربية"},
-	{"vi", "Tiếng Việt"}, {"id", "Bahasa Indonesia"}, {"th", "ไทย"},
+	{"en", "English", "Contact and support"},
+	{"zh-CN", "简体中文", "联系与支持"},
+	{"zh-TW", "繁體中文", "聯絡與支援"},
+	{"es", "Español", "Contacto y soporte"},
+	{"fr", "Français", "Contact et assistance"},
+	{"de", "Deutsch", "Kontakt und Support"},
+	{"pt", "Português", "Contacto e suporte"},
+	{"it", "Italiano", "Contatti e assistenza"},
+	{"nl", "Nederlands", "Contact en ondersteuning"},
+	{"pl", "Polski", "Kontakt i pomoc"},
+	{"cs", "Čeština", "Kontakt a podpora"},
+	{"ja", "日本語", "お問い合わせとサポート"},
+	{"ko", "한국어", "문의 및 지원"},
+	{"tr", "Türkçe", "İletişim ve destek"},
+	{"az", "Azərbaycan dili", "Əlaqə və dəstək"},
+	{"ar", "العربية", "التواصل والدعم"},
+	{"vi", "Tiếng Việt", "Liên hệ và hỗ trợ"},
+	{"id", "Bahasa Indonesia", "Kontak dan dukungan"},
+	{"th", "ไทย", "ติดต่อและขอความช่วยเหลือ"},
 }
 
 func Languages() []Language { return slices.Clone(languages) }
@@ -37,6 +52,15 @@ func LanguageName(code string) string {
 		}
 	}
 	return ""
+}
+
+func contactTitle(code string) string {
+	for _, lang := range languages {
+		if lang.Code == code {
+			return lang.contactTitle
+		}
+	}
+	return languages[0].contactTitle
 }
 
 // MatchLanguage maps a regional preference to the corresponding policy language.

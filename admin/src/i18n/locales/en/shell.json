@@ -1,4 +1,31 @@
 {
+  "planRedemption": {
+    "title": "Plan redemption codes",
+    "create": "New redemption code",
+    "generate": "Generate code",
+    "createDescription": "New users can claim this plan by registering through the shared link or entering the code.",
+    "empty": "No plan redemption codes yet.",
+    "billingDisabled": "Enable platform billing to let users redeem plans.",
+    "name": "Internal name",
+    "plan": "Plan",
+    "duration": "Plan duration (days)",
+    "durationHint": "Starts when a new user creates their first workspace.",
+    "maxClaims": "Maximum claims",
+    "maxClaimsHint": "Each new account can claim the code once.",
+    "expires": "Claim deadline",
+    "expiresAt": "Claim by {{date}}",
+    "noExpiry": "No claim deadline",
+    "terms": "{{plan}} · {{days}} days · {{claims}} of {{max}} claimed",
+    "copyCode": "Copy code",
+    "copyLink": "Copy signup link",
+    "copied": "Copied",
+    "created": "Redemption code created",
+    "active": "Active",
+    "expired": "Expired",
+    "exhausted": "Fully claimed",
+    "disabled": "Disabled",
+    "enabledCode": "Enable {{name}}"
+  },
   "campaigns": {
     "copied": "Link copied",
     "copy": "Copy campaign link",
@@ -43,6 +70,7 @@
   "platformSettings": "Platform settings",
   "nav": {
     "orders": "Orders",
+    "platformAI": "Platform AI",
     "platformTranslation": "Translation settings",
     "platformMail": "Registration and email",
     "platformSocialLogin": "Third-party sign-in",
@@ -64,6 +92,7 @@
     "search": "Search this page",
     "go": {
       "orders": "Go to orders",
+      "platformAI": "Open platform AI",
       "platformTranslation": "Open translation settings",
       "platformMail": "Open registration and email",
       "platformSocialLogin": "Open third-party sign-in",
@@ -83,6 +112,7 @@
   },
   "titles": {
     "orders": "Orders",
+    "platformAI": "Platform AI",
     "platformTranslation": "Translation settings",
     "platformMail": "Registration and email",
     "platformSocialLogin": "Third-party sign-in",

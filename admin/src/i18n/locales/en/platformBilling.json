@@ -13,12 +13,20 @@
   "webhook": "Payment notification URL",
   "credentialSaved": "Saved. Leave blank to keep it.",
   "enable": "Enable {{provider}}",
+  "qqWallet": "QQ Wallet",
+  "epayTopUp": {
+    "title": "AI credit top-ups",
+    "price": "CNY fen per US dollar of AI usage",
+    "hint": "For example, 720 charges ¥72.00 for $10 of AI usage. Enable the methods your EPay merchant accepts."
+  },
   "provider": {
+    "epay": "EPay",
     "stripe": "Stripe",
     "wechat": "WeChat Pay",
     "alipay": "Alipay"
   },
   "hint": {
+    "epay": "For EPay V1 compatible gateways. Choose a payment method enabled by your merchant and use a public HTTPS notification URL.",
     "stripe": "Use Stripe Price IDs for recurring per-seat subscriptions and an optional one-time AI top-up. Stripe verifies the secret key and prices without charging.",
     "wechat": "One-time prepaid checkout. The API notification URL must use public HTTPS.",
     "alipay": "One-time prepaid checkout. The API notification URL must use public HTTPS."
@@ -30,6 +38,9 @@
   },
   "trialHint": "Enter 0 to disable trials, or 1–730 days for the first Stripe subscription of an eligible workspace. Stripe collects a payment method before the trial begins.",
   "field": {
+    "gateway_url": "Gateway URL",
+    "merchant_key": "Merchant key",
+    "pay_type": "Prepaid subscription method",
     "trial_days": "Stripe free trial days",
     "name": "Display name",
     "description": "Description",

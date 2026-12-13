@@ -13,12 +13,20 @@
   "webhook": "URL de notification de paiement",
   "credentialSaved": "Enregistré. Laissez vide pour le conserver.",
   "enable": "Activer {{provider}}",
+  "qqWallet": "QQ Wallet",
+  "epayTopUp": {
+    "title": "Recharges de crédit IA",
+    "price": "Fen de CNY par dollar américain de crédit IA",
+    "hint": "Par exemple, 720 facture 72,00 ¥ pour 10 $US de crédit IA. Activez les moyens de paiement acceptés par votre compte marchand EPay."
+  },
   "provider": {
+    "epay": "EPay",
     "stripe": "Stripe",
     "wechat": "WeChat Pay",
     "alipay": "Alipay"
   },
   "hint": {
+    "epay": "Pour les passerelles compatibles avec EPay V1. Choisissez un moyen de paiement activé chez votre prestataire et une URL de notification HTTPS publique.",
     "stripe": "Indiquez les identifiants de prix Stripe pour les abonnements par siège et la recharge IA ponctuelle. Stripe vérifie les clés et les prix sans débiter.",
     "wechat": "Paiement prépayé ponctuel. L’URL de notification de l’API doit être publique et en HTTPS.",
     "alipay": "Paiement prépayé ponctuel. L’URL de notification de l’API doit être publique et en HTTPS."
@@ -30,6 +38,9 @@
   },
   "trialHint": "Saisissez 0 pour désactiver l’essai, ou 1 à 730 jours pour le premier abonnement Stripe d’un espace éligible. Stripe enregistre le moyen de paiement avant l’essai.",
   "field": {
+    "gateway_url": "URL de la passerelle",
+    "merchant_key": "Clé du marchand",
+    "pay_type": "Moyen de paiement des forfaits prépayés",
     "trial_days": "Durée de l’essai gratuit Stripe",
     "name": "Nom affiché",
     "description": "Description",

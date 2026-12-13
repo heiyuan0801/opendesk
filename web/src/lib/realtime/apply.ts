@@ -360,6 +360,7 @@ function applyInScope(qc: QueryClient, env: Envelope, ctx: ApplyContext): void {
       }
       // A purchase or recharge brings a new invoice.
       void qc.invalidateQueries({ queryKey: qk.billingInvoices });
+      void qc.invalidateQueries({ queryKey: qk.billingDomestic() });
       return;
     }
     case "contact_import.updated": {

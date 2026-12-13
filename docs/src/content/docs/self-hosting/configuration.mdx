@@ -328,7 +328,7 @@ Every instance answers `GET /v1/push/instance-key` with the public half of a key
 
 ## Billing
 
-Leave all payment providers unconfigured to give each workspace the unlimited `self_hosted` plan with its own AI provider. Stripe enables subscriptions, and a merchant account for WeChat Pay or Alipay enables prepaid CNY offers. The checkout's `deploy/README.md` has the provider setup instructions. `contracts/billing.md` documents the plan catalog and entitlement behavior.
+Leave all payment providers unconfigured to give each workspace the unlimited `self_hosted` plan with its own AI provider. Stripe enables subscriptions, and a merchant account for WeChat Pay, Alipay or an EPay V1 gateway enables prepaid CNY offers. The checkout's `deploy/README.md` has the provider setup instructions. `contracts/billing.md` documents the plan catalog and entitlement behavior.
 
 Use **Platform settings → Subscriptions and payments** to manage the plan catalog and payment settings. Restart the API and worker processes after saving to activate the same revision on both. Stripe needs recurring price IDs and a webhook from the same Stripe account.
 
@@ -339,12 +339,13 @@ Enable `charge.refunded`, `refund.created`, `refund.updated` and `refund.failed`
 | `BILLING_PLAN_CATALOG` | | JSON overrides of the display name and entitlements for `free`, `pro` and `premium`. |
 | `STRIPE_SECRET_KEY` | | Enables Stripe checkout and subscriptions. |
 | `STRIPE_WEBHOOK_SECRET` | | Verifies Stripe webhooks. Required with Stripe. |
+| `STRIPE_PORTAL_CONFIGURATION` | | Optional `bpc_` configuration for the Customer Portal in the same Stripe account and mode. An empty value uses the account's default portal configuration. |
 | `STRIPE_PRICE_PRO` | | Monthly per-seat price. Required with Stripe. |
 | `STRIPE_PRICE_PRO_YEARLY` | | Optional yearly per-seat price. |
 | `STRIPE_PRICE_PREMIUM` | | Monthly per-seat price of Premium. Without it Premium cannot be bought. |
 | `STRIPE_PRICE_PREMIUM_YEARLY` | | Optional yearly per-seat price of Premium. |
 | `STRIPE_PRICE_AI_TOPUP` | | One-time $10 price that sets the rate for AI usage: top-ups of $5 to $5,000 are charged on its product at its rate, dollar for dollar at $10. `STRIPE_PRICE_CREDITS` is still read when this is unset. |
-| `AI_USAGE_MARKUP` | `1.5` | What each AI call is charged, as a multiple of its provider cost (1 to 100). Read only when billing is on. `AI_CREDIT_MARKUP` is still read when this is unset. |
+| `AI_USAGE_MARKUP` | `1.5` | Deployment multiplier for metered AI calls (1 to 100). Platform AI pricing can override it. `AI_CREDIT_MARKUP` is still read when this is unset. |
 | `STRIPE_API_URL` | | Development only: a local Stripe fake or stripe-mock. Refused when `OPENDESK_ENV=production`. |
 | `BILLING_CNY_PRO_MONTH`, `BILLING_CNY_PRO_YEAR` | | Prepaid Pro price per workspace in CNY fen. |
 | `BILLING_CNY_PREMIUM_MONTH`, `BILLING_CNY_PREMIUM_YEAR` | | Prepaid Premium price per workspace in CNY fen. |

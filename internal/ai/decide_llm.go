@@ -43,6 +43,10 @@ Answer every question as JSON:
 - noul: {"probability": the probability (0..1) that the answer is yes}`
 
 func (l *llmDecider) Decide(ctx context.Context, req decide.Request) (decide.Result, error) {
+	return l.decide(ctx, req, nil)
+}
+
+func (l *llmDecider) decide(ctx context.Context, req decide.Request, reserve func(Request) error) (decide.Result, error) {
 	if len(req.Questions) == 0 {
 		return decide.Result{Model: l.Model(), Answers: map[string]decide.Answer{}}, nil
 	}
@@ -87,11 +91,17 @@ func (l *llmDecider) Decide(ctx context.Context, req decide.Request) (decide.Res
 	if err != nil {
 		return decide.Result{}, err
 	}
-	resp, err := l.provider().Complete(ctx, Request{Model: l.Model(), MaxTokens: 400 + 60*len(ids), Effort: "low",
+	prompt := Request{Model: l.Model(), MaxTokens: 400 + 60*len(ids), Effort: "low",
 		JSONSchema: obj(props, ids...), SchemaName: "decisions",
 		System: []Block{{Text: decideSystem, Cache: true}},
 		Messages: []Message{UserText(block("state", nil, untrusted(string(state))),
-			block("questions", nil, string(questions)), "Answer every question as JSON.")}})
+			block("questions", nil, string(questions)), "Answer every question as JSON.")}}
+	if reserve != nil {
+		if err := reserve(prompt); err != nil {
+			return decide.Result{}, err
+		}
+	}
+	resp, err := l.provider().Complete(ctx, prompt)
 	if err != nil {
 		return decide.Result{}, err
 	}

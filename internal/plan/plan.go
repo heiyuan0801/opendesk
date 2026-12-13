@@ -519,8 +519,11 @@ type Usage struct {
 	InputTokens  int
 	OutputTokens int
 	// CostUSD is the provider's cost of the call; 0 when unknown, which charges the
-	// feature's typical cost.
+	// feature's typical cost if no base price is set.
 	CostUSD float64
+	// BasePriceUSD is the charge basis when an operator has priced the model.
+	// A present zero is an explicit free charge. CostUSD still records provider cost.
+	BasePriceUSD *float64
 	// OwnKey marks a call made on the workspace's own provider key: it is recorded
 	// (source own_key) and charges nothing.
 	OwnKey bool
@@ -531,6 +534,9 @@ func (s *Service) Charge(u Usage) (Micro, error) {
 	typical, ok := Typical[u.Feature]
 	if !ok {
 		return 0, fmt.Errorf("plan: unknown AI feature %q", u.Feature)
+	}
+	if u.BasePriceUSD != nil {
+		return s.Price(*u.BasePriceUSD), nil
 	}
 	if u.CostUSD > 0 {
 		return s.Price(u.CostUSD), nil

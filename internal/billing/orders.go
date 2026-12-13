@@ -13,6 +13,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/plan"
 )
 
 type OrderWorkspace struct {
@@ -23,7 +24,7 @@ type OrderWorkspace struct {
 type PaymentOrder struct {
 	ID                string         `json:"id"`
 	Workspace         OrderWorkspace `json:"workspace"`
-	Provider          string         `json:"provider" enum:"stripe,wechat_pay,alipay"`
+	Provider          string         `json:"provider" enum:"stripe,wechat_pay,alipay,epay"`
 	Kind              string         `json:"kind" enum:"subscription,top_up,auto_recharge,prepaid"`
 	Status            string         `json:"status" enum:"pending,paid,failed,expired,partially_refunded,refunded,refund_pending"`
 	Currency          string         `json:"currency"`
@@ -32,6 +33,8 @@ type PaymentOrder struct {
 	CreatedAt         time.Time      `json:"created_at"`
 	PaidAt            *time.Time     `json:"paid_at"`
 	ProviderReference string         `json:"provider_reference,omitempty"`
+	PayType           string         `json:"pay_type,omitempty" enum:"alipay,wxpay"`
+	AIUSD             float64        `json:"ai_usd,omitempty"`
 	Refundable        bool           `json:"refundable"`
 }
 
@@ -44,16 +47,19 @@ const paymentOrders = `WITH stripe_amounts AS (
 		CASE WHEN s.confirmed_refunded = s.amount_minor THEN 'refunded'
 			WHEN EXISTS(SELECT 1 FROM billing_stripe_refunds r WHERE r.order_id = s.id AND r.status IN ('pending','requested')) THEN 'refund_pending'
 			WHEN s.confirmed_refunded > 0 THEN 'partially_refunded' ELSE s.status END AS status,
-		s.created_at, s.paid_at, COALESCE(NULLIF(s.payment_intent_id, ''), s.id) AS provider_reference
+		s.created_at, s.paid_at, COALESCE(NULLIF(s.payment_intent_id, ''), s.id) AS provider_reference,
+		''::text AS pay_type, 0::bigint AS ai_micro_usd
 	FROM stripe_amounts s
 	UNION ALL
-	SELECT id, workspace_id, provider, 'prepaid', 'CNY', amount_fen, 0::bigint,
-		CASE WHEN paid_at IS NOT NULL THEN 'paid' WHEN expires_at <= now() THEN 'expired' ELSE 'pending' END,
-		created_at, paid_at, COALESCE(transaction_id, '')
+	SELECT id, workspace_id, provider, kind, 'CNY', amount_fen, 0::bigint,
+		CASE WHEN paid_at IS NOT NULL THEN 'paid'
+			WHEN closed_at IS NOT NULL OR (expires_at <= now() AND (provider <> 'epay' OR checkout_url IS NULL)) THEN 'expired'
+			ELSE 'pending' END,
+		created_at, paid_at, COALESCE(transaction_id, ''), pay_type, ai_micro_usd
 	FROM domestic_billing_orders
 )
 SELECT o.id, o.workspace_id, COALESCE(w.name, ''), o.provider, o.kind, o.status, o.currency,
-	o.amount_minor, o.refunded_minor, o.created_at, o.paid_at, o.provider_reference
+	o.amount_minor, o.refunded_minor, o.created_at, o.paid_at, o.provider_reference, o.pay_type, o.ai_micro_usd
 FROM orders o LEFT JOIN workspaces w ON w.id = o.workspace_id`
 
 type orderPosition struct {
@@ -63,8 +69,10 @@ type orderPosition struct {
 
 func scanOrder(r pgx.Row, stripeEnabled bool) (PaymentOrder, error) {
 	var o PaymentOrder
+	var usage plan.Micro
 	err := r.Scan(&o.ID, &o.Workspace.ID, &o.Workspace.Name, &o.Provider, &o.Kind, &o.Status,
-		&o.Currency, &o.AmountMinor, &o.RefundedMinor, &o.CreatedAt, &o.PaidAt, &o.ProviderReference)
+		&o.Currency, &o.AmountMinor, &o.RefundedMinor, &o.CreatedAt, &o.PaidAt, &o.ProviderReference, &o.PayType, &usage)
+	o.AIUSD = usage.USD()
 	o.Refundable = stripeEnabled && o.Provider == "stripe" && o.Kind == "subscription" &&
 		(o.Status == "paid" || o.Status == "partially_refunded")
 	return o, err

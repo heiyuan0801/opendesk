@@ -67,7 +67,11 @@ func (s *Service) translationRouteRevision(rt *route) string {
 		return strings.Join([]string{rt.kind, rt.status, rt.entry.baseURL, cfg.OpenRouterBaseURL, s.anthropicBase,
 			strconv.FormatInt(rt.entry.updated.UnixNano(), 10)}, "\x00")
 	}
-	return crypto.HMACHex(cfg.CredentialsKey, strings.Join([]string{rt.p.Name(), cfg.OpenAIBaseURL, cfg.OpenAIAPIKey,
+	baseURL, key := cfg.OpenAIBaseURL, cfg.OpenAIAPIKey
+	if managed := cfg.PlatformOpenAI; managed != nil {
+		baseURL, key = managed.BaseURL, managed.APIKey
+	}
+	return crypto.HMACHex(cfg.CredentialsKey, strings.Join([]string{rt.p.Name(), baseURL, key,
 		cfg.OpenRouterBaseURL, cfg.OpenRouterAPIKey, s.anthropicBase, cfg.AnthropicAPIKey}, "\x00"))
 }
 

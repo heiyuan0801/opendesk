@@ -5,6 +5,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/mail"
 	"net/url"
 	"strings"
 	"unicode"
@@ -49,9 +50,9 @@ func Effective(ctx context.Context, d *deps.Deps) (config.Brand, error) {
 	}
 	var brand config.Brand
 	var logoID, iconID *uuid.UUID
-	err := d.DB.Pool.QueryRow(ctx, `SELECT name, logo_url, icon_url, website_url, docs_url, terms_url, privacy_url,
+	err := d.DB.Pool.QueryRow(ctx, `SELECT name, logo_url, icon_url, website_url, docs_url, terms_url, privacy_url, contact_email,
 		logo_image_id, icon_image_id FROM site_settings WHERE singleton`).Scan(
-		&brand.Name, &brand.LogoURL, &brand.IconURL, &brand.WebsiteURL, &brand.DocsURL, &brand.TermsURL, &brand.PrivacyURL,
+		&brand.Name, &brand.LogoURL, &brand.IconURL, &brand.WebsiteURL, &brand.DocsURL, &brand.TermsURL, &brand.PrivacyURL, &brand.ContactEmail,
 		&logoID, &iconID)
 	if db.IsNotFound(err) {
 		return fallback, nil
@@ -101,6 +102,13 @@ func Normalize(brand config.Brand, cfg *config.Config) (config.Brand, error) {
 		return config.Brand{}, httpx.Validation("Site name must be 40 characters or less.")
 	}
 	brand.Name = name
+	brand.ContactEmail = strings.TrimSpace(brand.ContactEmail)
+	if brand.ContactEmail != "" {
+		address, err := mail.ParseAddress(brand.ContactEmail)
+		if err != nil || address.Name != "" || address.Address != brand.ContactEmail || len(brand.ContactEmail) > 254 {
+			return config.Brand{}, httpx.Validation("Enter a single contact email address.")
+		}
+	}
 	for _, field := range []struct {
 		label string
 		value *string
@@ -204,13 +212,13 @@ func Save(ctx context.Context, q db.Querier, cfg *config.Config, brand config.Br
 		return config.Brand{}, err
 	}
 	_, err = q.Exec(ctx, `INSERT INTO site_settings
-		(name, logo_url, icon_url, website_url, docs_url, terms_url, privacy_url, logo_image_id, icon_image_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		(name, logo_url, icon_url, website_url, docs_url, terms_url, privacy_url, contact_email, logo_image_id, icon_image_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		ON CONFLICT (singleton) DO UPDATE SET name = EXCLUDED.name, logo_url = EXCLUDED.logo_url,
 			icon_url = EXCLUDED.icon_url, website_url = EXCLUDED.website_url, docs_url = EXCLUDED.docs_url,
-			terms_url = EXCLUDED.terms_url, privacy_url = EXCLUDED.privacy_url,
+			terms_url = EXCLUDED.terms_url, privacy_url = EXCLUDED.privacy_url, contact_email = EXCLUDED.contact_email,
 			logo_image_id = EXCLUDED.logo_image_id, icon_image_id = EXCLUDED.icon_image_id`,
-		brand.Name, brand.LogoURL, brand.IconURL, brand.WebsiteURL, brand.DocsURL, brand.TermsURL, brand.PrivacyURL, logoID, iconID)
+		brand.Name, brand.LogoURL, brand.IconURL, brand.WebsiteURL, brand.DocsURL, brand.TermsURL, brand.PrivacyURL, brand.ContactEmail, logoID, iconID)
 	if err != nil {
 		return config.Brand{}, err
 	}

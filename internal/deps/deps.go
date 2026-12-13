@@ -43,6 +43,8 @@ type Deps struct {
 	Cache *rediscache.Cache
 	// APNs sends pushes to the iPhone app; nil unless APNS_KEY is set (push = direct).
 	APNs *push.APNs
+	// FCM delivers Android pushes when the Firebase project is configured.
+	FCM *push.FCM
 	// Overview holds the areas' sidebar numbers for GET /v1/me/overview; each area sets
 	// its own while registering.
 	Overview OverviewParts

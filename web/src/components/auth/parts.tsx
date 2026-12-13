@@ -222,24 +222,27 @@ function ProviderGlyph({ id }: { id: AuthProvider["id"] }) {
   }
 }
 
-function oauthStartUrl(provider: AuthProvider["id"], next?: string | null, popup?: string, referral?: string) {
+type SignupOffers = { referral?: string; redemption?: string };
+
+function oauthStartUrl(provider: AuthProvider["id"], next?: string | null, popup?: string, offers?: SignupOffers) {
   // redirect_to is where to land after sign-in; the API always returns to /auth/callback
   // first, or to /auth/popup for a sign-in running in a popup window.
   const n = safeNext(next);
   const p = new URLSearchParams();
   if (n) p.set("redirect_to", n);
   if (popup) p.set("popup", popup);
-  if (referral) p.set("ref", referral);
+  if (offers?.referral) p.set("ref", offers.referral);
+  if (offers?.redemption) p.set("redeem", offers.redemption);
   const q = p.size ? `?${p}` : "";
   return new URL(`${config.apiUrl}/v1/auth/oauth/${provider}/start${q}`, location.href).toString();
 }
 
-export function startOAuth(provider: AuthProvider["id"], next?: string | null, referral?: string) {
+function startOAuth(provider: AuthProvider["id"], next?: string | null, offers?: SignupOffers) {
   if (import.meta.env.VITE_MOCK === "1") {
     location.assign(`/auth/callback?code=mock-${provider}`);
     return;
   }
-  location.assign(oauthStartUrl(provider, next, undefined, referral));
+  location.assign(oauthStartUrl(provider, next, undefined, offers));
 }
 
 /**
@@ -247,14 +250,14 @@ export function startOAuth(provider: AuthProvider["id"], next?: string | null, r
  * shell returns a one-time code and its PKCE verifier, and /auth/callback
  * finishes exactly as it does for the web flow.
  */
-async function desktopOAuth(provider: AuthProvider["id"], next: string | null | undefined, referral?: string): Promise<{ code: string } | { error: string }> {
-  const r = await desktop!.oauth(oauthStartUrl(provider, next, undefined, referral));
+async function desktopOAuth(provider: AuthProvider["id"], next: string | null | undefined, offers?: SignupOffers): Promise<{ code: string } | { error: string }> {
+  const r = await desktop!.oauth(oauthStartUrl(provider, next, undefined, offers));
   if ("error" in r) return r;
   setOAuthHandoff(r);
   return { code: r.code };
 }
 
-export function ProviderButtons({ next, verb, referral }: { next?: string | null; verb?: "Sign up"; referral?: string }) {
+export function ProviderButtons({ next, verb, offers }: { next?: string | null; verb?: "Sign up"; offers?: SignupOffers }) {
   const { t: a } = useTranslation("auth");
   const { data, isLoading } = useQuery(q.authConfig());
   const { t } = useTranslation("shell");
@@ -288,7 +291,7 @@ export function ProviderButtons({ next, verb, referral }: { next?: string | null
         toCallback(r.code);
       } else setError(oauthErrorMessage(r.error));
     });
-    const win = openSignInPopup(oauthStartUrl(id, next, popupId, referral));
+    const win = openSignInPopup(oauthStartUrl(id, next, popupId, offers));
     setPending(null);
     setPopup({ provider: id, blocked: !win });
   };
@@ -300,17 +303,17 @@ export function ProviderButtons({ next, verb, referral }: { next?: string | null
   const inThisTab = (id: AuthProvider["id"]) => {
     cancelPopup();
     setPending(id);
-    startOAuth(id, next, referral);
+    startOAuth(id, next, offers);
   };
 
   const start = async (id: AuthProvider["id"]) => {
     setError(null);
     if (!desktop && import.meta.env.VITE_MOCK !== "1") return startPopup(id);
     setPending(id);
-    if (!desktop || import.meta.env.VITE_MOCK === "1") return startOAuth(id, next, referral);
+    if (!desktop || import.meta.env.VITE_MOCK === "1") return startOAuth(id, next, offers);
     const mine = ++flow.current;
     setWaiting(true);
-    const r = await desktopOAuth(id, next, referral);
+    const r = await desktopOAuth(id, next, offers);
     if (mine !== flow.current) return;
     setWaiting(false);
     setPending(null);
@@ -408,6 +411,8 @@ const oauthErrors = {
   provider_unavailable: "theProviderIsNotReachableRightNowTry",
   email_unverified: "yourEmailIsNotVerifiedWithThatProvider",
   signup_disabled: "newSignupsAreTurnedOffOnThisInstance",
+  plan_redemption_invalid: "planRedemptionInvalid",
+  plan_redemption_unavailable: "planRedemptionUnavailable",
   server_error: "somethingWentWrongOnOurSideTryAgain",
   invalid_code: "thatSigninLinkExpiredStartAgain",
 } as const;

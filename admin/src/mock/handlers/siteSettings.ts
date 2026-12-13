@@ -14,10 +14,12 @@ export function registerSiteSettings() {
     const by = permit(ctx, "admins.manage");
     const name = s(ctx, "name")?.trim();
     if (!name || [...name].length > 40 || /\p{Cc}/u.test(name)) throw invalid("Enter a website name of up to 40 characters.");
+    const contactEmail = s(ctx, "contactEmail")?.trim();
+    if (contactEmail && (contactEmail.length > 254 || !/^[^\s@<>,]+@[^\s@<>,]+$/.test(contactEmail))) throw invalid("Enter a single contact email address.");
     settings = {
       name, logoUrl: s(ctx, "logoUrl"), iconUrl: s(ctx, "iconUrl"),
       websiteUrl: s(ctx, "websiteUrl") || defaults.websiteUrl, docsUrl: s(ctx, "docsUrl") || defaults.docsUrl,
-      termsUrl: s(ctx, "termsUrl"), privacyUrl: s(ctx, "privacyUrl"),
+      termsUrl: s(ctx, "termsUrl"), privacyUrl: s(ctx, "privacyUrl"), contactEmail: contactEmail || undefined,
     };
     audit(by, "site_settings.updated", "instance", null);
     return settings;

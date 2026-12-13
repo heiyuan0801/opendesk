@@ -92,7 +92,13 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 			return
 		}
 		brand := sitebrand.Current(req.Context(), d)
-		if len(docs) == 0 {
+		var doc publishedDocument
+		switch {
+		case len(docs) > 0:
+			doc = docs[0]
+		case kind == "contact" && brand.ContactEmail != "":
+			doc = publishedDocument{Kind: kind, Language: lang, Title: contactTitle(lang)}
+		default:
 			var fallback string
 			switch kind {
 			case "terms":
@@ -108,12 +114,15 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 			http.NotFound(w, req)
 			return
 		}
-		doc := docs[0]
+		var mailto string
+		if brand.ContactEmail != "" {
+			mailto = "mailto:" + url.PathEscape(brand.ContactEmail)
+		}
 		var buf bytes.Buffer
 		if err := policyPage.Execute(&buf, struct {
 			publishedDocument
-			Brand, Site, Icon, Canonical string
-		}{doc, brand.Name, brand.WebsiteURL, brand.IconURL, policyURL(d.Cfg.APIURL, doc.Kind, doc.Language)}); err != nil {
+			Brand, Site, Icon, Canonical, ContactEmail, Mailto string
+		}{doc, brand.Name, brand.WebsiteURL, brand.IconURL, policyURL(d.Cfg.APIURL, doc.Kind, doc.Language), brand.ContactEmail, mailto}); err != nil {
 			d.Log.Error("render public site policy", "kind", kind, "error", err)
 			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 			return
@@ -176,10 +185,11 @@ var policyPage = template.Must(template.New("public policy").Parse(`<!doctype ht
   header a { color: inherit; font-weight: 650; }
   h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.2; margin: 1rem 0; }
   article { white-space: pre-wrap; overflow-wrap: anywhere; }
+  address { margin-top: 1.25rem; font-style: normal; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <header>{{if .Site}}<a href="{{.Site}}">{{.Brand}}</a>{{else}}{{.Brand}}{{end}}</header>
-<main><h1>{{.Title}}</h1><article>{{.Body}}</article></main>
+<main><h1>{{.Title}}</h1>{{if .Body}}<article>{{.Body}}</article>{{end}}{{if .ContactEmail}}<address><a href="{{.Mailto}}" dir="ltr">{{.ContactEmail}}</a></address>{{end}}</main>
 </body>
 </html>`))

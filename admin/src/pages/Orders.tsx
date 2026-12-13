@@ -97,11 +97,18 @@ export default function Orders() {
                       </Link>
                     </TD>
                     <TD className="whitespace-nowrap">
-                      <span className="block">{t(`provider.${order.provider}`)}</span>
+                      <span className="block">
+                        {t(`provider.${order.provider}`)}{order.pay_type && ` · ${t(order.pay_type === "wxpay" ? "provider.wechat_pay" : "provider.alipay")}`}
+                      </span>
                       <span className="block text-[11px] text-fg-3">{t(`kind.${order.kind}`)}</span>
                     </TD>
                     <TD><Badge tone={STATUS_TONE[order.status]}>{t(`status.${order.status}`)}</Badge></TD>
-                    <TD align="right" mono className="whitespace-nowrap">{orderAmount(order.amount_minor, order)}</TD>
+                    <TD align="right" mono className="whitespace-nowrap">
+                      {orderAmount(order.amount_minor, order)}
+                      {order.ai_usd !== undefined && (
+                        <span className="block text-[11px] text-fg-3">{t("aiUsage", { amount: orderAmount(Math.round(order.ai_usd * 100), { currency: "USD", provider: "epay" }) })}</span>
+                      )}
+                    </TD>
                     <TD align="right" mono className="whitespace-nowrap text-fg-3">{orderAmount(order.refunded_minor, order)}</TD>
                     <TD className="whitespace-nowrap text-fg-3"><Time iso={order.created_at} /></TD>
                     <TD align="right" className="whitespace-nowrap">

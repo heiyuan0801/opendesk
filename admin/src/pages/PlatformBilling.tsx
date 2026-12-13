@@ -7,22 +7,24 @@ import { PageBody, PageColumn, PageHeader, Section } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
 import { Field, Textarea, TextInput } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
-import { platformBilling, type PlatformBillingView, type PlatformPlan, type PlatformPlanOffer, type PlatformProvider } from "@/lib/api/platformBilling";
+import { platformBilling, type EPayTopUp, type EPayType, type PlatformBillingView, type PlatformPlan, type PlatformPlanOffer, type PlatformProvider } from "@/lib/api/platformBilling";
 import { q, qk } from "@/lib/queries";
 
 const plans = ["free", "pro", "premium"] as const;
 const cycles = ["pro_month", "pro_year", "premium_month", "premium_year"] as const;
-const providers = ["stripe", "wechat", "alipay"] as const;
+const providers = ["stripe", "wechat", "alipay", "epay"] as const;
 const offerFields = ["max_mailboxes", "max_members", "monthly_ai_usd", "import_files_per_message", "import_message_bytes", "import_bytes", "collab_storage_bytes"] as const;
 const providerFields = {
   stripe: ["secret_key", "webhook_secret", ...cycles, "top_up"],
   wechat: ["app_id", "merchant_id", "serial", "private_key", "api_v3_key", "public_key_id", "public_key"],
   alipay: ["app_id", "seller_id", "private_key", "public_key"],
+  epay: ["gateway_url", "merchant_id", "merchant_key"],
 } as const;
-const secrets = new Set<string>(["secret_key", "webhook_secret", "private_key", "public_key", "api_v3_key"]);
+const secrets = new Set<string>(["secret_key", "webhook_secret", "private_key", "public_key", "api_v3_key", "merchant_key"]);
 
 export default function PlatformBilling() {
   const { t } = useTranslation("platformBilling");
@@ -56,9 +58,17 @@ function BillingForm({ view }: { view: PlatformBillingView }) {
   const busy = save.isPending;
   const dirty = JSON.stringify(draft) !== JSON.stringify(view.settings);
   const pending = view.revision !== view.active_revision;
+  const sameEPayMerchant = draft.epay?.gateway_url === view.settings.epay?.gateway_url && draft.epay?.merchant_id === view.settings.epay?.merchant_id;
 
   function setProvider(provider: PlatformProvider, key: string, value: string | boolean) {
-    setDraft((current) => ({ ...current, [provider]: { ...current[provider], [key]: value } }));
+    setDraft((current) => ({
+      ...current,
+      [provider]: {
+        ...current[provider],
+        ...(provider === "epay" && (key === "gateway_url" || key === "merchant_id") ? { merchant_key: "" } : {}),
+        [key]: value,
+      },
+    }));
   }
 
   function setOffer(plan: PlatformPlan, key: keyof PlatformPlanOffer, value: string | number | undefined) {
@@ -70,6 +80,13 @@ function BillingForm({ view }: { view: PlatformBillingView }) {
       else delete catalog[plan];
       return { ...current, catalog };
     });
+  }
+
+  function setEPayTopUp(patch: Partial<EPayTopUp>) {
+    setDraft((current) => current.epay.top_up ? {
+      ...current,
+      epay: { ...current.epay, top_up: { ...current.epay.top_up, ...patch } },
+    } : current);
   }
 
   return (
@@ -125,17 +142,18 @@ function BillingForm({ view }: { view: PlatformBillingView }) {
           ))}
         </div>
       </Section>
-      {providers.map((provider) => (
+      {providers.filter((provider) => provider !== "epay" || !!view.webhook_urls.epay).map((provider) => (
         <Section title={t(`provider.${provider}`)} key={provider} actions={
           <Switch aria-label={t("enable", { provider: t(`provider.${provider}`) })} checked={draft[provider].enabled} onCheckedChange={(value) => setProvider(provider, "enabled", value)} disabled={busy} />
         }>
           <p className="mb-3 text-xs text-fg-3">{t(`hint.${provider}`)}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {providerFields[provider].map((key) => {
-              const values: Record<string, string | number | boolean | undefined> = draft[provider];
+              const values: Record<string, unknown> = draft[provider];
               const fieldValue = values[key];
               const value = typeof fieldValue === "string" ? fieldValue : "";
-              const placeholder = secrets.has(key) && view.credential_status[`${provider}_${key}`] ? t("credentialSaved") : undefined;
+              const placeholder = secrets.has(key) && (provider !== "epay" || sameEPayMerchant) &&
+                view.credential_status[`${provider}_${key}`] ? t("credentialSaved") : undefined;
               return (
                 <Field key={key} label={t(`field.${key}`)}>
                   {(props) => key === "private_key" || key === "public_key" ? (
@@ -147,6 +165,12 @@ function BillingForm({ view }: { view: PlatformBillingView }) {
                 </Field>
               );
             })}
+            {provider === "epay" && (
+              <Field label={t("field.pay_type")}>
+                {({ id }) => <Select<EPayType> id={id} value={draft.epay.pay_type} disabled={busy} onChange={(value) => setProvider("epay", "pay_type", value)}
+                  options={[{ value: "alipay", label: t("provider.alipay") }, { value: "wxpay", label: t("provider.wechat") }, { value: "qqpay", label: t("qqWallet") }]} />}
+              </Field>
+            )}
             {provider === "stripe" && (
               <Field label={t("field.trial_days")} hint={t("trialHint")}>
                 {(props) => (
@@ -160,6 +184,9 @@ function BillingForm({ view }: { view: PlatformBillingView }) {
               </Field>
             )}
           </div>
+          {provider === "epay" && draft.epay.top_up && (
+            <EPayTopUpFields value={draft.epay.top_up} disabled={busy} onChange={setEPayTopUp} />
+          )}
           {provider === "alipay" && (
             <div className="mt-4 flex items-center gap-2 text-sm">
               <Switch aria-label={t("field.sandbox")} checked={draft.alipay.sandbox} disabled={busy} onCheckedChange={(value) => setProvider(provider, "sandbox", value)} />
@@ -177,6 +204,34 @@ function BillingForm({ view }: { view: PlatformBillingView }) {
         {dirty && <Button variant="ghost" disabled={busy} onClick={() => setDraft(view.settings)}>{t("common:actions.cancel")}</Button>}
       </div>
     </form>
+  );
+}
+
+function EPayTopUpFields({ value, disabled, onChange }: { value: EPayTopUp; disabled: boolean; onChange: (patch: Partial<EPayTopUp>) => void }) {
+  const { t } = useTranslation("platformBilling");
+  return (
+    <fieldset className="mt-4 space-y-3 rounded-md border border-line p-3" disabled={disabled}>
+      <legend className="px-1 text-sm font-medium">{t("epayTopUp.title")}</legend>
+      <Field label={t("epayTopUp.price")} hint={t("epayTopUp.hint")}>
+        {(props) => <TextInput {...props} inputMode="numeric" value={value.cny_fen_per_usd || ""} placeholder="720"
+          disabled={disabled} className="max-w-xs" onChange={(event) => {
+            const raw = event.target.value;
+            if (!/^\d{0,6}$/.test(raw) || Number(raw) > 429_496) return;
+            onChange({ cny_fen_per_usd: Number(raw) });
+          }} />}
+      </Field>
+      <div className="flex flex-wrap gap-4 text-sm">
+        {(["alipay", "wxpay"] as const).map((method) => {
+          const label = t(method === "alipay" ? "provider.alipay" : "provider.wechat");
+          return (
+            <label key={method} className="flex items-center gap-2">
+              <Switch aria-label={label} checked={value[method]} disabled={disabled} onCheckedChange={(enabled) => onChange({ [method]: enabled })} />
+              {label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 

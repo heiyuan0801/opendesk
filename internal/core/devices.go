@@ -30,7 +30,7 @@ var notificationTypeRe = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 // CoreDevice is a phone that receives pushes (contracts/native.md "Devices").
 type CoreDevice struct {
 	ID          uuid.UUID  `json:"id"`
-	Platform    string     `json:"platform" enum:"ios"`
+	Platform    string     `json:"platform" enum:"ios,android"`
 	Name        string     `json:"name"`
 	AppVersion  string     `json:"app_version"`
 	Environment string     `json:"environment" enum:"production,sandbox"`
@@ -61,19 +61,48 @@ func loadDevice(ctx context.Context, q db.Querier, p *auth.Principal, id uuid.UU
 }
 
 type coreDeviceCreate struct {
-	Platform    string `json:"platform" enum:"ios"`
-	Token       string `json:"token,omitempty" maxLength:"200" doc:"APNs device token, hex (push = direct)"`
+	Platform    string `json:"platform" enum:"ios,android"`
+	Token       string `json:"token,omitempty" maxLength:"2048" doc:"Hex APNs device token, or the Android FCM registration token"`
 	RelayToken  string `json:"relay_token,omitempty" maxLength:"2048" doc:"From the push relay (push = relay)"`
 	Environment string `json:"environment" enum:"production,sandbox"`
 	AppVersion  string `json:"app_version" maxLength:"40"`
 	Name        string `json:"name" maxLength:"200"`
 }
 
+func (s *svc) deviceCredential(b coreDeviceCreate) (mode, secret string, err error) {
+	if b.Platform == "android" {
+		token, ok := push.NormalizeFCMToken(b.Token)
+		if !ok || b.RelayToken != "" || b.Environment != push.EnvProduction {
+			return "", "", httpx.Validation("Android devices use an FCM token and the production environment.")
+		}
+		if s.d.FCM == nil {
+			return "", "", httpx.E(422, "push_unavailable", "Android push notifications are not configured on this server.")
+		}
+		return "fcm", token, nil
+	}
+	switch {
+	case b.Token != "" && b.RelayToken == "":
+		token, ok := push.NormalizeDeviceToken(b.Token)
+		if !ok {
+			return "", "", httpx.Validation("token must be an APNs device token in hex.")
+		}
+		mode, secret = "direct", token
+	case b.RelayToken != "" && b.Token == "":
+		mode, secret = "relay", b.RelayToken
+	default:
+		return "", "", httpx.Validation("Send exactly one of token and relay_token.")
+	}
+	if s.d.Cfg.PushMode() != mode {
+		return "", "", httpx.E(422, "push_unavailable", "This server does not send notifications that way.")
+	}
+	return mode, secret, nil
+}
+
 func (s *svc) registerDevices(api huma.API) {
 	tags := []string{"Account"}
 
 	register(s, api, huma.Operation{OperationID: "create-device", Method: http.MethodPost, Path: "/v1/me/devices",
-		Summary: "Register this phone for pushes", Tags: tags},
+		Summary: "Register this phone for pushes", Tags: tags, Metadata: map[string]any{httpx.HideValidationValues: true}},
 		func(ctx context.Context, in *struct{ Body coreDeviceCreate }) (*struct{ Body CoreDevice }, error) {
 			p, err := auth.RequireUser(ctx)
 			if err != nil {
@@ -83,62 +112,58 @@ func (s *svc) registerDevices(api huma.API) {
 				return nil, err
 			}
 			b := in.Body
-			var mode, secret string
-			switch {
-			case b.Token != "" && b.RelayToken == "":
-				tok, ok := push.NormalizeDeviceToken(b.Token)
-				if !ok {
-					return nil, httpx.Validation("token must be an APNs device token in hex.")
-				}
-				mode, secret = "direct", tok
-			case b.RelayToken != "" && b.Token == "":
-				mode, secret = "relay", b.RelayToken
-			default:
-				return nil, httpx.Validation("Send exactly one of token and relay_token.")
-			}
-			if s.d.Cfg.PushMode() != mode {
-				return nil, httpx.E(422, "push_unavailable", "This server does not send notifications that way.")
+			mode, secret, err := s.deviceCredential(b)
+			if err != nil {
+				return nil, err
 			}
 			sealed, err := s.d.Box.Seal([]byte(secret))
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			name := displayname.CleanOr(b.Name, displayname.Workspace, "iPhone")
+			defaultName := "iPhone"
+			if b.Platform == "android" {
+				defaultName = "Android"
+			}
+			name := displayname.CleanOr(b.Name, displayname.Workspace, defaultName)
 			version := truncate(b.AppVersion, 40)
 			hash := crypto.HashToken(mode + ":" + secret)
 			var dev CoreDevice
 			err = s.tx(ctx, func(tx pgx.Tx) error {
-				var live bool
-				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sessions WHERE id = $1 AND user_id = $2
-					AND revoked_at IS NULL AND expires_at > now())`, p.SessionID, p.UserID).Scan(&live); err != nil {
-					return err
-				}
-				if !live {
+				var client string
+				err := tx.QueryRow(ctx, `SELECT client FROM sessions WHERE id = $1 AND user_id = $2
+					AND revoked_at IS NULL AND expires_at > now() FOR UPDATE`, p.SessionID, p.UserID).Scan(&client)
+				if db.IsNotFound(err) {
 					return httpx.E(401, "unauthenticated", auth.ErrUnauthenticated.Error())
 				}
-				var id, prevUser, prevSession uuid.UUID
-				err := tx.QueryRow(ctx, `SELECT id, user_id, session_id FROM push_devices WHERE token_hash = $1 FOR UPDATE`, hash).
-					Scan(&id, &prevUser, &prevSession)
-				switch {
-				case db.IsNotFound(err):
-					id = ids.New()
-					if _, err := tx.Exec(ctx, `INSERT INTO push_devices (id, user_id, session_id, platform, mode, token_hash, token_sealed,
-						environment, name, app_version) VALUES ($1, $2, $3, 'ios', $4, $5, $6, $7, $8, $9)`,
-						id, p.UserID, p.SessionID, mode, hash, sealed, b.Environment, name, version); err != nil {
-						return err
-					}
-				case err != nil:
+				if err != nil {
 					return err
-				default:
-					// The token now belongs to this sign-in. Another person's mute choices do
-					// not carry over.
-					if _, err := tx.Exec(ctx, `UPDATE push_devices SET user_id = $2, session_id = $3, token_sealed = $4, environment = $5,
-						name = $6, app_version = $7, updated_at = now(),
-						muted_types = CASE WHEN user_id = $2 THEN muted_types ELSE '{}' END,
-						last_push_at = CASE WHEN user_id = $2 THEN last_push_at ELSE NULL END
-						WHERE id = $1`, id, p.UserID, p.SessionID, sealed, b.Environment, name, version); err != nil {
-						return err
-					}
+				}
+				if b.Platform == "android" && client != "android" {
+					return httpx.E(403, "android_session_required", "Sign in from the Android app to register this device.")
+				}
+				var id, prevUser, prevSession uuid.UUID
+				err = tx.QueryRow(ctx, `SELECT user_id, session_id FROM push_devices WHERE token_hash = $1 FOR UPDATE`, hash).
+					Scan(&prevUser, &prevSession)
+				if err != nil && !db.IsNotFound(err) {
+					return err
+				}
+				// A new Android binding has a new id so a queued alert for the previous
+				// session can be discarded on the phone, even when its FCM token is unchanged.
+				err = tx.QueryRow(ctx, `INSERT INTO push_devices (id, user_id, session_id, platform, mode, token_hash,
+					token_sealed, environment, name, app_version, muted_types)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE(
+						(SELECT muted_types FROM push_devices WHERE session_id = $3 AND platform = 'android' AND $4 = 'android'
+						    ORDER BY updated_at DESC LIMIT 1), '{}'))
+					ON CONFLICT (token_hash) DO UPDATE SET
+						id = CASE WHEN EXCLUDED.platform = 'android' AND push_devices.session_id <> EXCLUDED.session_id
+							THEN EXCLUDED.id ELSE push_devices.id END,
+						user_id = EXCLUDED.user_id, session_id = EXCLUDED.session_id, token_sealed = EXCLUDED.token_sealed,
+						environment = EXCLUDED.environment, name = EXCLUDED.name, app_version = EXCLUDED.app_version, updated_at = now(),
+						muted_types = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.muted_types ELSE EXCLUDED.muted_types END,
+						last_push_at = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.last_push_at ELSE NULL END
+					RETURNING id`, ids.New(), p.UserID, p.SessionID, b.Platform, mode, hash, sealed, b.Environment, name, version).Scan(&id)
+				if err != nil {
+					return err
 				}
 				// One phone per session: a token the app replaced stops receiving pushes.
 				if _, err := tx.Exec(ctx, `DELETE FROM push_devices WHERE session_id = $1 AND id <> $2`, p.SessionID, id); err != nil {
@@ -146,7 +171,7 @@ func (s *svc) registerDevices(api huma.API) {
 				}
 				if prevUser != p.UserID || prevSession != p.SessionID {
 					if _, err := auditUser(ctx, tx, p, p.UserID, "push_device.registered", map[string]any{"device_id": id,
-						"platform": "ios", "environment": b.Environment, "name": name}); err != nil {
+						"platform": b.Platform, "environment": b.Environment, "name": name}); err != nil {
 						return err
 					}
 				}

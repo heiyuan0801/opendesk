@@ -474,6 +474,9 @@ Set the backend's `SITE_URL` to the marketing site so its public pages can link 
 
 In the instance panel, a super admin can open **Website policies** (`/site-policies`)
 to publish privacy, terms, refund and cancellation, and contact pages by language.
+The HeyKefu drafts are available in English and Simplified Chinese. Confirm the operator details and refund
+terms before publishing. In **Website settings** (`/site-settings`), enter the public contact email that
+should appear in the footer and policy pages.
 Describe your actual business and prices, how subscriptions are delivered and cancelled,
 what qualifies for a refund, and how customers can reach you. Configure the instance
 `AI_PROVIDER=openai`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `AI_MODEL` and optionally
@@ -1054,9 +1057,14 @@ Configure credentials only for the methods you offer.
   RSA2 private key and Alipay's RSA2 public key. The `ALIPAY_*` variables set those values.
   `ALIPAY_SANDBOX=true` uses Alipay's sandbox gateway and requires sandbox credentials.
   The callback URL is `<API_URL>/v1/billing/domestic/alipay/webhook`.
+- **EPay V1** needs a gateway that implements `mapi.php` and the `api.php` order query, along with
+  the merchant ID and merchant key. Choose a payment type enabled by the merchant
+  (`alipay`, `wxpay`, or `qqpay`). Enter these under **Subscriptions and payments → EPay**
+  or set `EPAY_GATEWAY_URL`, `EPAY_MERCHANT_ID`, `EPAY_MERCHANT_KEY` and `EPAY_PAY_TYPE`.
+  The callback URL is `<API_URL>/v1/billing/domestic/epay/webhook`.
 
-Keep the provider credentials in the deployment environment. Provide the RSA keys as PEM with
-escaped newlines or single-line base64 DER. Both providers need the configured HTTPS API host to be
+Provide RSA keys as PEM with escaped newlines or single-line base64 DER.
+All payment providers need the configured HTTPS API host to be
 publicly reachable for callbacks. Validate checkout, settlement and renewal with accounts you control
 before accepting live payments. Keep the provider credentials active while checkout orders are
 unresolved. If the provider cannot confirm a previous order, the billing page holds new checkout

@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { intlLocale } from "@/i18n";
 import { formatUsd } from "@/lib/format";
 import { isApiError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
-import type { AutoRechargePatch, Billing, PaidPlan } from "@/lib/api/types";
+import type { AutoRechargePatch, Billing, DomesticOrder, DomesticPayments, PaidPlan } from "@/lib/api/types";
 import { q, qk } from "@/lib/queries";
-import { atLeast, useRole } from "@/lib/session";
+import { atLeast, useRole, useSession } from "@/lib/session";
 import { toast } from "@/components/ui/toast";
-import { limitState, withPatch, type LimitKind } from "./model";
+import { limitState, withinCheckoutWindow, withPatch, type LimitKind } from "./model";
 
 export function useBilling() {
   return useQuery(q.billing());
@@ -17,6 +18,46 @@ export function useBilling() {
 /** Owners and admins manage billing; everyone else reads. */
 export function useCanManageBilling() {
   return atLeast(useRole(), "admin");
+}
+
+export function useDomesticPayments(enabled: boolean) {
+  const canManage = useCanManageBilling();
+  const workspace = useSession((s) => s.workspaceId);
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: qk.billingDomestic(workspace ?? undefined),
+    queryFn: () => api.billing.domestic(workspace!),
+    enabled: !!workspace && canManage && enabled,
+    refetchInterval: (query) => query.state.data?.orders.some((order) => !order.paid_at && !order.closed_at && withinCheckoutWindow(order)) ? 5_000 : false,
+    refetchIntervalInBackground: true,
+  });
+  const lastPayment = data?.orders.reduce((latest, order) => order.paid_at && order.paid_at > latest ? order.paid_at : latest, "");
+  useEffect(() => {
+    if (workspace && lastPayment && canManage && enabled) void qc.invalidateQueries({ queryKey: qk.billing });
+  }, [lastPayment, workspace, canManage, enabled, qc]);
+  return workspace && canManage && enabled && data ? { workspace, data } : null;
+}
+
+export function useDomesticOrderActions(workspace: string) {
+  const { t } = useTranslation("billing");
+  const qc = useQueryClient();
+  const billingKey = qk.billing;
+  const queryKey = qk.billingDomestic(workspace);
+  const [selected, setSelected] = useState<string>();
+  const recordOrder = (order: DomesticOrder) => {
+    setSelected(order.id);
+    qc.setQueryData<DomesticPayments>(queryKey, (old) => old && ({
+      ...old, orders: [order, ...old.orders.filter((row) => row.id !== order.id)],
+    }));
+    void qc.invalidateQueries({ queryKey });
+    if (order.paid_at) void qc.invalidateQueries({ queryKey: billingKey });
+  };
+  const check = useMutation({
+    mutationFn: (id: string) => api.billing.domesticCheck(workspace, id),
+    onSuccess: recordOrder,
+    onError: (error) => toast.error(error, t("domestic.providerUnavailable")),
+  });
+  return { selected, setSelected, recordOrder, check };
 }
 
 export function useLimit(kind: LimitKind) {

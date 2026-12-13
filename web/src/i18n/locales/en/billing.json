@@ -14,6 +14,9 @@
     "descriptionSelfHosted": "Limits and AI for this self-hosted instance."
   },
   "domestic": {
+    "epay": "EPay",
+    "openEPay": "Continue to EPay",
+    "scanEPay": "Scan with your payment app",
     "title": "Pay in CNY",
     "stripeActive": "Prepaid checkout is available after your card subscription ends.",
     "description": "Prepay for this workspace in Chinese yuan.",
@@ -206,6 +209,17 @@
     "low": "The AI balance is running low. AI features stop when it runs out.",
     "usageBased": "Each AI call costs what it uses on the model you chose. Pricier models cost more per call.",
     "chooseModels": "Choose models"
+  },
+  "domesticTopUp": {
+    "title": "Top up with CNY",
+    "alipay": "Alipay",
+    "wxpay": "WeChat Pay",
+    "pay": "Pay with {{method}}",
+    "open": "Continue to {{method}}",
+    "scan": "Scan with {{method}} to pay.",
+    "quote": "Pay {{price}} for {{usd}} of AI usage",
+    "priceChanged": "The CNY price has changed. Review the new amount before paying.",
+    "checkLater": "You can check this payment or start a new top-up. Payments are credited once confirmed."
   },
   "topUp": {
     "title": "Add AI usage",

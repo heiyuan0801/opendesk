@@ -39,11 +39,12 @@ func TestCampaignStripeCheckoutAndRefund(t *testing.T) {
 		t.Fatalf("campaign failed to apply its promotion: %v", checkout)
 	}
 	cus := e.scalar(`SELECT stripe_customer_id FROM subscriptions WHERE workspace_id = $1`, wid).(string)
+	sessionID := e.scalar(`SELECT session_id FROM billing_checkout_reservations WHERE workspace_id = $1`, wid).(string)
 	trial := e.fake.addSub(cus, wid.String(), 1)
 	zeroInvoice := map[string]any{"id": "in_" + uuid.NewString(), "object": "invoice", "customer": cus, "subscription": trial.ID, "currency": "usd", "amount_paid": 0}
 	expect(t, e.event("evt_campaign_zero_invoice", "invoice.paid", zeroInvoice), 200, "")
 	expect(t, e.event("evt_campaign_zero_checkout", "checkout.session.completed", map[string]any{
-		"id": "cs_" + uuid.NewString(), "object": "checkout.session", "mode": "subscription", "payment_status": "no_payment_required",
+		"id": sessionID, "object": "checkout.session", "mode": "subscription", "payment_status": "no_payment_required",
 		"customer": cus, "subscription": trial.ID, "metadata": map[string]any{"workspace_id": wid.String(), "campaign_promotion_code": promo},
 	}), 200, "")
 	if credited := e.count(`SELECT count(*) FROM growth_rewards WHERE buyer_workspace_id = $1`, wid); credited != 0 {

@@ -13,12 +13,20 @@
   "webhook": "支付回调地址",
   "credentialSaved": "已保存，留空保留。",
   "enable": "启用 {{provider}}",
+  "qqWallet": "QQ 钱包",
+  "epayTopUp": {
+    "title": "AI 额度充值",
+    "price": "每 1 美元 AI 额度的人民币价格（分）",
+    "hint": "例如填 720，购买 10 美元 AI 额度需支付 ¥72.00。请开启商户已开通的充值渠道。"
+  },
   "provider": {
+    "epay": "易支付",
     "stripe": "Stripe",
     "wechat": "微信支付",
     "alipay": "支付宝"
   },
   "hint": {
+    "epay": "适用于兼容易支付 V1 的网关。请选择商户已开通的支付通道，并使用公网 HTTPS 回调地址。",
     "stripe": "填写 Stripe Price ID，用于按席位自动续费和可选的 AI 余额充值。保存时只核验密钥和价格，不会扣款。",
     "wechat": "用于一次性预付，支付回调需要公开的 HTTPS API 地址。",
     "alipay": "用于一次性预付，支付回调需要公开的 HTTPS API 地址。"
@@ -30,6 +38,9 @@
   },
   "trialHint": "填 0 关闭试用，填 1–730 为符合条件的工作区设置首次 Stripe 订阅的试用天数。Stripe 会在试用开始前收集付款方式。",
   "field": {
+    "gateway_url": "网关地址",
+    "merchant_key": "商户密钥",
+    "pay_type": "预付套餐支付通道",
     "trial_days": "Stripe 免费试用天数",
     "name": "显示名称",
     "description": "套餐介绍",

@@ -1,12 +1,12 @@
 # Billing, plans and AI usage
 
-Billing activates when Stripe or a domestic payment provider is configured. A self-hosted
+Billing activates when Stripe or a domestic payment offer is configured. A self-hosted
 instance with billing off reports plan `self_hosted`, has no plan limits, and uses the instance's
 own AI provider. AI usage is still recorded.
 
 The super-admin **Plans and payments** page at `/platform-billing` configures the plan
-catalog, Stripe recurring price IDs and optional AI top-up, WeChat Pay and Alipay merchant
-credentials, and prepaid prices in CNY fen. `GET` and `PUT /v1/admin/platform-billing`
+catalog, Stripe recurring price IDs and optional AI top-up, WeChat Pay, Alipay and EPay merchant
+credentials, prepaid prices in CNY fen and the EPay AI top-up price and methods. `GET` and `PUT /v1/admin/platform-billing`
 require `admins.manage`. The response reports the revision loaded by the API separately
 from the saved revision. Deployment settings provide the defaults before the first save.
 Each API and worker process loads the saved configuration at start, before creating payment
@@ -31,28 +31,38 @@ the same terms for a pending session.
 ## Domestic checkout
 
 A configured CNY provider enables billing independently of Stripe. The billing service accepts
-WeChat Pay Native and Alipay PC checkout for prepaid Pro or Premium. Each enabled plan and interval
+WeChat Pay Native, Alipay PC checkout and EPay V1 for prepaid Pro or Premium. Each enabled plan and interval
 has a configured amount in CNY fen for the workspace. A bought term grants one unit of the plan's
 monthly AI and storage allowance. A renewal extends from the latest unexpired term for that plan.
 The effective plan is the highest of active Stripe, complimentary and prepaid entitlements.
-Finish a pending payment before starting another. Workspaces can switch between CNY tiers or
+Finish a pending plan payment before starting another plan checkout. Workspaces can switch between CNY tiers or
 between subscription and prepaid billing once their existing term ends. When a checkout window
-closes, verify payment status with its provider before starting another checkout. An outstanding
-unpaid CNY order is closed with its provider. A confirmed CNY payment activates its entitlement
+closes, verify payment status with its provider before starting another checkout. WeChat Pay and Alipay
+can close an unpaid order at the provider. EPay V1 leaves an unpaid order pending until the gateway
+confirms a definitive closure or payment. A confirmed CNY payment activates its entitlement
 even when the callback arrives after the local checkout window. For Stripe, reuse the original
 checkout on a retry after an ambiguous network error. A completed Stripe session holds the
 workspace until its subscription state is known.
 
 - `GET /v1/billing/domestic` lists CNY offers, enabled methods, current terms and recent orders.
 - `POST /v1/billing/domestic/orders` accepts `provider`, `plan` and `interval`; WeChat returns its
-  QR target in `checkout_url` and Alipay returns its checkout URL.
+  QR target in `checkout_url` and Alipay returns its checkout URL. `checkout_mode` is
+  `qr` for a QR payload or `redirect` for a hosted page or wallet link. Older orders can omit it.
 - `POST /v1/billing/domestic/orders/{id}/check` checks an existing workspace-owned order with its
-  payment provider if the settlement has yet to arrive.
+  payment provider if the settlement has yet to arrive, including AI top-ups.
 - The payment notification paths are `/v1/billing/domestic/wechat-pay/webhook` and
-  `/v1/billing/domestic/alipay/webhook`. Settlement validates provider signatures, merchant identity
-  and the order's expected amount. A confirmed transaction records the order, term and audit in
+  `/v1/billing/domestic/alipay/webhook` and `/v1/billing/domestic/epay/webhook`. Settlement validates provider signatures, merchant identity
+  and the order's expected amount. A confirmed transaction records the order, entitlement and audit in
   one transaction, which can be retried safely.
-- Stripe remains the provider for recurring subscriptions, stored-card charging and AI top-ups.
+- Stripe handles recurring subscriptions and stored-card charging. EPay and Stripe both support
+  one-time AI top-ups.
+
+The EPay V1 channel uses the merchant's HTTPS gateway root, merchant ID, merchant key and one enabled
+payment type (`alipay`, `wxpay` or `qqpay`). It creates orders through `mapi.php` and checks them through
+`api.php` on the same gateway. It verifies signed GET or form POST notifications and confirms the
+merchant's order, transaction and amount with the gateway before settlement. Merchant credentials
+stay encrypted in the operator configuration and cannot change while an EPay checkout is outstanding.
+The deployment variables are `EPAY_GATEWAY_URL`, `EPAY_MERCHANT_ID`, `EPAY_MERCHANT_KEY` and `EPAY_PAY_TYPE`.
 
 ## Plans
 
@@ -76,11 +86,9 @@ workspace until its subscription state is known.
 - Downgrade (subscription ends): existing mailboxes and members stay; creating new ones is
   refused until the workspace is within the free limits. Nothing is deleted.
 - `past_due` keeps Pro (or Premium) while Stripe retries; `unpaid`/`canceled` fall back to free.
-- AI top-ups: one-time purchases of **any amount from $5 to $5,000** of AI usage, dollar for
-  dollar, priced on the product of `STRIPE_PRICE_AI_TOPUP` (or the older name
-  `STRIPE_PRICE_CREDITS`), a $10 price that sets the rate. They never expire and are spent
-  after the monthly allowance. Available on every plan. See "AI top-ups".
-- Constants live in `internal/plan` (single source). Prices are Stripe objects, never hard-coded.
+- AI top-ups: one-time purchases of **any amount from $5 to $5,000** of AI usage.
+  They never expire and are spent after the monthly allowance. Available on every plan. See "AI top-ups".
+- Constants live in `internal/plan` (single source). Prices come from Stripe or operator settings.
 
 ### Instance plan catalog
 
@@ -151,6 +159,10 @@ until changed (contracts/admin.md "Complimentary plan"; `subscriptions.complimen
   or its subscription's).
 - Stored with billing off too, where it has no effect.
 
+With billing enabled, a signup redemption code applies a time-limited complimentary plan
+to the account's first self-created workspace. Its term starts at workspace creation.
+See contracts/growth.md "Plan redemption codes".
+
 ## Collab
 
 - `plan.Entitlements.Collab` decides whether a workspace has Collab: `pro` or `premium` (paid or
@@ -165,21 +177,29 @@ until changed (contracts/admin.md "Complimentary plan"; `subscriptions.complimen
 
 ## Metered usage
 
-AI usage is charged in **US dollars** on each call's real cost, at the instance's markup
-(`AI_USAGE_MARKUP`, or the older name `AI_CREDIT_MARKUP`; default `1.5`; read only when
-billing is on, so a self-hosted instance records what its provider charged):
+AI usage is charged in **US dollars**. In **Platform AI → AI pricing**, the operator can set a
+usage multiplier and the base price per million input and output tokens for each model ID.
+The API and workers load this pricing revision at startup. With the multiplier field blank,
+the deployment's `AI_USAGE_MARKUP` (or `AI_CREDIT_MARKUP`, default `1.5`) applies. An instance
+without billing still records its provider cost.
 
 ```
-charge (USD) = provider cost in USD × AI_USAGE_MARKUP, rounded up to $0.000001
+charge (USD) = base price of the call in USD × usage multiplier, rounded up to $0.000001
 ```
 
 - Amounts are kept as integer **micro-dollars** (millionths of a dollar, `plan.Micro`): balances,
   allowances, grants, usage rows and recharge amounts. The API reports US dollars as numbers
   with up to 6 decimals, in fields named `usd` or ending in `_usd`.
-- The provider cost is the call's `usage.cost` from OpenRouter (chat, Jev decisions). When a
-  provider reports no cost (direct Anthropic, an OpenAI-compatible server, direct TypeSafe), the cost
-  is the call's tokens at the model's OpenRouter price when known, else the call is charged the
-  feature's typical cost below.
+- For a model with a configured base price, the bill uses the requested model ID and the reported
+  input and output token counts. Two zero rates make that model free.
+- When the configured rates cannot be used, the base is the reported provider cost (such as
+  OpenRouter's `usage.cost`) or the model's published token prices. When neither is known, the
+  existing feature-specific typical charge applies. Usage records keep the provider's cost separate
+  from the amount charged to the workspace.
+- `PUT /v1/admin/platform-ai` accepts `pricing: {usage_markup?, model_prices}`. Each model row has
+  `model`, `input_usd_per_mtok`, and `output_usd_per_mtok`. Omit `pricing` to preserve the saved
+  settings, omit `usage_markup` within it to inherit deployment pricing, and send an empty list to
+  clear all model overrides. The multiplier ranges from 1 to 100, and prices accept up to six decimals.
 - The charge depends on the model the workspace chose (`settings.ai`, contracts/ai.md "Models"):
   a pricier model, a longer thread or a longer answer costs more; a short one less.
   `GET /v1/ai/models` returns each model's price per million tokens as the workspace pays it.
@@ -206,7 +226,9 @@ estimate = (prompt tokens × input price + min(max output tokens, 4,000) × outp
   included); max output tokens is the call's limit, counted up to 4,000. Prices are the chosen
   model's, so a pricier model needs more balance to start.
 - When the model's price is unknown, the estimate is the feature's typical cost below.
-- Jev decisions are estimated at the feature's typical cost.
+- Models configured with zero input and output rates can run without a balance.
+- Jev decisions are estimated at the feature's typical cost. The LLM decision adapter uses its
+  model's configured price when it has one.
 - If a call ends up costing more than the remaining balance, the balance goes to $0 and the
   rest is not charged.
 
@@ -278,8 +300,8 @@ Go API (`internal/plan`, `d.Plan`):
 | GET | `/v1/billing/usage` | admin | `?from&to` → AI usage by feature, by day and by member; also on self-hosted |
 | POST | `/v1/billing/stripe/webhook` | Stripe | signature checked with `STRIPE_WEBHOOK_SECRET`; idempotent via `stripe_events` |
 
-All billing routes answer `404 billing_disabled` on an instance without Stripe, except
-`GET /v1/billing`, which returns the self-hosted entitlements, and `GET /v1/billing/usage`.
+Stripe-specific routes answer `404 billing_disabled` without a Stripe account. `GET /v1/billing`
+returns the current workspace entitlements, including `self_hosted` on instances without billing.
 
 ```ts
 interface Billing {
@@ -344,6 +366,7 @@ interface Invoice {
 ```
 
 Stripe webhook events handled: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+`checkout.session.expired` (releases the matching unpaid subscription checkout reservation),
 `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
 `invoice.paid` (the subscription, and charges on the saved payment method: `metadata.charge_id`),
 `invoice.payment_failed` (the subscription only), `customer.updated`, `payment_method.attached`,
@@ -385,8 +408,8 @@ interface UsageReport {
 
 ## AI top-ups
 
-Any amount from $5 to $5,000 of AI usage, rounded to cents, charged dollar for dollar at the
-`STRIPE_PRICE_AI_TOPUP` rate (its `unit_amount` buys `Price.usd`, $10) and priced on its product.
+Any amount from $5 to $5,000 of AI usage, rounded to cents. Stripe charges on the product set by
+`STRIPE_PRICE_AI_TOPUP`, which sets the rate. Its `unit_amount` buys `Price.usd` ($10).
 
 - **With the saved payment method** (`POST /v1/billing/top-up`): the buyer is present, so the
   bank may ask them to confirm. The charge is an invoice (below), paid at once.
@@ -397,9 +420,28 @@ Any amount from $5 to $5,000 of AI usage, rounded to cents, charged dollar for d
   the card. The AI usage is granted on `checkout.session.completed` (or
   `async_payment_succeeded`) when paid, from `metadata.micro_usd`, once per session.
 
+### AI top-ups through EPay
+
+The operator configures `settings.epay.top_up` in the EPay section of Platform Billing.
+`cny_fen_per_usd` sets the fixed price per US dollar of AI usage in CNY fen. The `alipay` and
+`wxpay` switches select the methods enabled by the merchant. EPay can offer AI top-ups without
+a CNY plan price. The separate EPay `pay_type` setting selects the method for prepaid plans.
+
+Owners and admins buy AI usage under **AI balance**. `GET /v1/billing/domestic` advertises
+`ai_top_up: {cny_fen_per_usd, pay_types}` when available. `POST /v1/billing/domestic/top-up`
+accepts `{pay_type, amount_usd_cents, expected_amount_fen}`. The server calculates the CNY price
+from the active rate and rounds up to a whole fen. A changed price returns `409 top_up_price_changed`.
+The workspace's order stores both amounts and the selected method. An identical pending checkout
+can be resumed during its checkout window. The buyer can open a new checkout with another method
+or after the window ends. A gateway-confirmed late payment still grants its recorded amount.
+
+Settlement verifies the matching EPay merchant order, amount, method and transaction. It records
+the payment and adds the purchased USD balance once in the same transaction, publishing
+`billing.updated`. Subscription status and terms stay independent of credit purchases.
+
 ### Charges on the saved payment method
 
-Top-ups paid in the app and auto-recharges are Stripe invoices that billing creates on the
+Top-ups paid with a saved card and auto-recharges are Stripe invoices that billing creates on the
 customer (`collection_method: charge_automatically`, `auto_advance: false`, pending invoice
 items excluded), with one line on the top-up product, then finalizes and pays with the saved
 payment method. So every charge has an invoice with the customer's business details, and none

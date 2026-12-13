@@ -14,6 +14,9 @@
     "descriptionSelfHosted": "这个自托管实例的限额和 AI。"
   },
   "domestic": {
+    "epay": "易支付",
+    "openEPay": "打开易支付收银台",
+    "scanEPay": "使用对应的支付应用扫码",
     "title": "人民币支付",
     "stripeActive": "银行卡订阅结束后可使用人民币预付。",
     "description": "以人民币为当前工作区预付套餐。",
@@ -197,6 +200,17 @@
     "low": "AI 余额快用完了。余额耗尽后 AI 功能会停止。",
     "usageBased": "每次 AI 调用按所用模型的消耗计费，模型越贵，单次费用越高。",
     "chooseModels": "选择模型"
+  },
+  "domesticTopUp": {
+    "title": "人民币充值",
+    "alipay": "支付宝",
+    "wxpay": "微信支付",
+    "pay": "使用{{method}}充值",
+    "open": "前往{{method}}",
+    "scan": "使用{{method}}扫描二维码。",
+    "quote": "支付 {{price}}，到账 {{usd}} AI 额度",
+    "priceChanged": "人民币价格已更新，请确认新金额后再支付。",
+    "checkLater": "可以查询这笔付款或发起新充值。已支付的订单确认后会到账。"
   },
   "topUp": {
     "title": "添加 AI 用量",

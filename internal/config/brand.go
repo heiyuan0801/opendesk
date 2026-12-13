@@ -10,13 +10,14 @@ import (
 
 // Brand contains only public presentation settings shared by the web and admin shells.
 type Brand struct {
-	Name       string `json:"name"`
-	LogoURL    string `json:"logoUrl,omitempty"`
-	IconURL    string `json:"iconUrl,omitempty"`
-	WebsiteURL string `json:"websiteUrl,omitempty"`
-	DocsURL    string `json:"docsUrl,omitempty"`
-	TermsURL   string `json:"termsUrl,omitempty"`
-	PrivacyURL string `json:"privacyUrl,omitempty"`
+	Name         string `json:"name"`
+	LogoURL      string `json:"logoUrl,omitempty"`
+	IconURL      string `json:"iconUrl,omitempty"`
+	WebsiteURL   string `json:"websiteUrl,omitempty"`
+	DocsURL      string `json:"docsUrl,omitempty"`
+	TermsURL     string `json:"termsUrl,omitempty"`
+	PrivacyURL   string `json:"privacyUrl,omitempty"`
+	ContactEmail string `json:"contactEmail,omitempty"`
 }
 
 func loadBrand() (*Brand, error) {

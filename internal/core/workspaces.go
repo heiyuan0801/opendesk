@@ -615,7 +615,18 @@ func (s *svc) registerWorkspaces(api huma.API) {
 				if err != nil {
 					return err
 				}
-				return growth.AssignWorkspace(ctx, tx, p.UserID, w.ID)
+				if err := growth.AssignWorkspace(ctx, tx, p.UserID, w.ID); err != nil {
+					return err
+				}
+				grant, err := growth.ApplySignupPlan(ctx, tx, p.UserID, w.ID)
+				if err != nil || grant == nil {
+					return err
+				}
+				if err := audit.Log(ctx, tx, p, w.ID, "workspace.plan_redeemed", "workspace", &w.ID,
+					map[string]any{"plan": grant.Plan, "until": grant.Until}); err != nil {
+					return err
+				}
+				return s.applyEffectiveMail(ctx, tx, &w)
 			})
 			if err != nil {
 				return nil, httpx.Wrap(err)

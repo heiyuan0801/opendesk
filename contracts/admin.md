@@ -125,7 +125,7 @@ type AdminUser = AdminUserRow & {
   identities: { provider: string; email: string; created_at: string }[];
   passkeys: number;
   memberships: { workspace: AdminWorkspaceRef; role: Role; created_at: string }[];
-  sessions: { id: string; client: "web" | "desktop" | "ios"; ip: string; user_agent: string; mfa_verified: boolean;
+  sessions: { id: string; client: "web" | "desktop" | "ios" | "android"; ip: string; user_agent: string; mfa_verified: boolean;
     created_at: string; last_used_at: string }[];   // live sessions, newest first, at most 50
 };
 
@@ -275,6 +275,9 @@ are left out of the public OpenAPI spec. Lists take `?limit=&cursor=` and answer
 | POST | `/v1/admin/admins` | admins.manage | `{email, role, code}` → `InstanceAdmin`; `404 user_not_found`, `409 already_admin`, `409 account_suspended`, `409 admin_mfa_setup_required` (the person has no two-factor authentication yet) |
 | PATCH | `/v1/admin/admins/{user_id}` | admins.manage | `{role, code}` → `InstanceAdmin`; not your own; `409 last_super` |
 | DELETE | `/v1/admin/admins/{user_id}` | admins.manage | `{code}` → 204; ends their admin sessions; not yourself; `409 last_super` |
+| GET | `/v1/admin/plan-redemption-codes` | admins.manage | Newest first → `Page<PlanRedemptionCode> & {billing_enabled}` |
+| POST | `/v1/admin/plan-redemption-codes` | admins.manage | `{name, plan, duration_days, max_claims, expires_at?}` → 201 `PlanRedemptionCode`. Pro or Premium, 1–3650 days, 1–100000 claims, optional RFC 3339 deadline |
+| PATCH | `/v1/admin/plan-redemption-codes/{id}` | admins.manage | `{enabled}` → `PlanRedemptionCode`. See contracts/growth.md |
 | GET | `/v1/admin/audit` | read | `?action=`, `?target_id=`, `?actor_id=`; newest first → `Page<AdminAuditLog>` |
 | GET | `/v1/admin/site-settings` | admins.manage | Effective public `SiteSettings` |
 | PUT | `/v1/admin/site-settings` | admins.manage | Replace the public `SiteSettings`. Audit `site_settings.updated` |
@@ -289,7 +292,11 @@ are left out of the public OpenAPI spec. Lists take `?limit=&cursor=` and answer
 | PUT | `/v1/admin/platform-social-login/{provider}` | admins.manage | `{enabled, client_id, client_secret?}` updates one provider. The secret is write-only. |
 | GET | `/v1/admin/platform-billing` | admins.manage | Redacted subscription and payment configuration with saved and active revisions |
 | PUT | `/v1/admin/platform-billing` | admins.manage | Saves the platform billing configuration. Both API and worker processes load it at startup. |
-| GET | `/v1/admin/orders` | read | Payment orders for Stripe, WeChat Pay and Alipay. Optional `provider` and `status` filters and standard `cursor`/`limit`. Amounts are in the currency's minor unit. |
+| GET | `/v1/admin/platform-ai` | admins.manage | OpenAI-compatible connection and model IDs, a key presence flag, saved and active revisions, saved `pricing` and `active_usage_markup` |
+| PUT | `/v1/admin/platform-ai` | admins.manage | `{revision, use_deployment, base_url?, api_key?, model?, fast_model?, pricing?}`. Tests changed connections or model selections. Pricing-only saves preserve the connection and key. Audit `platform_ai.updated`. |
+| POST | `/v1/admin/platform-ai/models` | admins.manage | `{revision, base_url, api_key?}` → `AIProviderTest`. Reads the draft endpoint's model list. |
+| POST | `/v1/admin/platform-ai/test` | admins.manage | `{revision, base_url, api_key?, model, fast_model?}` → `AIProviderTest`. Sends a synthetic chat prompt to the selected models. |
+| GET | `/v1/admin/orders` | read | Payment orders for Stripe, WeChat Pay, Alipay and EPay. Optional `provider` and `status` filters and standard `cursor`/`limit`. Amounts are in the currency's minor unit. EPay AI top-up orders have `kind=top_up`, `pay_type` and the purchased `ai_usd`. |
 | POST | `/v1/admin/orders/{id}/refund` | admins.manage | `{request_id, amount_minor?}` requests a Stripe subscription invoice refund. Omit the amount for the entire remainder. Retries keep the same request UUID and amount. Returns the current order, including `refund_pending` when Stripe is still processing. |
 | POST | `/v1/admin/orders/import` | admins.manage | `{workspace_id, cursor?}` → `{imported, next_cursor}`. Imports paid Stripe order history for a workspace's linked customer without changing Stripe. |
 | GET | `/v1/admin/platform-translation` | admins.manage | `{enabled, default_provider, base_url, model, has_api_key}`. The optional API key is write-only. |
@@ -389,7 +396,7 @@ The admin and public responses use the same fields as the browser runtime `Brand
 
 ```ts
 type SiteSettings = { name: string; logoUrl?: string; iconUrl?: string; websiteUrl?: string;
-  docsUrl?: string; termsUrl?: string; privacyUrl?: string };
+  docsUrl?: string; termsUrl?: string; privacyUrl?: string; contactEmail?: string };
 ```
 
 Admin saves replace the site branding; `name` is required and limited to 40 characters. Public
@@ -398,6 +405,8 @@ also accepts loopback HTTP. An address for documentation is a base URL without a
 Before the first save the deployment defaults apply. Saving blank website or documentation URLs
 uses those deployment links, while blank image and policy URLs allow the normal image and policy
 fallbacks in the user app or website. The public endpoint and normal page loads use saved values.
+The optional contact email accepts a single public address. It appears in the website
+footer and policy pages. Clearing the field removes it from those pages.
 
 An uploaded PNG, JPEG, GIF or WebP file can be at most 5 MB. The upload returns a URL to a new
 sanitized PNG; a logo keeps its aspect ratio, and an icon fits inside a square. Save the returned
@@ -409,6 +418,8 @@ Each policy kind (`privacy`, `terms`, `refund`, `contact`) and language has a se
 plain-text draft and public version. Saving a draft never changes the public version.
 Publish copies the submitted content to both versions. Unpublish removes the public version
 and retains the draft. An admin audit row records each change without the policy text.
+The policy editor can load editable English and Simplified Chinese HeyKefu draft text into an
+empty editor for review. Loading a draft has no effect on the public version.
 
 Translation uses the instance AI provider and fast model. It returns a preview, so an admin can
 review, edit and publish it manually. Plain-text titles are limited to 200 characters and bodies
@@ -417,7 +428,9 @@ to 16,000 characters.
 `GET /v1/public/site-policies?lang=fr` lists the published titles and links, plus the
 configured `site_url`. `GET /policies/{kind}?lang=fr` serves server-rendered HTML without
 authentication. Policy pages prefer the requested or browser language, then English, then
-another published version. A policy without a published version answers `404`.
+another published version. An unpublished terms or privacy page can use its configured fallback URL.
+When a contact email is configured, the contact path can show the address before a full contact page is published.
+An unpublished policy with no fallback answers `404`.
 
 ## Third-party sign-in
 

@@ -76,7 +76,7 @@ type ModelUse struct {
 	Source string `json:"source" enum:"instance,own_key"`
 }
 
-// requireBillingAdmin is the gate for routes that open Stripe: a signed-in owner or admin.
+// requireBillingAdmin restricts payment operations to a signed-in owner or admin.
 func requireBillingAdmin(ctx context.Context) (*auth.Principal, error) {
 	p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, "")
 	if err != nil {
@@ -247,8 +247,13 @@ func (s *svc) registerAPI(api huma.API) {
 			if cus == nil {
 				return nil, httpx.E(409, "no_billing_account", "This workspace has no billing account yet. Upgrade or add an AI top-up first.")
 			}
-			sess, err := s.sc.V1BillingPortalSessions.Create(ctx, &stripe.BillingPortalSessionCreateParams{
-				Customer: cus, ReturnURL: stripe.String(s.d.Cfg.AppURL + "/settings/billing")})
+			params := &stripe.BillingPortalSessionCreateParams{
+				Customer: cus, ReturnURL: stripe.String(s.d.Cfg.AppURL + "/settings/billing"),
+			}
+			if configuration := s.d.Cfg.StripePortalConfiguration; configuration != "" {
+				params.Configuration = stripe.String(configuration)
+			}
+			sess, err := s.sc.V1BillingPortalSessions.Create(ctx, params)
 			if err != nil {
 				return nil, s.wrapStripe(err)
 			}
@@ -477,10 +482,12 @@ func (s *svc) appURL(key, value string) string {
 	return s.d.Cfg.AppURL + "/settings/billing?" + key + "=" + value
 }
 
-// forBusiness sets up a Checkout Session as a business purchase: the company's legal
-// name and billing address are required and its tax ID is collected, so they go on the
-// invoice. Tax is not computed at checkout (contracts/billing.md "Tax").
+// forBusiness configures hosted web Checkout for a business purchase. The company's
+// legal name, billing address and tax ID go on the invoice (contracts/billing.md "Tax").
 func forBusiness(p *stripe.CheckoutSessionCreateParams) {
+	p.UIMode = stripe.String(string(stripe.CheckoutSessionUIModeHostedPage))
+	p.OriginContext = stripe.String(string(stripe.CheckoutSessionOriginContextWeb))
+	p.IntegrationIdentifier = stripe.String("hosted_web_0001")
 	p.BillingAddressCollection = stripe.String(string(stripe.CheckoutSessionBillingAddressCollectionRequired))
 	p.NameCollection = &stripe.CheckoutSessionCreateNameCollectionParams{
 		Business: &stripe.CheckoutSessionCreateNameCollectionBusinessParams{Enabled: stripe.Bool(true), Optional: stripe.Bool(false)}}

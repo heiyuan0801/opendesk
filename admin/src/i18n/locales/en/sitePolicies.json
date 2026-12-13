@@ -6,6 +6,8 @@
   "documentTitle": "Title",
   "body": "Policy text",
   "bodyHint": "Use plain text. Leave a blank line between paragraphs.",
+  "loadDraft": "Load suggested draft",
+  "reviewDraft": "Replace the details in brackets before publishing.",
   "lengthError": "Use up to {{titleMax}} characters for the title and {{bodyMax}} for the text.",
   "published": "Published",
   "unpublished": "Unpublished",

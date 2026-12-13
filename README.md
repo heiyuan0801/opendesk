@@ -4,7 +4,7 @@ HeyKefu is a distribution of OpenDesk with a single-domain setup for
 `heykefu.com`, a multi-language support workspace and an operator console.
 Download builds from the [HeyKefu Releases](https://github.com/heiyuan0801/opendesk/releases)
 and follow the [single-domain deployment guide](deploy/heykefu/README.md) to run this fork.
-The [Android launcher](android/README.md) opens the same workspace from the phone's launcher.
+The [native Android app](android/README.md) connects to the same helpdesk API as the iPhone app.
 
 <div align="center">
   <picture>

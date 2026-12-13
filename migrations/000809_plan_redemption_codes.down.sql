@@ -1,0 +1,2 @@
+DROP TABLE growth_signup_plan_claims;
+DROP TABLE growth_plan_redemption_codes;

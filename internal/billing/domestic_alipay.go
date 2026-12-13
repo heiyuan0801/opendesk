@@ -40,6 +40,9 @@ func newAlipay(cfg *config.AlipayConfig, apiURL, appURL string) *alipayGateway {
 }
 
 func domesticDescription(o domesticOrder) string {
+	if o.Kind == topUpKind {
+		return "AI usage top-up"
+	}
 	return fmt.Sprintf("Workspace %s (%d months)", strings.ToUpper(o.Plan), o.TermMonths)
 }
 
@@ -58,7 +61,7 @@ func (g *alipayGateway) parameters(method string, biz any, page bool) (url.Value
 		params.Set("notify_url", g.notifyURL)
 		params.Set("return_url", g.returnURL)
 	}
-	digest := sha256.Sum256([]byte(alipayCanonical(params, false)))
+	digest := sha256.Sum256([]byte(canonicalPaymentForm(params, false)))
 	signature, err := rsa.SignPKCS1v15(rand.Reader, g.cfg.PrivateKey, crypto.SHA256, digest[:])
 	if err != nil {
 		return nil, err
@@ -67,7 +70,7 @@ func (g *alipayGateway) parameters(method string, biz any, page bool) (url.Value
 	return params, nil
 }
 
-func (g *alipayGateway) checkout(_ context.Context, order domesticOrder) (string, error) {
+func (g *alipayGateway) checkout(_ context.Context, order domesticOrder) (domesticCheckout, error) {
 	biz := map[string]string{
 		"out_trade_no": order.ID, "product_code": "FAST_INSTANT_TRADE_PAY",
 		"subject": domesticDescription(order), "total_amount": fmt.Sprintf("%d.%02d", order.AmountFen/100, order.AmountFen%100),
@@ -75,15 +78,15 @@ func (g *alipayGateway) checkout(_ context.Context, order domesticOrder) (string
 	}
 	params, err := g.parameters("alipay.trade.page.pay", biz, true)
 	if err != nil {
-		return "", err
+		return domesticCheckout{}, err
 	}
-	return g.gateway + "?" + params.Encode(), nil
+	return domesticCheckout{URL: g.gateway + "?" + params.Encode(), Mode: checkoutRedirect}, nil
 }
 
-func alipayCanonical(params url.Values, callback bool) string {
+func canonicalPaymentForm(params url.Values, omitSignType bool) string {
 	fields := make([]string, 0, len(params))
 	for name, values := range params {
-		if name == "sign" || (callback && name == "sign_type") || len(values) == 0 || values[0] == "" {
+		if name == "sign" || (omitSignType && name == "sign_type") || len(values) == 0 || values[0] == "" {
 			continue
 		}
 		fields = append(fields, name)
@@ -110,7 +113,7 @@ func verifyAlipay(key *rsa.PublicKey, signed []byte, sign string) error {
 	return rsa.VerifyPKCS1v15(key, crypto.SHA256, digest[:], signature)
 }
 
-func alipayFen(raw string) (int64, error) {
+func cnyFen(raw string) (int64, error) {
 	whole, fraction, decimal := strings.Cut(raw, ".")
 	if len(whole) == 0 || len(whole) > 8 || !decimalDigits(whole) ||
 		(decimal && (len(fraction) == 0 || len(fraction) > 2 || !decimalDigits(fraction))) {
@@ -193,7 +196,7 @@ func (g *alipayGateway) check(ctx context.Context, orderID string, closeUnpaid b
 	}
 	switch trade.Status {
 	case "TRADE_SUCCESS", "TRADE_FINISHED":
-		fen, err := alipayFen(trade.Total)
+		fen, err := cnyFen(trade.Total)
 		if err != nil {
 			return nil, false, err
 		}
@@ -224,7 +227,7 @@ func (g *alipayGateway) parseNotification(r *http.Request, w http.ResponseWriter
 		}
 	}
 	if params.Get("sign_type") != "RSA2" ||
-		verifyAlipay(g.cfg.PublicKey, []byte(alipayCanonical(params, true)), params.Get("sign")) != nil ||
+		verifyAlipay(g.cfg.PublicKey, []byte(canonicalPaymentForm(params, true)), params.Get("sign")) != nil ||
 		params.Get("app_id") != g.cfg.AppID || params.Get("seller_id") != g.cfg.SellerID {
 		return nil, errDomesticPayment
 	}
@@ -232,7 +235,7 @@ func (g *alipayGateway) parseNotification(r *http.Request, w http.ResponseWriter
 	if status != "TRADE_SUCCESS" && status != "TRADE_FINISHED" {
 		return nil, nil
 	}
-	fen, err := alipayFen(params.Get("total_amount"))
+	fen, err := cnyFen(params.Get("total_amount"))
 	if err != nil {
 		return nil, err
 	}

@@ -21,6 +21,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/netsafe"
 	"github.com/useopendesk/opendesk/internal/plan"
 )
 
@@ -53,6 +54,15 @@ type PlatformAlipaySettings struct {
 	PublicKey  string `json:"public_key,omitempty" writeOnly:"true"`
 	Sandbox    bool   `json:"sandbox"`
 }
+
+type PlatformEPaySettings struct {
+	Enabled    bool                    `json:"enabled"`
+	GatewayURL string                  `json:"gateway_url" maxLength:"2000"`
+	MerchantID string                  `json:"merchant_id" maxLength:"32"`
+	Key        string                  `json:"merchant_key,omitempty" maxLength:"512" writeOnly:"true"`
+	PayType    string                  `json:"pay_type,omitempty" enum:"alipay,wxpay,qqpay"`
+	TopUp      *config.EPayTopUpConfig `json:"top_up,omitempty"`
+}
 type PlatformCNYPrices struct {
 	ProMonth     int64 `json:"pro_month"`
 	ProYear      int64 `json:"pro_year"`
@@ -65,8 +75,16 @@ type PlatformBillingSettings struct {
 	Stripe    PlatformStripeSettings          `json:"stripe"`
 	WeChat    PlatformWeChatSettings          `json:"wechat"`
 	Alipay    PlatformAlipaySettings          `json:"alipay"`
+	EPay      *PlatformEPaySettings           `json:"epay,omitempty"`
 	CNYPrices PlatformCNYPrices               `json:"cny_prices"`
 	Catalog   map[string]plan.CatalogOverride `json:"catalog"`
+}
+
+func (s PlatformBillingSettings) epaySettings() PlatformEPaySettings {
+	if s.EPay == nil {
+		return PlatformEPaySettings{PayType: "alipay"}
+	}
+	return *s.EPay
 }
 
 type PlatformBillingUpdate struct {
@@ -111,6 +129,10 @@ func snapshotFromConfig(cfg *config.Config) (platformBillingSnapshot, error) {
 	if c := domestic.Alipay; c != nil {
 		out.Alipay = PlatformAlipaySettings{Enabled: true, AppID: c.AppID, SellerID: c.SellerID, PrivateKey: encodePrivate(c.PrivateKey),
 			PublicKey: encodePublic(c.PublicKey), Sandbox: c.Sandbox}
+	}
+	if c := domestic.EPay; c != nil {
+		topUp := c.TopUp
+		out.EPay = &PlatformEPaySettings{Enabled: true, GatewayURL: c.GatewayURL, MerchantID: c.MerchantID, Key: c.Key, PayType: c.PayType, TopUp: &topUp}
 	}
 	for _, p := range domestic.Prices {
 		switch p.Plan + "_" + p.Interval {
@@ -193,6 +215,11 @@ func ReadPlatformSettings(ctx context.Context, d *deps.Deps) (PlatformBillingVie
 
 func platformBillingView(cfg *config.Config, snapshot platformBillingSnapshot, revision int64) PlatformBillingView {
 	settings := snapshot.PlatformBillingSettings
+	e := settings.epaySettings()
+	if e.TopUp == nil {
+		e.TopUp = &config.EPayTopUpConfig{}
+	}
+	settings.EPay = &e
 	status := map[string]bool{}
 	for key, field := range settings.secretFields() {
 		status[key] = *field != ""
@@ -208,18 +235,25 @@ func platformBillingView(cfg *config.Config, snapshot platformBillingSnapshot, r
 	if cfg.DomesticPayments.Alipay != nil {
 		active = append(active, "alipay")
 	}
+	if cfg.DomesticPayments.EPay != nil {
+		active = append(active, epay)
+	}
 	api := strings.TrimRight(cfg.APIURL, "/")
 	return PlatformBillingView{Revision: revision, ActiveRevision: cfg.PlatformBillingRevision, BillingEnabled: cfg.BillingEnabled(),
 		ActiveProviders: active, Settings: settings, CredentialStatus: status, DefaultCatalog: plan.DefaultOffers(),
-		WebhookURLs: map[string]string{"stripe": api + WebhookPath, "wechat": api + wechatHook, "alipay": api + alipayHook}}
+		WebhookURLs: map[string]string{"stripe": api + WebhookPath, "wechat": api + wechatHook, "alipay": api + alipayHook, epay: api + epayHook}}
 }
 
 func (s *PlatformBillingSettings) secretFields() map[string]*string {
-	return map[string]*string{
+	fields := map[string]*string{
 		"stripe_secret_key": &s.Stripe.SecretKey, "stripe_webhook_secret": &s.Stripe.WebhookSecret,
 		"wechat_private_key": &s.WeChat.PrivateKey, "wechat_api_v3_key": &s.WeChat.APIv3Key, "wechat_public_key": &s.WeChat.PublicKey,
 		"alipay_private_key": &s.Alipay.PrivateKey, "alipay_public_key": &s.Alipay.PublicKey,
 	}
+	if s.EPay != nil {
+		fields["epay_merchant_key"] = &s.EPay.Key
+	}
+	return fields
 }
 
 func (s *PlatformBillingSettings) normalize() {
@@ -232,6 +266,12 @@ func (s *PlatformBillingSettings) normalize() {
 	}
 	if s.Catalog == nil {
 		s.Catalog = map[string]plan.CatalogOverride{}
+	}
+	if e := s.EPay; e != nil {
+		e.GatewayURL, e.MerchantID, e.Key = strings.TrimSpace(e.GatewayURL), strings.TrimSpace(e.MerchantID), strings.TrimSpace(e.Key)
+		if e.PayType == "" {
+			e.PayType = "alipay"
+		}
 	}
 }
 
@@ -310,6 +350,31 @@ func (s platformBillingSnapshot) runtimeConfig(fallback *config.Config) (config.
 			return cfg, httpx.Validation(err.Error())
 		}
 	}
+	e := s.epaySettings()
+	var topUp config.EPayTopUpConfig
+	if e.TopUp != nil {
+		topUp = *e.TopUp
+		if topUp.CNYFenPerUSD < 0 || topUp.CNYFenPerUSD > config.MaxEPayTopUpFenPerUSD {
+			return cfg, httpx.Validation("Enter a valid EPay AI top-up price in CNY fen per US dollar.")
+		}
+		if (topUp.Alipay || topUp.WeChat) && topUp.CNYFenPerUSD == 0 {
+			return cfg, httpx.Validation("Set a CNY price for AI usage before enabling an EPay top-up method.")
+		}
+	}
+	if e.Enabled {
+		if len(prices) == 0 && !topUp.Enabled() {
+			return cfg, httpx.Validation("Set a CNY prepaid price or enable an AI top-up method before enabling EPay.")
+		}
+		dev := !cfg.IsProduction()
+		if !config.ValidEPayCallbackURL(cfg.APIURL, dev) {
+			return cfg, httpx.Validation("EPay requires a public HTTPS API address for payment notifications.")
+		}
+		cfg.DomesticPayments.EPay, err = config.ParseEPayConfig(e.GatewayURL, e.MerchantID, e.Key, e.PayType, dev)
+		if err != nil {
+			return cfg, httpx.Validation(err.Error())
+		}
+		cfg.DomesticPayments.EPay.TopUp = topUp
+	}
 	return cfg, nil
 }
 
@@ -352,6 +417,12 @@ func protectCheckoutCutover(ctx context.Context, q db.Querier, d *deps.Deps, pro
 			changing = alipayMerchantChanged(PlatformAlipaySettings{Enabled: true, SellerID: active.SellerID,
 				AppID: active.AppID, Sandbox: active.Sandbox, PublicKey: encodePublic(active.PublicKey)}, pending.Alipay)
 		}
+	case epay:
+		if active := d.Cfg.DomesticPayments.EPay; active != nil {
+			changing = epayMerchantChanged(PlatformEPaySettings{
+				Enabled: true, GatewayURL: active.GatewayURL, MerchantID: active.MerchantID, Key: active.Key,
+			}, pending.epaySettings())
+		}
 	}
 	if changing {
 		return httpx.E(http.StatusConflict, "billing_configuration_pending", "This payment method is changing. Try again after the billing settings are applied.")
@@ -372,7 +443,20 @@ func SavePlatformSettings(ctx context.Context, q db.Querier, d *deps.Deps, in Pl
 	}
 	next := platformBillingSnapshot{PlatformBillingSettings: in.Settings, PreviousStripeWebhook: prior.PreviousStripeWebhook,
 		PreviousStripeUntil: prior.PreviousStripeUntil}
+	priorEPay := prior.epaySettings()
+	prior.EPay = &priorEPay
+	if next.EPay == nil {
+		// Older panel clients omit the EPay field when editing other settings.
+		unchanged := priorEPay
+		next.EPay = &unchanged
+	}
+	if next.EPay.TopUp == nil {
+		next.EPay.TopUp = priorEPay.TopUp
+	}
 	next.normalize()
+	if base, err := config.NormalizeEPayGateway(next.EPay.GatewayURL, !d.Cfg.IsProduction()); err == nil {
+		next.EPay.GatewayURL = base
+	}
 	for _, field := range next.secretFields() {
 		if len(*field) > 16384 {
 			return PlatformBillingView{}, httpx.Validation("A payment credential is too long.")
@@ -384,6 +468,9 @@ func SavePlatformSettings(ctx context.Context, q db.Querier, d *deps.Deps, in Pl
 	}
 	oldSecrets := prior.secretFields()
 	for key, field := range next.secretFields() {
+		if key == "epay_merchant_key" && (next.EPay.GatewayURL != priorEPay.GatewayURL || next.EPay.MerchantID != priorEPay.MerchantID) {
+			continue
+		}
 		if *field == "" {
 			*field = *oldSecrets[key]
 		}
@@ -395,6 +482,14 @@ func SavePlatformSettings(ctx context.Context, q db.Querier, d *deps.Deps, in Pl
 	preview, err := next.runtimeConfig(d.Cfg)
 	if err != nil {
 		return PlatformBillingView{}, err
+	}
+	if e := preview.DomesticPayments.EPay; e != nil && (!priorEPay.Enabled || e.GatewayURL != priorEPay.GatewayURL) {
+		guard := netsafe.Guard{Dev: !d.Cfg.IsProduction()}
+		checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		if _, err := guard.ValidateURL(checkCtx, e.GatewayURL); err != nil {
+			return PlatformBillingView{}, httpx.Validation(err.Error())
+		}
 	}
 	// Keys have one stored representation, so comparing a pending snapshot to
 	// the running provider treats equivalent PEM and base64 input equally.
@@ -492,6 +587,16 @@ func protectBillingHistory(ctx context.Context, q db.Querier, d *deps.Deps, prio
 			return httpx.E(http.StatusConflict, "payment_merchant_in_use", "Existing prepaid orders must remain with their original merchant and callback credentials.")
 		}
 	}
+	if epayMerchantChanged(active.epaySettings(), next.epaySettings()) || epayMerchantChanged(prior.epaySettings(), next.epaySettings()) {
+		var pending bool
+		if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM domestic_billing_orders WHERE provider = $1
+			AND paid_at IS NULL AND closed_at IS NULL AND (checkout_url IS NOT NULL OR expires_at > now()))`, epay).Scan(&pending); err != nil {
+			return err
+		}
+		if pending {
+			return httpx.E(http.StatusConflict, "payment_merchant_in_use", "Settle the pending EPay orders before changing the gateway or merchant credentials.")
+		}
+	}
 	return nil
 }
 
@@ -501,6 +606,10 @@ func weChatMerchantChanged(a, b PlatformWeChatSettings) bool {
 
 func alipayMerchantChanged(a, b PlatformAlipaySettings) bool {
 	return a.Enabled && (!b.Enabled || a.AppID != b.AppID || a.SellerID != b.SellerID || a.Sandbox != b.Sandbox || a.PublicKey != b.PublicKey)
+}
+
+func epayMerchantChanged(a, b PlatformEPaySettings) bool {
+	return a.Enabled && (!b.Enabled || a.GatewayURL != b.GatewayURL || a.MerchantID != b.MerchantID || a.Key != b.Key)
 }
 
 func stripePriceInputsChanged(before, after PlatformStripeSettings) bool {

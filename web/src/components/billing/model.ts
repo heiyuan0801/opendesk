@@ -1,6 +1,6 @@
 // Pure billing helpers: money, limits, the AI balance and usage series. No React.
 
-import type { AIBalance, AIFeature, AutoRecharge, Billing, BillingStatus, BillingUsage, PaidPlan, PaymentMethod, Price } from "@/lib/api/types";
+import type { AIBalance, AIFeature, AutoRecharge, Billing, BillingStatus, BillingUsage, DomesticOrder, PaidPlan, PaymentMethod, Price } from "@/lib/api/types";
 
 /** Fraction digits a currency uses (USD 2, JPY 0). Stripe amounts are in those minor units. */
 export function currencyDigits(currency: string, locale = "en"): number {
@@ -117,6 +117,19 @@ export const TOP_UP_PRESETS = [10, 25, 50, 100, 250] as const;
 /** The amount picked first when nothing else says. */
 export const DEFAULT_TOP_UP_USD = 25;
 
+export function withinCheckoutWindow(order: { expires_at: string }): boolean {
+  return Date.parse(order.expires_at) > Date.now();
+}
+
+export function awaitingDomesticPayment(order: DomesticOrder): boolean {
+  return !order.paid_at && !order.closed_at && ((order.provider === "epay" && !!order.checkout_url) || withinCheckoutWindow(order));
+}
+
+export function domesticOrderStatus(order: DomesticOrder) {
+  if (order.paid_at) return "domestic.paid";
+  return awaitingDomesticPayment(order) ? "domestic.pending" : "domestic.expired";
+}
+
 export type BalanceAlert = "out" | "low";
 
 /** Out (Ollie paused) or running low; null when there's nothing to say. */
@@ -160,6 +173,14 @@ export function parseUsd(text: string): number | null {
   const t = text.trim().replace(/^\$/, "").replace(/[,\s]/g, "");
   if (!/^\d+(\.\d{0,2})?$/.test(t)) return null;
   return Math.round(Number(t) * 100) / 100;
+}
+
+export function parseTopUpUSDCents(text: string, locale: string): number {
+  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === "decimal")?.value ?? ".";
+  const amount = text.trim().replace(decimal, ".");
+  if (!/^\d+(\.\d{0,2})?$/.test(amount)) return 0;
+  const usd = Number(amount);
+  return validTopUp(usd) ? Math.round(usd * 100) : 0;
 }
 
 /** A top-up amount the server accepts. */

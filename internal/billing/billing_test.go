@@ -63,6 +63,7 @@ func TestCheckoutLiftsLimits(t *testing.T) {
 		"customer_update[address]":            "auto", "customer_update[name]": "auto", "tax_id_collection[enabled]": "true", "allow_promotion_codes": "true",
 		"adaptive_pricing[enabled]": "true", "success_url": "http://app.test/settings/billing?checkout=success",
 		"cancel_url": "http://app.test/settings/billing?checkout=canceled",
+		"ui_mode":    "hosted_page", "origin_context": "web", "integration_identifier": "hosted_web_0001",
 	} {
 		if got := f.Get(k); got != want {
 			t.Errorf("checkout %s = %q, want %q", k, got, want)
@@ -110,6 +111,37 @@ func TestCheckoutLiftsLimits(t *testing.T) {
 	if p.str("url") == "" {
 		t.Fatal("no portal url")
 	}
+}
+
+func TestStripeCheckoutReservationWithoutTrial(t *testing.T) {
+	e := newEnv(t, true)
+	owner := e.signup("checkoutowner")
+	wid := owner.newWorkspace("Checkout workspace")
+	const checkout = "/v1/billing/checkout"
+	first := owner.do("POST", checkout, nil)
+	expect(t, first, 200, "")
+	retry := owner.do("POST", checkout, nil)
+	expect(t, retry, 200, "")
+	if first.str("url") != retry.str("url") || len(e.fake.sessions) != 1 {
+		t.Fatal("retry did not reuse the original Stripe Checkout session")
+	}
+	expect(t, owner.do("POST", checkout, map[string]any{"plan": "premium"}), 409, "billing_checkout_pending")
+
+	sessionID := e.scalar(`SELECT session_id FROM billing_checkout_reservations WHERE workspace_id = $1`, wid).(string)
+	customerID := e.scalar(`SELECT stripe_customer_id FROM subscriptions WHERE workspace_id = $1`, wid).(string)
+	expired := map[string]any{"id": sessionID, "object": "checkout.session", "mode": "subscription", "status": "expired", "payment_status": "unpaid", "customer": "cus_other"}
+	expect(t, e.event("expired-other-customer", "checkout.session.expired", expired), 200, "")
+	expect(t, owner.do("POST", checkout, map[string]any{"plan": "premium"}), 409, "billing_checkout_pending")
+
+	expired["customer"] = customerID
+	expect(t, e.event("expired-checkout", "checkout.session.expired", expired), 200, "")
+	second := owner.do("POST", checkout, map[string]any{"plan": "premium"})
+	expect(t, second, 200, "")
+	if first.str("url") == second.str("url") {
+		t.Fatal("an expired checkout was reused")
+	}
+	expect(t, e.event("expired-checkout", "checkout.session.expired", expired), 200, "")
+	expect(t, owner.do("POST", checkout, nil), 409, "billing_checkout_pending")
 }
 
 func TestSeatSyncAfterInviteAccepted(t *testing.T) {

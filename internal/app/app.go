@@ -134,6 +134,9 @@ func platformCredentialsAndPlans(ctx context.Context, cfg *config.Config, databa
 	if err := billing.ApplyPlatformSettings(ctx, cfg, database.Pool, box); err != nil {
 		return nil, nil, err
 	}
+	if err := ai.ApplyPlatformAISettings(ctx, cfg, database.Pool, box); err != nil {
+		return nil, nil, err
+	}
 	plans, err := configuredPlans(cfg)
 	return box, plans, err
 }
@@ -179,6 +182,14 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*deps.Dep
 	domain.ConfigureSending(cfg.MailboxSystemSend)
 	if cfg.APNsKey != "" {
 		if d.APNs, err = push.NewAPNs(cfg.APNsKey, cfg.APNsKeyID, cfg.APNsTeamID, cfg.APNsTopic); err != nil {
+			return nil, nil, err
+		}
+	}
+	if cfg.AndroidPush != nil {
+		d.FCM, err = push.NewFCM(cfg.AndroidPush.ProjectID, cfg.AndroidPush.ServiceAccount)
+		if err != nil {
+			nc.Close()
+			database.Close()
 			return nil, nil, err
 		}
 	}

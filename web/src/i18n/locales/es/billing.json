@@ -181,6 +181,24 @@
     "usageBased": "Cada llamada de IA cuesta lo que usa en el modelo que elegiste. Los modelos más caros cuestan más por llamada.",
     "chooseModels": "Elegir modelos"
   },
+  "domestic": {
+    "check": "Consultar el pago",
+    "paid": "Pagado",
+    "pending": "Pago pendiente",
+    "expired": "Vencido",
+    "providerUnavailable": "El pago no está disponible temporalmente."
+  },
+  "domesticTopUp": {
+    "title": "Recargar en CNY",
+    "alipay": "Alipay",
+    "wxpay": "WeChat Pay",
+    "pay": "Pagar con {{method}}",
+    "open": "Ir a {{method}}",
+    "scan": "Escanea con {{method}} para pagar.",
+    "quote": "Paga {{price}} por {{usd}} de crédito de IA",
+    "priceChanged": "El precio en CNY ha cambiado. Revisa el nuevo importe antes de pagar.",
+    "checkLater": "Puedes consultar el pago o iniciar otra recarga. El crédito se añade al confirmarse el pago."
+  },
   "topUp": {
     "title": "Añadir uso de IA",
     "hint": "Dólar por dólar. No caduca.",

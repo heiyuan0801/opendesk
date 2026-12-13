@@ -419,6 +419,19 @@ func (s *svc) oauthStart(w http.ResponseWriter, r *http.Request) {
 	if referral, err := uuid.Parse(q.Get("ref")); err == nil {
 		data["ref"] = referral.String()
 	}
+	if raw := strings.TrimSpace(q.Get("redeem")); raw != "" {
+		code := growth.NormalizePlanRedemptionCode(raw)
+		if code == "" {
+			s.oauthFail(w, r, native, popup, "plan_redemption_invalid")
+			return
+		}
+		sealed, err := s.d.Box.Seal([]byte(code))
+		if err != nil {
+			s.oauthFail(w, r, native, popup, "server_error")
+			return
+		}
+		data["redeem"] = base64.RawURLEncoding.EncodeToString(sealed)
+	}
 	if native {
 		data["client"], data["cc"] = "native", challenge
 	}
@@ -517,6 +530,20 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 		s.oauthFail(w, r, native, popup, "invalid_state")
 		return
 	}
+	offers := signupGrowth{referral: state["ref"]}
+	if encoded := state["redeem"]; encoded != "" {
+		sealed, err := base64.RawURLEncoding.DecodeString(encoded)
+		if err != nil {
+			s.oauthFail(w, r, native, popup, "invalid_state")
+			return
+		}
+		redemption, err := s.d.Box.Open(sealed)
+		if err != nil {
+			s.oauthFail(w, r, native, popup, "invalid_state")
+			return
+		}
+		offers.redemption = string(redemption)
+	}
 	code := q.Get("code")
 	if code == "" || len(code) > 4096 {
 		s.oauthFail(w, r, native, popup, "invalid_request")
@@ -533,7 +560,7 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 	if native {
 		codeChallenge = state["cc"]
 	}
-	loginCode, errCode := s.resolveIdentity(ctx, id, state["rt"], codeChallenge, state["ref"], ri)
+	loginCode, errCode := s.resolveIdentity(ctx, id, state["rt"], codeChallenge, offers, ri)
 	if errCode != "" {
 		s.oauthFail(w, r, native, popup, errCode)
 		return
@@ -545,7 +572,7 @@ func (s *svc) oauthCallback(w http.ResponseWriter, r *http.Request) {
 // error code for the app. Identities bind by (issuer, subject); an existing password
 // account is linked only after its password is presented (POST /v1/auth/oauth/link).
 // A code for a native flow carries its PKCE challenge, which exchange then requires.
-func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, codeChallenge, referral string, ri reqInfo) (string, string) {
+func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, codeChallenge string, offers signupGrowth, ri reqInfo) (string, string) {
 	var code, errCode string
 	var newUser uuid.UUID
 	signupEnabled := platformmail.SignupEnabled(ctx, s.d)
@@ -608,8 +635,8 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 				uid, id.Email, name); err != nil {
 				return err
 			}
-			if signupEnabled && referral != "" {
-				if err := growth.RecordSignup(ctx, tx, uid, referral); err != nil {
+			if signupEnabled {
+				if err := s.recordSignupGrowth(ctx, tx, uid, offers); err != nil {
 					return err
 				}
 			}
@@ -627,6 +654,10 @@ func (s *svc) resolveIdentity(ctx context.Context, id *fedIdentity, redirectTo, 
 		return err
 	})
 	if err != nil {
+		var problem *httpx.Error
+		if errors.As(err, &problem) && (problem.Code == "plan_redemption_invalid" || problem.Code == "plan_redemption_unavailable") {
+			return "", problem.Code
+		}
 		s.d.Log.Error("oauth resolve identity", "provider", id.Provider, "err", err)
 		return "", "server_error"
 	}
@@ -668,8 +699,10 @@ func (s *svc) registerOAuth(api huma.API, r chi.Router) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			// The code is spent either way: a wrong verifier cannot be retried.
-			if cc := o.Data["cc"]; cc != "" && !pkceMatches(in.Body.CodeVerifier, cc) {
+			// App sign-in binds the code to its PKCE verifier. The desktop shell
+			// exchanges that code in its browser session so it receives a cookie.
+			cc := o.Data["cc"]
+			if (ri.Native && cc == "") || (cc != "" && ((!ri.Native && ri.Client != "desktop") || !pkceMatches(in.Body.CodeVerifier, cc))) {
 				return nil, httpx.E(400, "invalid_code", "This sign-in code is invalid or has expired.")
 			}
 			if o.Data["kind"] == "link" {

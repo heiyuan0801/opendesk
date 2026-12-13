@@ -13,12 +13,12 @@ import (
 
 	"github.com/useopendesk/opendesk/internal/appattest"
 	"github.com/useopendesk/opendesk/internal/auth"
+	"github.com/useopendesk/opendesk/internal/config"
 	"github.com/useopendesk/opendesk/internal/core/oauthgrant"
 	"github.com/useopendesk/opendesk/internal/crypto"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/displayname"
 	"github.com/useopendesk/opendesk/internal/emails"
-	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
@@ -66,16 +66,22 @@ type coreAuthConfig struct {
 }
 
 type coreNativeConfig struct {
-	AppAttest bool    `json:"app_attest" doc:"App Attest proofs are accepted in place of Turnstile"`
-	Push      string  `json:"push" enum:"direct,relay,off" doc:"How this instance reaches iPhones"`
-	RelayURL  *string `json:"relay_url" doc:"The push relay origin when push is relay"`
+	AppAttest   bool                   `json:"app_attest" doc:"App Attest proofs are accepted in place of Turnstile"`
+	Push        string                 `json:"push" enum:"direct,relay,off" doc:"How this instance reaches iPhones"`
+	RelayURL    *string                `json:"relay_url" doc:"The push relay origin when push is relay"`
+	AndroidPush *coreAndroidPushConfig `json:"android_push,omitempty" doc:"Public Firebase configuration for Android push"`
+}
+
+type coreAndroidPushConfig struct {
+	Server string                  `json:"server" doc:"This server's identifier in push payloads"`
+	Apps   []config.AndroidPushApp `json:"apps" doc:"Firebase options for each configured Android package"`
 }
 
 type coreLoginBody struct {
 	Email          string          `json:"email" maxLength:"320"`
 	Password       string          `json:"password" maxLength:"1024"`
 	TurnstileToken string          `json:"turnstile_token,omitempty" maxLength:"4096"`
-	AppAttest      *appAttestProof `json:"app_attest,omitempty" doc:"Native requests: an App Attest proof in place of turnstile_token"`
+	AppAttest      *appAttestProof `json:"app_attest,omitempty" doc:"iPhone requests can provide an App Attest proof in place of turnstile_token"`
 }
 
 type coreRegisterBody struct {
@@ -83,9 +89,10 @@ type coreRegisterBody struct {
 	Password       string          `json:"password" maxLength:"1024"`
 	Name           string          `json:"name" maxLength:"200"`
 	TurnstileToken string          `json:"turnstile_token,omitempty" maxLength:"4096"`
-	AppAttest      *appAttestProof `json:"app_attest,omitempty" doc:"Native requests: an App Attest proof in place of turnstile_token"`
+	AppAttest      *appAttestProof `json:"app_attest,omitempty" doc:"iPhone requests can provide an App Attest proof in place of turnstile_token"`
 	InviteToken    string          `json:"invite_token,omitempty" maxLength:"200" doc:"Invitation token; lets an invited person register when public signup is off"`
 	ReferralCode   string          `json:"referral_code,omitempty" maxLength:"36" doc:"Optional campaign link from the new account's sign-up"`
+	RedemptionCode string          `json:"redemption_code,omitempty" maxLength:"32" doc:"Optional plan redemption code for a new account"`
 }
 
 // refreshBody names the account to refresh (browsers, which send its cookie) or carries a
@@ -111,6 +118,9 @@ func (s *svc) registerAuth(api huma.API) {
 				c.TurnstileSiteKey = &k
 			}
 			c.Native = coreNativeConfig{AppAttest: len(s.d.Cfg.AppAttestAppIDs) > 0, Push: s.d.Cfg.PushMode()}
+			if s.d.FCM != nil && s.d.Cfg.AndroidPush != nil {
+				c.Native.AndroidPush = &coreAndroidPushConfig{Server: s.d.Cfg.APIURL, Apps: s.d.Cfg.AndroidPush.Apps}
+			}
 			if s.push.web != nil {
 				k := s.push.web.Keys.Public
 				c.WebPushKey = &k
@@ -123,7 +133,8 @@ func (s *svc) registerAuth(api huma.API) {
 		})
 
 	register(s, api, huma.Operation{OperationID: "auth-register", Method: http.MethodPost, Path: "/v1/auth/register",
-		Summary: "Create an account", Tags: tags, Security: []map[string][]string{}},
+		Summary: "Create an account", Tags: tags, Security: []map[string][]string{},
+		Metadata: map[string]any{httpx.HideValidationValues: true}},
 		func(ctx context.Context, in *struct{ Body coreRegisterBody }) (*authOut, error) {
 			return s.handleRegister(ctx, &in.Body)
 		})
@@ -213,7 +224,7 @@ func (s *svc) registerAuth(api huma.API) {
 			Body struct {
 				Email          string          `json:"email" maxLength:"320"`
 				TurnstileToken string          `json:"turnstile_token,omitempty" maxLength:"4096"`
-				AppAttest      *appAttestProof `json:"app_attest,omitempty" doc:"Native requests: an App Attest proof in place of turnstile_token"`
+				AppAttest      *appAttestProof `json:"app_attest,omitempty" doc:"iPhone requests can provide an App Attest proof in place of turnstile_token"`
 			}
 		}) (*struct{}, error) {
 			ri := requestInfo(ctx)
@@ -239,16 +250,16 @@ func (s *svc) registerAuth(api huma.API) {
 			Body struct {
 				Token     string          `json:"token" maxLength:"200"`
 				Password  string          `json:"password" maxLength:"1024"`
-				AppAttest *appAttestProof `json:"app_attest,omitempty" doc:"Native requests: an App Attest proof; verified when present"`
+				AppAttest *appAttestProof `json:"app_attest,omitempty" doc:"iPhone requests can send an App Attest proof for verification"`
 			}
 		}) (*struct{}, error) {
 			ri := requestInfo(ctx)
 			if err := s.limitShared(ctx, "reset:ip:"+ri.IP, resetPerIP, time.Hour); err != nil {
 				return nil, err
 			}
-			// The emailed token is this route's gate; a native request's proof, when sent,
+			// The emailed token is this route's gate; an iPhone request's proof, when sent,
 			// must still hold.
-			if in.Body.AppAttest != nil && ri.Native && s.attestEnabled() {
+			if in.Body.AppAttest != nil && ri.Native && ri.Client == "ios" && s.attestEnabled() {
 				if err := s.verifyAppAttest(ctx, appattest.ActionPasswordReset, in.Body.AppAttest); err != nil {
 					return nil, httpx.Wrap(err)
 				}
@@ -419,8 +430,8 @@ func (s *svc) handleRegister(ctx context.Context, in *coreRegisterBody) (*authOu
 		if err != nil {
 			return err
 		}
-		if !invited && in.ReferralCode != "" {
-			if err := growth.RecordSignup(ctx, tx, uid, in.ReferralCode); err != nil {
+		if !invited {
+			if err := s.recordSignupGrowth(ctx, tx, uid, signupGrowth{referral: in.ReferralCode, redemption: in.RedemptionCode}); err != nil {
 				return err
 			}
 		}
@@ -630,8 +641,10 @@ func (s *svc) handleRefresh(ctx context.Context, in *refreshBody) (*authOut, err
 	if err != nil {
 		return nil, httpx.Wrap(err)
 	}
-	token := in.RefreshToken
-	if pick != nil {
+	var token string
+	if ri.Native {
+		token = in.RefreshToken
+	} else if pick != nil {
 		token = pick.Value
 	}
 	expect := want

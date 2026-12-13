@@ -28,7 +28,7 @@ func rejectPrepaidStripeCheckout(ctx context.Context, q db.Querier, wid uuid.UUI
 	err := q.QueryRow(ctx, `SELECT EXISTS(
 			SELECT 1 FROM domestic_billing_terms WHERE workspace_id = $1 AND expires_at > now()
 			UNION ALL
-			SELECT 1 FROM domestic_billing_orders WHERE workspace_id = $1 AND paid_at IS NULL AND closed_at IS NULL
+			SELECT 1 FROM domestic_billing_orders WHERE workspace_id = $1 AND kind = 'prepaid' AND paid_at IS NULL AND closed_at IS NULL
 				AND (expires_at > now() OR checkout_url IS NOT NULL)
 		)`, wid).Scan(&prepaid)
 	if err != nil {
@@ -46,7 +46,7 @@ func rejectDomesticCheckout(ctx context.Context, tx pgx.Tx, wid uuid.UUID, planN
 	err := tx.QueryRow(ctx, `SELECT
 		COALESCE((SELECT status FROM subscriptions WHERE workspace_id = $1 AND stripe_subscription_id IS NOT NULL), ''),
 		EXISTS (SELECT 1 FROM billing_checkout_reservations WHERE workspace_id = $1 AND (expires_at > now() OR checkout_url IS NOT NULL)),
-		EXISTS (SELECT 1 FROM domestic_billing_orders WHERE workspace_id = $1 AND paid_at IS NULL AND closed_at IS NULL
+		EXISTS (SELECT 1 FROM domestic_billing_orders WHERE workspace_id = $1 AND kind = 'prepaid' AND paid_at IS NULL AND closed_at IS NULL
 			AND (expires_at > now() OR checkout_url IS NOT NULL)),
 		EXISTS (SELECT 1 FROM domestic_billing_terms WHERE workspace_id = $1 AND plan <> $2 AND expires_at > now())`,
 		wid, planName).Scan(&status, &stripePending, &domesticPending, &differentTerm)
@@ -76,7 +76,7 @@ type stripeCheckoutReservation struct {
 func (s *svc) reserveStripeCheckout(ctx context.Context, wid uuid.UUID, planName, interval, priceID string, wantsTrial bool) (stripeCheckoutReservation, error) {
 	reservation := stripeCheckoutReservation{PriceID: priceID}
 	if s.domestic != nil {
-		if err := s.domestic.reconcileExpiredOrders(ctx, wid); err != nil {
+		if err := s.domestic.reconcileExpiredPrepaidOrders(ctx, wid); err != nil {
 			return reservation, err
 		}
 	}
@@ -105,9 +105,6 @@ func (s *svc) reserveStripeCheckout(ctx context.Context, wid uuid.UUID, planName
 		}
 		if !db.IsNotFound(err) {
 			return err
-		}
-		if !wantsTrial && s.d.Cfg.StripeTrialDays == 0 && !s.d.Cfg.DomesticPaymentsEnabled() {
-			return nil
 		}
 		// A checkout can complete between the initial API status check and the reservation.
 		if err := protectCheckoutCutover(ctx, tx, s.d, "stripe"); err != nil {

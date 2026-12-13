@@ -43,6 +43,7 @@ var Columns = []Column{
 	{"platform_social_login", "provider", "client_secret_enc"},    // Third-party user sign-in
 	{"platform_billing_settings", "id", "ciphertext"},             // Platform billing provider settings
 	{"platform_translation_settings", "singleton", "api_key_enc"}, // Platform translation provider key
+	{"platform_ai_settings", "singleton", "api_key_enc"},          // Platform chat provider key
 }
 
 // NotSealed are the bytea columns that hold no d.Box output: hashes, public keys and

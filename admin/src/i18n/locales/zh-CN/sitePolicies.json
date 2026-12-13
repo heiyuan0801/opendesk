@@ -6,6 +6,8 @@
   "documentTitle": "标题",
   "body": "政策正文",
   "bodyHint": "请输入纯文本，段落之间留一行空行。",
+  "loadDraft": "载入示例草稿",
+  "reviewDraft": "发布前请填写方括号内的实际信息。",
   "lengthError": "标题最多 {{titleMax}} 个字符，正文最多 {{bodyMax}} 个字符。",
   "published": "已发布",
   "unpublished": "未发布",

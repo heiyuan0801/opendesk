@@ -17,22 +17,30 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/growth"
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/plan"
 )
 
 const (
-	wechatPay  = "wechat_pay"
-	alipay     = "alipay"
-	orderTTL   = 15 * time.Minute
-	alipayHook = "/v1/billing/domestic/alipay/webhook"
-	wechatHook = "/v1/billing/domestic/wechat-pay/webhook"
+	wechatPay        = "wechat_pay"
+	alipay           = "alipay"
+	epay             = "epay"
+	prepaidKind      = "prepaid"
+	orderTTL         = 15 * time.Minute
+	alipayHook       = "/v1/billing/domestic/alipay/webhook"
+	wechatHook       = "/v1/billing/domestic/wechat-pay/webhook"
+	epayHook         = "/v1/billing/domestic/epay/webhook"
+	checkoutRedirect = "redirect"
+	checkoutQR       = "qr"
 )
 
 var merchantOrderID = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 type domesticGateway interface {
-	checkout(context.Context, domesticOrder) (string, error)
+	checkout(context.Context, domesticOrder) (domesticCheckout, error)
 	check(context.Context, string, bool) (*domesticPayment, bool, error)
 }
+
+type domesticCheckout struct{ URL, Mode string }
 
 type domesticService struct {
 	*svc
@@ -46,22 +54,32 @@ type domesticOffer struct {
 }
 
 type domesticOrder struct {
-	ID          string     `json:"id"`
-	Provider    string     `json:"provider" enum:"wechat_pay,alipay"`
-	Plan        string     `json:"plan" enum:"pro,premium"`
-	TermMonths  int        `json:"term_months"`
-	AmountFen   int64      `json:"amount_fen"`
-	CheckoutURL string     `json:"checkout_url,omitempty"`
-	ExpiresAt   time.Time  `json:"expires_at"`
-	PaidAt      *time.Time `json:"paid_at"`
-	workspace   uuid.UUID
-	txn         *string
-	ClosedAt    *time.Time `json:"closed_at"`
+	ID           string     `json:"id"`
+	Provider     string     `json:"provider" enum:"wechat_pay,alipay,epay"`
+	Kind         string     `json:"kind" enum:"prepaid,top_up"`
+	Plan         string     `json:"plan,omitempty" enum:"pro,premium"`
+	TermMonths   int        `json:"term_months,omitempty"`
+	PayType      string     `json:"pay_type,omitempty" enum:"alipay,wxpay"`
+	AIUSD        float64    `json:"ai_usd,omitempty"`
+	AmountFen    int64      `json:"amount_fen"`
+	CheckoutURL  string     `json:"checkout_url,omitempty"`
+	CheckoutMode string     `json:"checkout_mode,omitempty" enum:"redirect,qr"`
+	ExpiresAt    time.Time  `json:"expires_at"`
+	PaidAt       *time.Time `json:"paid_at"`
+	ClosedAt     *time.Time `json:"closed_at"`
+	workspace    uuid.UUID
+	txn          *string
+	aiMicroUSD   plan.Micro
 }
 
 type domesticPayment struct {
-	orderID, provider, txn string
-	amountFen              int64
+	orderID, provider, txn, payType string
+	amountFen                       int64
+}
+
+func (o domesticOrder) matchesPayment(p domesticPayment) bool {
+	return o.ID == p.orderID && o.Provider == p.provider && o.AmountFen == p.amountFen &&
+		(o.PayType == "" || o.PayType == p.payType)
 }
 
 type domesticTerm struct {
@@ -70,10 +88,11 @@ type domesticTerm struct {
 }
 
 type domesticOffers struct {
-	Providers []string        `json:"providers"`
-	Offers    []domesticOffer `json:"offers"`
-	Terms     []domesticTerm  `json:"terms"`
-	Orders    []domesticOrder `json:"orders"`
+	Providers []string            `json:"providers"`
+	Offers    []domesticOffer     `json:"offers"`
+	Terms     []domesticTerm      `json:"terms"`
+	Orders    []domesticOrder     `json:"orders"`
+	AITopUp   *domesticTopUpOffer `json:"ai_top_up,omitempty"`
 }
 
 type domesticOrderResponse struct{ Body domesticOrder }
@@ -93,11 +112,17 @@ func (s *svc) registerDomestic(api huma.API, r chi.Router) {
 			d.gateways[wechatPay] = p
 			r.Post(wechatHook, d.wechatNotification(p))
 		}
+		if e := cfg.DomesticPayments.EPay; e != nil {
+			p := newEPay(e, cfg.APIURL, cfg.AppURL, !cfg.IsProduction())
+			d.gateways[epay] = p
+			r.Get(epayHook, d.epayNotification(p))
+			r.Post(epayHook, d.epayNotification(p))
+		}
 	}
 
 	tags := []string{"Billing"}
 	huma.Register(api, huma.Operation{OperationID: "domestic-billing-offers", Method: http.MethodGet,
-		Path: "/v1/billing/domestic", Summary: "List prepaid CNY billing offers and recent orders", Tags: tags},
+		Path: "/v1/billing/domestic", Summary: "List CNY billing offers and recent orders", Tags: tags},
 		func(ctx context.Context, _ *struct{}) (*struct{ Body domesticOffers }, error) {
 			p, err := requireBillingAdmin(ctx)
 			if err != nil {
@@ -113,7 +138,7 @@ func (s *svc) registerDomestic(api huma.API, r chi.Router) {
 		Path: "/v1/billing/domestic/orders", Summary: "Start a prepaid CNY order", Tags: tags},
 		func(ctx context.Context, in *struct {
 			Body struct {
-				Provider string `json:"provider" enum:"wechat_pay,alipay"`
+				Provider string `json:"provider" enum:"wechat_pay,alipay,epay"`
 				Plan     string `json:"plan" enum:"pro,premium"`
 				Interval string `json:"interval" enum:"month,year"`
 			}
@@ -131,8 +156,9 @@ func (s *svc) registerDomestic(api huma.API, r chi.Router) {
 			}
 			return &domesticOrderResponse{o}, nil
 		})
+	d.registerTopUp(api, tags)
 	huma.Register(api, huma.Operation{OperationID: "check-domestic-billing-order", Method: http.MethodPost,
-		Path: "/v1/billing/domestic/orders/{id}/check", Summary: "Check a prepaid order with its payment provider", Tags: tags},
+		Path: "/v1/billing/domestic/orders/{id}/check", Summary: "Check a CNY order with its payment provider", Tags: tags},
 		func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		}) (*domesticOrderResponse, error) {
@@ -152,17 +178,16 @@ func (s *svc) registerDomestic(api huma.API, r chi.Router) {
 }
 
 func (d *domesticService) offers(ctx context.Context, wid uuid.UUID) (domesticOffers, error) {
-	out := domesticOffers{Providers: []string{}, Offers: []domesticOffer{}, Terms: []domesticTerm{}, Orders: []domesticOrder{}}
-	for _, provider := range []string{alipay, wechatPay} {
+	out := domesticOffers{Providers: []string{}, Offers: []domesticOffer{}, Terms: []domesticTerm{}, Orders: []domesticOrder{}, AITopUp: d.topUpOffer()}
+	for _, provider := range []string{alipay, wechatPay, epay} {
 		if d.gateways[provider] != nil {
 			out.Providers = append(out.Providers, provider)
 		}
 	}
-	if len(out.Providers) == 0 {
-		return out, nil
-	}
-	for _, p := range d.d.Cfg.DomesticPayments.Prices {
-		out.Offers = append(out.Offers, domesticOffer{Plan: p.Plan, Interval: p.Interval, AmountFen: p.Fen})
+	if len(out.Providers) > 0 {
+		for _, p := range d.d.Cfg.DomesticPayments.Prices {
+			out.Offers = append(out.Offers, domesticOffer{Plan: p.Plan, Interval: p.Interval, AmountFen: p.Fen})
+		}
 	}
 	q := d.d.DB.Pool
 	terms, err := q.Query(ctx, `SELECT plan, expires_at FROM domestic_billing_terms
@@ -181,8 +206,9 @@ func (d *domesticService) offers(ctx context.Context, wid uuid.UUID) (domesticOf
 	if err := terms.Err(); err != nil {
 		return out, err
 	}
-	rows, err := q.Query(ctx, `SELECT `+domesticColumns+` FROM domestic_billing_orders
-		WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 10`, wid)
+	rows, err := q.Query(ctx, `SELECT `+domesticColumns+` FROM (VALUES ('prepaid'), ('top_up')) AS categories(product_kind)
+		CROSS JOIN LATERAL (SELECT * FROM domestic_billing_orders WHERE workspace_id = $1 AND kind = product_kind
+			ORDER BY created_at DESC, id DESC LIMIT 10) AS recent ORDER BY created_at DESC, id DESC`, wid)
 	if err != nil {
 		return out, err
 	}
@@ -219,46 +245,60 @@ func (d *domesticService) create(ctx context.Context, wid uuid.UUID, provider, p
 	if err := d.reconcileStripeReservation(ctx, wid); err != nil {
 		return domesticOrder{}, err
 	}
-	if err := d.reconcileExpiredOrders(ctx, wid); err != nil {
+	if err := d.reconcileExpiredPrepaidOrders(ctx, wid); err != nil {
 		return domesticOrder{}, err
 	}
 	months := 1
 	if interval == "year" {
 		months = 12
 	}
-	o := domesticOrder{ID: strings.ReplaceAll(uuid.NewString(), "-", ""), Provider: provider, Plan: planName, TermMonths: months,
-		AmountFen: fen, ExpiresAt: time.Now().UTC().Truncate(time.Second).Add(orderTTL), workspace: wid}
+	return d.startCheckout(ctx, p, domesticOrder{Provider: provider, Kind: prepaidKind, Plan: planName, TermMonths: months,
+		AmountFen: fen, workspace: wid})
+}
+
+func (d *domesticService) startCheckout(ctx context.Context, p domesticGateway, o domesticOrder) (domesticOrder, error) {
+	o.ID = strings.ReplaceAll(uuid.NewString(), "-", "")
+	o.ExpiresAt = time.Now().UTC().Truncate(time.Second).Add(orderTTL)
+	var existing domesticOrder
 	err := d.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		if err := protectCheckoutCutover(ctx, tx, d.d, provider); err != nil {
+		if err := protectCheckoutCutover(ctx, tx, d.d, o.Provider); err != nil {
 			return err
 		}
-		if err := lockBillingWorkspace(ctx, tx, wid); err != nil {
+		if err := lockBillingWorkspace(ctx, tx, o.workspace); err != nil {
 			return err
 		}
-		if err := rejectDomesticCheckout(ctx, tx, wid, planName); err != nil {
+		if o.Kind == topUpKind {
+			var err error
+			existing, err = pendingDomesticTopUp(ctx, tx, o)
+			if err != nil || existing.ID != "" {
+				return err
+			}
+		} else if err := rejectDomesticCheckout(ctx, tx, o.workspace, o.Plan); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO domestic_billing_orders(id, workspace_id, provider, plan, term_months, amount_fen, expires_at)
-			VALUES($1, $2, $3, $4, $5, $6, $7)`, o.ID, wid, provider, planName, months, fen, o.ExpiresAt)
+		_, err := tx.Exec(ctx, `INSERT INTO domestic_billing_orders
+			(id, workspace_id, provider, kind, plan, term_months, amount_fen, expires_at, ai_micro_usd, pay_type)
+			VALUES ($1, $2, $3, $4, NULLIF($5, ''), NULLIF($6, 0), $7, $8, $9, $10)`,
+			o.ID, o.workspace, o.Provider, o.Kind, o.Plan, o.TermMonths, o.AmountFen, o.ExpiresAt, o.aiMicroUSD, o.PayType)
 		return err
 	})
+	if err != nil || existing.ID != "" {
+		return existing, err
+	}
+	checkout, err := p.checkout(ctx, o)
+	updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
 	q := d.d.DB.Pool
 	if err != nil {
-		return domesticOrder{}, err
-	}
-	o.CheckoutURL, err = p.checkout(ctx, o)
-	if err != nil {
-		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-		defer cancel()
-		_, cleanupErr := q.Exec(cleanup, `UPDATE domestic_billing_orders SET expires_at = now()
-			WHERE workspace_id = $1 AND id = $2 AND checkout_url IS NULL`, wid, o.ID)
+		_, cleanupErr := q.Exec(updateCtx, `UPDATE domestic_billing_orders SET expires_at = now()
+			WHERE workspace_id = $1 AND id = $2 AND checkout_url IS NULL`, o.workspace, o.ID)
 		if cleanupErr != nil {
-			d.d.Log.Error("prepaid checkout reservation cleanup failed", "request_id", httpx.RequestIDFrom(ctx))
+			d.d.Log.Error("CNY checkout reservation cleanup failed", "request_id", httpx.RequestIDFrom(ctx))
 		}
 		return domesticOrder{}, domesticCheckoutError()
 	}
-	_, err = q.Exec(ctx, `UPDATE domestic_billing_orders SET checkout_url = $3 WHERE workspace_id = $1 AND id = $2`, wid, o.ID, o.CheckoutURL)
-	return o, err
+	return scanDomestic(q.QueryRow(updateCtx, `UPDATE domestic_billing_orders SET checkout_url = $3, checkout_mode = $4
+		WHERE workspace_id = $1 AND id = $2 RETURNING `+domesticColumns, o.workspace, o.ID, checkout.URL, checkout.Mode))
 }
 
 func (d *domesticService) check(ctx context.Context, wid uuid.UUID, id string) (domesticOrder, error) {
@@ -301,7 +341,7 @@ func (d *domesticService) reconcileOrder(ctx context.Context, o domesticOrder) e
 	if payment == nil {
 		return nil
 	}
-	if payment.orderID != o.ID {
+	if !o.matchesPayment(*payment) {
 		return domesticCheckoutError()
 	}
 	return d.settle(ctx, *payment)
@@ -309,9 +349,9 @@ func (d *domesticService) reconcileOrder(ctx context.Context, o domesticOrder) e
 
 // A displayed order remains a payment risk after its local timer. Verify the
 // provider status before the customer can start a new checkout.
-func (d *domesticService) reconcileExpiredOrders(ctx context.Context, wid uuid.UUID) error {
+func (d *domesticService) reconcileExpiredPrepaidOrders(ctx context.Context, wid uuid.UUID) error {
 	rows, err := d.d.DB.Pool.Query(ctx, `SELECT `+domesticColumns+` FROM domestic_billing_orders
-		WHERE workspace_id = $1 AND expires_at <= now() AND checkout_url IS NOT NULL
+		WHERE workspace_id = $1 AND kind = 'prepaid' AND expires_at <= now() AND checkout_url IS NOT NULL
 		AND paid_at IS NULL AND closed_at IS NULL ORDER BY expires_at DESC LIMIT 3`, wid)
 	if err != nil {
 		return err
@@ -330,14 +370,16 @@ func (d *domesticService) reconcileExpiredOrders(ctx context.Context, wid uuid.U
 	return nil
 }
 
-const domesticColumns = `id, workspace_id, provider, plan, term_months, amount_fen,
-	COALESCE(checkout_url, ''), expires_at, paid_at, transaction_id, closed_at`
+const domesticColumns = `id, workspace_id, provider, kind, COALESCE(plan, ''), COALESCE(term_months, 0), amount_fen,
+	COALESCE(checkout_url, ''), checkout_mode, expires_at, paid_at, transaction_id, closed_at, ai_micro_usd, pay_type`
 
 type domesticScanner interface{ Scan(...any) error }
 
 func scanDomestic(row domesticScanner) (domesticOrder, error) {
 	var o domesticOrder
-	err := row.Scan(&o.ID, &o.workspace, &o.Provider, &o.Plan, &o.TermMonths, &o.AmountFen, &o.CheckoutURL, &o.ExpiresAt, &o.PaidAt, &o.txn, &o.ClosedAt)
+	err := row.Scan(&o.ID, &o.workspace, &o.Provider, &o.Kind, &o.Plan, &o.TermMonths, &o.AmountFen,
+		&o.CheckoutURL, &o.CheckoutMode, &o.ExpiresAt, &o.PaidAt, &o.txn, &o.ClosedAt, &o.aiMicroUSD, &o.PayType)
+	o.AIUSD = o.aiMicroUSD.USD()
 	return o, err
 }
 
@@ -373,7 +415,7 @@ func (d *domesticService) settle(ctx context.Context, paid domesticPayment) erro
 		if err != nil {
 			return err
 		}
-		if o.Provider != paid.provider || o.AmountFen != paid.amountFen {
+		if !o.matchesPayment(paid) {
 			return errDomesticPayment
 		}
 		if o.txn != nil {
@@ -385,6 +427,12 @@ func (d *domesticService) settle(ctx context.Context, paid domesticPayment) erro
 		_, err = tx.Exec(ctx, `UPDATE domestic_billing_orders SET paid_at = now(), transaction_id = $2 WHERE id = $1`, o.ID, paid.txn)
 		if err != nil {
 			return err
+		}
+		if o.Kind == topUpKind {
+			if err := settleDomesticTopUp(ctx, tx, o); err != nil {
+				return err
+			}
+			return d.publish(ctx, tx, o.workspace, prices)
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO domestic_billing_terms(workspace_id, plan, expires_at)
 			VALUES ($1, $2, now() + make_interval(months => $3))

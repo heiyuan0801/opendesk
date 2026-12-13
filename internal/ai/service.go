@@ -76,7 +76,11 @@ func New(ctx context.Context, d *deps.Deps) *Service {
 		}
 	case "openai":
 		if s.models.Default != "" {
-			s.provider = NewOpenAI(cfg.OpenAIBaseURL, cfg.OpenAIAPIKey)
+			if managed := cfg.PlatformOpenAI; managed != nil {
+				s.provider = s.buildOwn(KeyOpenAI, managed.BaseURL, managed.APIKey)
+			} else {
+				s.provider = NewOpenAI(cfg.OpenAIBaseURL, cfg.OpenAIAPIKey)
+			}
 		} else {
 			d.Log.Warn("ai: AI_MODEL is required for an OpenAI-compatible provider; AI is off")
 		}
@@ -227,6 +231,8 @@ type call struct {
 	resp     Response
 	// model, when set, is used instead of the workspace's model for the feature's tier.
 	model string
+	// requestedModel identifies the configured model used to price this call.
+	requestedModel string
 	// charged is what the last charge cost.
 	charged plan.Micro
 	// rt is where the call goes (the instance's provider or the workspace's key).
@@ -271,7 +277,11 @@ func (c *call) reserve(ctx context.Context, model string, in, maxOut int) error 
 	if rt.p == nil {
 		return errDisabled
 	}
+	c.requestedModel = model
 	if rt.own {
+		return nil
+	}
+	if price, ok := c.s.customModelPrice(model); ok && zeroModelPrice(price) {
 		return nil
 	}
 	return c.reserveBalance(ctx, c.s.estimate(ctx, c.feature, model, in, maxOut))
@@ -361,13 +371,22 @@ func (c *call) decide(ctx context.Context, req decide.Request) (decide.Result, e
 	}
 	dc := dr.dc
 	c.onKey, c.calibrated = dr.own, dc.Calibrated()
-	if !c.onKey {
-		if err := c.reserveBalance(ctx, plan.Typical[c.feature]); err != nil {
-			return decide.Result{}, err
-		}
-	}
 	start := time.Now()
-	res, err := dc.Decide(ctx, req)
+	var res decide.Result
+	_, priced := c.s.customModelPrice(dc.Model())
+	if llm, ok := dc.(*llmDecider); ok && priced && !c.onKey {
+		c.requestedModel = llm.Model()
+		res, err = llm.decide(ctx, req, func(r Request) error {
+			return c.reserve(ctx, r.Model, requestTokens(r), r.MaxTokens)
+		})
+	} else {
+		if !c.onKey {
+			if err := c.reserveBalance(ctx, plan.Typical[c.feature]); err != nil {
+				return decide.Result{}, err
+			}
+		}
+		res, err = dc.Decide(ctx, req)
+	}
 	err = c.s.decisionKeyResult(ctx, c.wid, dr, err)
 	c.resp = Response{Model: dc.Name(), InputTokens: res.InputTokens, OutputTokens: res.OutputTokens, CostUSD: res.CostUSD}
 	if dc.Name() != "jev" {
@@ -402,8 +421,12 @@ func (c *call) charge(ctx context.Context) {
 	ctx = context.WithoutCancel(ctx)
 	var err error
 	if c.s.d.Plan != nil {
-		c.charged, err = c.s.d.Plan.Spend(ctx, c.s.d.DB.Pool, c.wid, plan.Usage{UserID: c.userID, TicketID: c.ticketID, Feature: c.feature,
-			Model: c.resp.Model, InputTokens: c.resp.InputTokens, OutputTokens: c.resp.OutputTokens, CostUSD: c.s.costOf(ctx, c.resp), OwnKey: c.onKey})
+		usage := plan.Usage{UserID: c.userID, TicketID: c.ticketID, Feature: c.feature,
+			Model: c.resp.Model, InputTokens: c.resp.InputTokens, OutputTokens: c.resp.OutputTokens, CostUSD: c.s.costOf(ctx, c.resp), OwnKey: c.onKey}
+		if !usage.OwnKey {
+			usage.BasePriceUSD = c.s.modelChargeBasis(c.requestedModel, c.resp)
+		}
+		c.charged, err = c.s.d.Plan.Spend(ctx, c.s.d.DB.Pool, c.wid, usage)
 	}
 	if err != nil {
 		c.s.d.Log.Warn("ai spend failed", "feature", c.feature, "err", err)

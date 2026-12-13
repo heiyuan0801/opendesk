@@ -10,7 +10,7 @@ let ph: PostHog | null = null;
 let waiting = false;
 
 /** Query parameters that carry secrets: one-time links, OAuth codes and states, signed URLs. */
-const SECRET_PARAMS = ["token", "code", "state", "link_token", "sig", "exp", "invite_token", "mfa_token"];
+const SECRET_PARAMS = ["token", "code", "state", "link_token", "sig", "exp", "invite_token", "mfa_token", "redeem"];
 
 export function hasSecretParams(search: string): boolean {
   const q = new URLSearchParams(search);

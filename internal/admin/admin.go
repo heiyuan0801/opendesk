@@ -117,11 +117,13 @@ func Register(d *deps.Deps, api huma.API, _ chi.Router) {
 	s.registerAdmins(api)
 	s.registerAudit(api)
 	s.registerCampaigns(api)
+	s.registerPlanRedemptionCodes(api)
 	s.registerSitePolicies(api)
 	s.registerSiteSettings(api)
 	s.registerPlatformMail(api)
 	s.registerPlatformSocialLogin(api)
 	s.registerPlatformBilling(api)
+	s.registerPlatformAI(api)
 	s.registerOrders(api)
 	s.registerPlatformTranslation(api)
 }

@@ -188,6 +188,24 @@
     "usageBased": "Cena každého volání AI závisí na spotřebě a zvoleném modelu. U dražších modelů stojí každé volání více.",
     "chooseModels": "Vybrat modely"
   },
+  "domestic": {
+    "check": "Ověřit platbu",
+    "paid": "Zaplaceno",
+    "pending": "Čeká na platbu",
+    "expired": "Platnost vypršela",
+    "providerUnavailable": "Platba je dočasně nedostupná."
+  },
+  "domesticTopUp": {
+    "title": "Dobít v CNY",
+    "alipay": "Alipay",
+    "wxpay": "WeChat Pay",
+    "pay": "Zaplatit přes {{method}}",
+    "open": "Přejít na {{method}}",
+    "scan": "Pro zaplacení naskenujte kód v aplikaci {{method}}.",
+    "quote": "Zaplaťte {{price}} za kredit na AI v hodnotě {{usd}}",
+    "priceChanged": "Cena v CNY se změnila. Před platbou zkontrolujte novou částku.",
+    "checkLater": "Můžete ověřit platbu nebo zahájit nové dobití. Kredit se připíše po potvrzení platby."
+  },
   "topUp": {
     "title": "Dobít kredit na AI",
     "hint": "Za každý dolar získáte dolar kreditu. Platnost nevyprší.",

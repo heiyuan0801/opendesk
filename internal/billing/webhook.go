@@ -104,6 +104,12 @@ func (s *svc) handleEvent(ctx context.Context, ev *stripe.Event) error {
 		if in == nil {
 			return nil
 		}
+		if in.expiredSessionID != "" {
+			_, err := tx.Exec(ctx, `DELETE FROM billing_checkout_reservations r USING subscriptions s
+				WHERE r.workspace_id = s.workspace_id AND r.session_id = $1 AND s.stripe_customer_id = $2`,
+				in.expiredSessionID, in.customerID)
+			return err
+		}
 		if in.refund != nil {
 			requestID, err := uuid.Parse(in.refund.Metadata[refundRequestMetadata])
 			if err != nil {
@@ -145,6 +151,7 @@ type eventInput struct {
 	customerID       string
 	sub              *stripe.Subscription // fresh from Stripe
 	session          *stripe.CheckoutSession
+	expiredSessionID string
 	invoice          *stripe.Invoice
 	charge           *stripe.Invoice // an invoice for a charge on the saved payment method (metadata.charge_id)
 	setupPM          string          // the payment method a setup Checkout saved
@@ -188,6 +195,16 @@ func (s *svc) prepare(ctx context.Context, ev *stripe.Event) (*eventInput, error
 				in.setupPM = si.PaymentMethod.ID
 			}
 		}
+	case "checkout.session.expired":
+		var cs stripe.CheckoutSession
+		if err := json.Unmarshal(ev.Data.Raw, &cs); err != nil {
+			return nil, fmt.Errorf("decode expired checkout session: %w", err)
+		}
+		if cs.Mode != stripe.CheckoutSessionModeSubscription || cs.Status != stripe.CheckoutSessionStatusExpired ||
+			cs.PaymentStatus != stripe.CheckoutSessionPaymentStatusUnpaid || cs.ID == "" || cs.Customer == nil || cs.Customer.ID == "" {
+			return nil, nil
+		}
+		in.expiredSessionID, in.customerID = cs.ID, cs.Customer.ID
 	case "customer.updated":
 		var c stripe.Customer
 		if err := json.Unmarshal(ev.Data.Raw, &c); err != nil {

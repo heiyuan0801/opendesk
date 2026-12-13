@@ -6,6 +6,8 @@
   "documentTitle": "Titre",
   "body": "Texte du document",
   "bodyHint": "Utilisez du texte brut. Laissez une ligne vide entre les paragraphes.",
+  "loadDraft": "Charger le brouillon proposé",
+  "reviewDraft": "Remplacez les informations entre crochets avant de publier.",
   "lengthError": "Le titre peut contenir jusqu’à {{titleMax}} caractères et le texte jusqu’à {{bodyMax}} caractères.",
   "published": "Publié",
   "unpublished": "Non publié",

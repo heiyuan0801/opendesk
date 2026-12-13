@@ -303,7 +303,7 @@ function pictureRoutes<R>(base: string) {
 export const api = {
   auth: {
     config: () => http.get<T.AuthConfig>("/v1/auth/config", pub),
-    register: (b: { email: string; password: string; name: string; turnstile_token?: string; invite_token?: string; referral_code?: string }) =>
+    register: (b: { email: string; password: string; name: string; turnstile_token?: string; invite_token?: string; referral_code?: string; redemption_code?: string }) =>
       http.post<T.TokenResponse>("/v1/auth/register", b, pub),
     login: (b: { email: string; password: string; turnstile_token?: string }) =>
       http.post<T.LoginResponse>("/v1/auth/login", b, pub),
@@ -962,6 +962,8 @@ export const api = {
     domestic: (workspace: string) => http.get<T.DomesticPayments>("/v1/billing/domestic", { workspace }),
     domesticCreate: (workspace: string, offer: { provider: T.DomesticProvider; plan: T.PaidPlan; interval: "month" | "year" }) =>
       http.post<T.DomesticOrder>("/v1/billing/domestic/orders", offer, { workspace, idempotent: true }),
+    domesticTopUp: (workspace: string, order: T.DomesticTopUpInput) =>
+      http.post<T.DomesticOrder>("/v1/billing/domestic/top-up", order, { workspace, idempotent: true }),
     domesticCheck: (workspace: string, id: string) =>
       http.post<T.DomesticOrder>(`/v1/billing/domestic/orders/${id}/check`, {}, { workspace }),
     checkout: (interval: "month" | "year", plan?: T.PaidPlan, trial?: true) => http.post<{ url: string }>("/v1/billing/checkout", { interval, plan, trial }),

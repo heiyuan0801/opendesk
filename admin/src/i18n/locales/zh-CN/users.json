@@ -37,7 +37,8 @@
     "client": {
       "web": "浏览器",
       "desktop": "桌面应用",
-      "ios": "iPhone 应用"
+      "ios": "iPhone 应用",
+      "android": "Android 应用"
     },
     "blocked": {
       "suspendSelf": "无法停用自己的账号",

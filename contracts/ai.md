@@ -23,6 +23,20 @@ When the provider is `none`, `GET /v1/ai/config` reports `enabled: false` and th
 hides AI controls; every other AI route answers `404 ai_disabled`, except triage, which also runs on
 a decision engine alone (below).
 
+The instance panel's **Platform AI** page configures a shared OpenAI-compatible chat provider
+for workspaces using the instance route. It can list model IDs and tests chat with the default
+and optional fast model before saving. The API and workers load the saved revision at startup.
+The panel shows which revision is active. The key is sealed and is write-only. A saved key can
+be reused for the same base URL. Platform requests use the public endpoint guard at dial time.
+**Use deployment settings** clears the saved chat connection override. Embeddings continue to use their
+deployment configuration. On a billed instance, the platform's LLM calls spend the workspace's
+monthly allowance and then its purchased balance.
+
+The same page saves the usage multiplier and model base prices. Prices are in USD per million
+input and output tokens, keyed by the model ID sent to the provider. The multiplier and prices
+load with the API and workers at startup, including when the provider uses deployment settings.
+Pricing-only saves keep the verified connection and key. See `contracts/billing.md` "Metered usage".
+
 Decisions (typed answers with calibrated probabilities: triage, the widget relevance check,
 `ai_decide` automation conditions) run through one more interface, `internal/ai/decide`
 (`Decider`: Choice, Score and Noul questions, several per call). `DECISIONS_PROVIDER`:
@@ -230,6 +244,8 @@ model ids), else, on OpenRouter, a curated default list (`anthropic/claude-sonne
 `AI_MODEL` and `AI_FAST_MODEL`. `AI_MODEL` and `AI_FAST_MODEL` are always in the list. On OpenRouter,
 names, context lengths and per-token prices are read from `GET /v1/models` (cached for an hour;
 an id OpenRouter does not list is dropped, except the two defaults). Other providers list ids only.
+On a billed instance, administrator-configured prices also appear for the corresponding platform
+models. Displayed prices and typical-cost estimates include the loaded multiplier.
 
 ```ts
 // GET /v1/ai/models (viewer, settings:read) → { data: AIModel[]; default: string; fast: string }

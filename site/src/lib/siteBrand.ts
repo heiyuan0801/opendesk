@@ -6,6 +6,7 @@ type SiteBrand = {
   iconUrl?: string;
   websiteUrl?: string;
   docsUrl?: string;
+  contactEmail?: string;
 };
 
 function publicURL(value?: string) {
@@ -28,6 +29,7 @@ function applyBrand(brand: SiteBrand) {
   const logo = publicURL(brand.logoUrl) ?? icon;
   const website = publicURL(brand.websiteUrl);
   const docs = publicURL(brand.docsUrl);
+  const contactEmail = typeof brand.contactEmail === 'string' ? brand.contactEmail.trim() : '';
 
   if (brand.name !== SITE.name) {
     document.title = replaceName(document.title);
@@ -39,6 +41,13 @@ function applyBrand(brand: SiteBrand) {
     });
   }
   document.querySelectorAll<HTMLElement>('[data-brand-name]').forEach((part) => { part.textContent = brand.name; });
+  document.querySelectorAll<HTMLAnchorElement>('[data-brand-contact]').forEach((link) => {
+    link.textContent = contactEmail;
+    if (contactEmail) link.href = `mailto:${encodeURIComponent(contactEmail).replace('%40', '@')}`;
+    else link.removeAttribute('href');
+    const row = link.closest<HTMLElement>('[data-brand-contact-row]');
+    if (row) row.hidden = !contactEmail;
+  });
 
   const structured = document.querySelector<HTMLScriptElement>('[data-site-schema]');
   if (structured?.textContent) {

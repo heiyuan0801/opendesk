@@ -50,9 +50,9 @@ func domesticHTTPClient() *http.Client {
 	}}
 }
 
-func (g *wechatGateway) checkout(ctx context.Context, order domesticOrder) (string, error) {
+func (g *wechatGateway) checkout(ctx context.Context, order domesticOrder) (domesticCheckout, error) {
 	if g.initErr != nil {
-		return "", g.initErr
+		return domesticCheckout{}, g.initErr
 	}
 	resp, _, err := g.native.Prepay(ctx, native.PrepayRequest{
 		Appid: wx.String(g.cfg.AppID), Mchid: wx.String(g.cfg.MerchantID),
@@ -61,16 +61,16 @@ func (g *wechatGateway) checkout(ctx context.Context, order domesticOrder) (stri
 		Amount: &native.Amount{Total: wx.Int64(order.AmountFen), Currency: wx.String("CNY")},
 	})
 	if err != nil {
-		return "", err
+		return domesticCheckout{}, err
 	}
 	if resp == nil || resp.CodeUrl == nil {
-		return "", errDomesticPayment
+		return domesticCheckout{}, errDomesticPayment
 	}
 	u, err := url.Parse(*resp.CodeUrl)
 	if err != nil || u.Scheme != "weixin" || u.Host != "wxpay" || u.Path != "/bizpayurl" || u.RawQuery == "" {
-		return "", errDomesticPayment
+		return domesticCheckout{}, errDomesticPayment
 	}
-	return u.String(), nil
+	return domesticCheckout{URL: u.String(), Mode: checkoutQR}, nil
 }
 
 func (g *wechatGateway) check(ctx context.Context, orderID string, closeUnpaid bool) (*domesticPayment, bool, error) {

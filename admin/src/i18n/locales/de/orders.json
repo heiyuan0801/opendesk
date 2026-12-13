@@ -17,10 +17,12 @@
     "actions": "Aktionen"
   },
   "provider": {
+    "epay": "EPay",
     "stripe": "Stripe",
     "wechat_pay": "WeChat Pay",
     "alipay": "Alipay"
   },
+  "aiUsage": "{{amount}} KI-Guthaben",
   "kind": {
     "subscription": "Abo",
     "top_up": "KI-Guthabenaufladung",

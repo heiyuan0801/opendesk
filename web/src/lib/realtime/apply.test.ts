@@ -87,6 +87,19 @@ describe("support channel events", () => {
   });
 });
 
+it("refreshes prepaid orders in the workspace that received the billing event", () => {
+  const qc = new QueryClient();
+  const paidWorkspace = qk.billingDomestic("w1");
+  const otherWorkspace = qk.billingDomestic("w2");
+  qc.setQueryData(paidWorkspace, { orders: [] });
+  qc.setQueryData(otherWorkspace, { orders: [] });
+
+  applyEnvelope(qc, env(1, { workspace_id: "w1", type: "billing.updated", data: { plan: "pro" } }), { me: "u1" });
+
+  expect(qc.getQueryState(paidWorkspace)?.isInvalidated).toBe(true);
+  expect(qc.getQueryState(otherWorkspace)?.isInvalidated).toBe(false);
+});
+
 describe("phone events", () => {
   it("keeps connections current and a call entry following its call", () => {
     const qc = new QueryClient();

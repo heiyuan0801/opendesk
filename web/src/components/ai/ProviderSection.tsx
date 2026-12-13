@@ -21,6 +21,7 @@ import { errorMessage } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import type { AIKeyKind, AIKeyStatus, AIProvider, AIProviderKey, AIProviderKeyInput, AIProviderTest } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { brandText } from "@/lib/config";
 import { relLong } from "@/lib/format";
 import { q, qk } from "@/lib/queries";
 import { tone } from "@/lib/tones";
@@ -68,7 +69,7 @@ export function ProviderSection({ editing, onEditingChange }: { editing: boolean
     });
 
   return (
-    <Section title={t("provider.title")} description={data && t(!hasInstance ? "provider.description_workspace" : billing ? "provider.description" : "provider.description_self_hosted")}>
+    <Section title={t("provider.title")} description={data && brandText(t(!hasInstance ? "provider.description_workspace" : billing ? "provider.description" : "provider.description_self_hosted"))}>
       {isLoading ? (
         <div className="py-3.5">
           <Skeleton className="h-7 w-64 rounded-md" />
@@ -90,7 +91,7 @@ export function ProviderSection({ editing, onEditingChange }: { editing: boolean
                   else onEditingChange(false);
                 }}
                 options={[
-                  { value: "instance", label: billing ? t("provider.balance") : t("provider.instance") },
+                  { value: "instance", label: billing ? brandText(t("provider.balance")) : t("provider.instance") },
                   { value: "own", label: t("provider.own") },
                 ]}
               />
@@ -102,7 +103,7 @@ export function ProviderSection({ editing, onEditingChange }: { editing: boolean
           )}
           {!own && hasInstance && (
             <p className="py-3 text-[12px] leading-[18px] text-fg-3">
-              {billing ? t("provider.instance_hint", { provider: data.instance_provider }) : t("provider.instance_hint_self_hosted", { provider: data.instance_provider })}
+              {billing ? brandText(t("provider.instance_hint", { provider: data.instance_provider })) : t("provider.instance_hint_self_hosted", { provider: data.instance_provider })}
             </p>
           )}
           {key && !editing && <SavedKey k={key} onReplace={() => onEditingChange(true)} onRemove={askRemove} />}

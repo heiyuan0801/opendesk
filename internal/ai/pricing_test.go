@@ -2,6 +2,10 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -73,6 +77,61 @@ func TestEstimateFollowsTheModel(t *testing.T) {
 	// An unknown price falls back to the feature's typical cost.
 	if got := s.estimate(ctx, "kb_draft", "vendor/unpriced", 8000, 10000); got != plan.Typical["kb_draft"] {
 		t.Fatalf("unpriced estimate %d", got)
+	}
+}
+
+func TestPlatformModelPricesChargeTheRequestedModel(t *testing.T) {
+	e := newEnv(t, opts{billing: true})
+	const main, fast = "support-standard", "support-free"
+	e.S.d.Cfg.AIModelPrices = map[string]config.AIModelPrice{
+		main: {InputUSDPerMTok: 2, OutputUSDPerMTok: 6},
+		fast: {},
+	}
+	e.S.d.Plan.Markup = 2
+	var calls atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Model string }
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Model != main && body.Model != fast {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		calls.Add(1)
+		reply := defaultReplies["summary"]
+		if body.Model == fast {
+			reply = defaultReplies["translate"]
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"model": "provider-canonical-name", "choices": []map[string]any{{"message": map[string]string{"content": reply}}},
+			"usage": map[string]any{"prompt_tokens": 1000, "completion_tokens": 500, "cost": 0.125}})
+	}))
+	defer upstream.Close()
+	e.S.WithProvider(NewOpenAI(upstream.URL+"/v1", "fixture"), nil, main, fast)
+	var models ModelList
+	e.Do("GET", "/v1/ai/models", e.viewer(), nil).Want(t, 200).JSON(t, &models)
+	if len(models.Data) != 2 || models.Data[0].USDPerMTok == nil || *models.Data[0].USDPerMTok != (MTokPrice{Input: 4, Output: 12}) ||
+		models.Data[1].USDPerMTok == nil || *models.Data[1].USDPerMTok != (MTokPrice{}) {
+		t.Fatalf("unexpected user-facing prices %+v", models)
+	}
+	ticket := e.ticket("Invoice", "Customer needs help with their invoice")
+	path := "/v1/tickets/" + ticket.ID.String() + "/ai/summary"
+	e.Do("POST", path, e.agent(), nil).Want(t, 200)
+	if e.count(`SELECT count(*) FROM ai_usage WHERE workspace_id = $1 AND model = 'provider-canonical-name'
+		AND feature = 'summarize' AND cost_usd = 0.125 AND micro_usd = 10000`, e.WS.ID) != 1 {
+		t.Fatal("the charge should follow 1000 × $2 plus 500 × $6 per million, at 2×, while retaining provider cost")
+	}
+	var used plan.Micro
+	e.Scalar(`SELECT included_used_micro_usd FROM ai_balances WHERE workspace_id = $1`, &used, e.WS.ID)
+	if used != 10_000 {
+		t.Fatalf("expected $0.01 spent from the balance, got %v", used)
+	}
+	e.Exec(`UPDATE ai_balances SET included_used_micro_usd = $2 WHERE workspace_id = $1`, e.WS.ID, plan.FreeMonthlyUSD)
+	e.Do("POST", path, e.agent(), nil).Want(t, 402)
+	if calls.Load() != 1 {
+		t.Fatal("a paid model ran with an empty balance")
+	}
+	e.Do("POST", "/v1/ai/translate", e.agent(), map[string]string{"text": "Hello", "target": "de"}).Want(t, 200)
+	if e.count(`SELECT count(*) FROM ai_usage WHERE workspace_id = $1 AND feature = 'translate' AND micro_usd = 0 AND cost_usd = 0.125`, e.WS.ID) != 1 {
+		t.Fatal("an explicitly free model should run with an empty balance and record zero charged")
 	}
 }
 

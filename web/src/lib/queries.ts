@@ -317,6 +317,7 @@ export const qk = {
   get billingInvoices() {
     return w(["billing", "invoices"] as const);
   },
+  billingDomestic: (wid?: string) => [scopeKey(wid), "billing-domestic"] as const,
   get aiConfig() {
     return w(["ai", "config"] as const);
   },

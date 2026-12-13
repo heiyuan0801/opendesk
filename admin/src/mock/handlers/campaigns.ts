@@ -1,5 +1,5 @@
-import type { Campaign, CampaignSettings } from "@/lib/api/endpoints";
-import { get, invalid, notFound, permit, post, put, s, type Ctx } from "../router";
+import type { Campaign, CampaignSettings, PlanRedemption } from "@/lib/api/endpoints";
+import { get, invalid, notFound, paginate, patch, permit, post, put, respond, s, type Ctx } from "../router";
 import { audit } from "../shapes";
 import { uuid } from "../util";
 
@@ -19,6 +19,7 @@ function settings(ctx: Ctx): CampaignSettings {
 
 export function registerCampaigns() {
   const campaigns = new Map<string, Campaign>();
+  const codes = new Map<string, PlanRedemption>();
   get("/v1/admin/campaigns", (ctx) => {
     permit(ctx, "read");
     return [...campaigns.values()].reverse();
@@ -39,5 +40,37 @@ export function registerCampaigns() {
     campaigns.set(campaign.id, campaign);
     audit(by, "campaign.updated", "instance", campaign.id);
     return campaign;
+  });
+  get("/v1/admin/plan-redemption-codes", (ctx) => {
+    permit(ctx, "admins.manage");
+    return { ...paginate(ctx, [...codes.values()].reverse()), billing_enabled: true };
+  });
+  post("/v1/admin/plan-redemption-codes", (ctx) => {
+    const by = permit(ctx, "admins.manage");
+    const name = s(ctx, "name")?.trim();
+    const { plan, duration_days, max_claims } = ctx.body;
+    const expires_at = s(ctx, "expires_at");
+    if (!name || name.length > 80 || (plan !== "pro" && plan !== "premium")
+      || typeof duration_days !== "number" || !Number.isInteger(duration_days) || duration_days < 1 || duration_days > 3650
+      || typeof max_claims !== "number" || !Number.isInteger(max_claims) || max_claims < 1 || max_claims > 100000
+      || (expires_at && !(Date.parse(expires_at) > Date.now()))) throw invalid("Enter valid redemption terms.");
+    const id = uuid();
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const code = "HK-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => alphabet[b % alphabet.length]).join("");
+    const item: PlanRedemption = { id, name, plan, duration_days, max_claims, expires_at, code,
+      url: `https://app.example.test/register?redeem=${code}`, claims: 0, enabled: true, created_at: new Date().toISOString() };
+    codes.set(id, item);
+    audit(by, "plan_redemption.created", "instance", id);
+    return respond(201, item);
+  });
+  patch("/v1/admin/plan-redemption-codes/:id", (ctx) => {
+    const by = permit(ctx, "admins.manage");
+    const item = codes.get(ctx.params.id);
+    if (!item) throw notFound("Plan redemption code");
+    if (typeof ctx.body.enabled !== "boolean") throw invalid("Set whether the code is enabled.");
+    const updated = { ...item, enabled: ctx.body.enabled };
+    codes.set(item.id, updated);
+    audit(by, "plan_redemption.updated", "instance", item.id);
+    return updated;
   });
 }

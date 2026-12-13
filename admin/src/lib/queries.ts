@@ -3,14 +3,15 @@
 
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, type AuditParams, type JobParams, type ListParams } from "./api/endpoints";
+import { platformAI } from "./api/platformAI";
 import type { OrderFilters, Page } from "./api/types";
 
 export const PAGE_SIZE = 50;
 
-const pager = <T,>(fetchPage: (cursor: string | null) => Promise<Page<T>>) => ({
+const pager = <P extends Page<unknown>,>(fetchPage: (cursor: string | null) => Promise<P>) => ({
   queryFn: ({ pageParam }: { pageParam: string | null }) => fetchPage(pageParam),
   initialPageParam: null as string | null,
-  getNextPageParam: (last: Page<T>) => last.next_cursor || null,
+  getNextPageParam: (last: P) => last.next_cursor || null,
 });
 
 export const qk = {
@@ -26,10 +27,12 @@ export const qk = {
   admins: ["admins"] as const,
   audit: ["audit"] as const,
   campaigns: ["campaigns"] as const,
+  planRedemptionCodes: ["plan-redemption-codes"] as const,
   orders: ["orders"] as const,
   platformMail: ["platform-mail"] as const,
   platformSocialLogin: ["platform-social-login"] as const,
   platformBilling: ["platform-billing"] as const,
+  platformAI: ["platform-ai"] as const,
   platformTranslation: ["platform-translation"] as const,
   siteSettings: ["site-settings"] as const,
   sitePolicies: ["site-policies"] as const,
@@ -44,6 +47,7 @@ export const q = {
   summary: () => queryOptions({ queryKey: qk.summary, queryFn: api.summary }),
   health: () => queryOptions({ queryKey: qk.health, queryFn: api.health }),
   campaigns: () => queryOptions({ queryKey: qk.campaigns, queryFn: api.campaigns.list }),
+  planRedemptionCodes: () => infiniteQueryOptions({ queryKey: qk.planRedemptionCodes, ...pager(api.planRedemptionCodes.list) }),
   orders: (filters: OrderFilters) =>
     infiniteQueryOptions({
       queryKey: [...qk.orders, filters.status ?? "", filters.provider ?? ""],
@@ -52,6 +56,7 @@ export const q = {
   platformMail: () => queryOptions({ queryKey: qk.platformMail, queryFn: api.platformMail.get }),
   platformSocialLogin: () => queryOptions({ queryKey: qk.platformSocialLogin, queryFn: api.platformSocialLogin.get }),
   platformBilling: () => queryOptions({ queryKey: qk.platformBilling, queryFn: api.platformBilling.get }),
+  platformAI: () => queryOptions({ queryKey: qk.platformAI, queryFn: platformAI.get }),
   platformTranslation: () => queryOptions({ queryKey: qk.platformTranslation, queryFn: api.platformTranslation.get }),
   siteSettings: () => queryOptions({ queryKey: qk.siteSettings, queryFn: api.siteSettings.get }),
   sitePolicies: () => queryOptions({ queryKey: qk.sitePolicies, queryFn: api.sitePolicies.list }),

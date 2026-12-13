@@ -14,6 +14,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { api, SITE_POLICY_KINDS, type PolicyText, type SitePolicies as PolicyData, type SitePolicyChange, type SitePolicyDocument, type SitePolicyKind } from "@/lib/api/endpoints";
+import { heykefuPolicyDrafts } from "@/lib/heykefuPolicyDrafts";
 import { q, qk } from "@/lib/queries";
 
 const MAX_TITLE = 200;
@@ -66,6 +67,8 @@ function PolicyEditors({ data }: { data: PolicyData }) {
   const saved = draftOf(doc);
   const draft = edits[key] ?? saved;
   const content = { title: draft.title.trim(), body: draft.body.trim() };
+  const suggested = heykefuPolicyDrafts[language]?.[kind];
+  const canLoadDraft = suggested && !content.title && !content.body;
   const dirty = draft.title !== saved.title || draft.body !== saved.body;
   const published = Boolean(doc?.published_at);
   const changedSincePublishing = published && (draft.title !== doc?.published_title || draft.body !== doc?.published_body);
@@ -117,12 +120,18 @@ function PolicyEditors({ data }: { data: PolicyData }) {
               {({ id }) => <Select id={id} value={language} onChange={setLanguage} disabled={save.isPending} options={languageOptions} />}
             </Field>
           </div>
+          {canLoadDraft && (
+            <Button variant="secondary" className="self-start" disabled={save.isPending} onClick={() => updateDraft(suggested)}>
+              {t("loadDraft")}
+            </Button>
+          )}
           <Field label={t("documentTitle")}>
             {(field) => <TextInput {...field} value={draft.title} onChange={(event) => updateDraft({ ...draft, title: event.target.value })} disabled={save.isPending} dir="auto" required />}
           </Field>
           <Field label={t("body")} hint={t("bodyHint")}>
             {(field) => <Textarea {...field} rows={14} value={draft.body} onChange={(event) => updateDraft({ ...draft, body: event.target.value })} disabled={save.isPending} dir="auto" required />}
           </Field>
+          {suggested && /\[[^\]\n]+\]|【[^】\n]+】/.test(draft.body) && <p className="text-[12px] text-fg-3">{t("reviewDraft")}</p>}
           {tooLong && <Notice>{t("lengthError", { titleMax: MAX_TITLE, bodyMax: MAX_BODY })}</Notice>}
           {changedSincePublishing && <p className="text-[12px] text-fg-3">{t("changesToPublish")}</p>}
           <div className="flex flex-wrap items-center gap-2">

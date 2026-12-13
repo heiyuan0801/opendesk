@@ -2,9 +2,9 @@ package core
 
 import (
 	"context"
-	"github.com/useopendesk/opendesk/internal/notifyprefs"
 	"net/http"
 	"net/mail"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -19,6 +19,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/httpx"
+	"github.com/useopendesk/opendesk/internal/notifyprefs"
 )
 
 // svc carries the dependencies every core handler and worker uses.
@@ -45,18 +46,20 @@ func newSvc(d *deps.Deps) *svc {
 type reqInfo struct {
 	IP        string
 	UserAgent string
-	// Client is the app the request comes from: web, desktop or ios (sessions.client).
+	// Client is the app the request comes from (sessions.client).
 	Client string
-	// Native marks a native request (contracts/native.md): OD-Client ios/<version> and
-	// no Origin header. Only a native request receives a refresh token in a body.
+	// Native marks a native request with no Origin header (contracts/native.md).
+	// Only a native request receives a refresh token in a body.
 	Native bool
 	// Cookies are the refresh cookies the browser sent, one per signed-in account (and
 	// the legacy single-account cookie). Native requests never read them.
 	Cookies []presentedCookie
 }
 
-// ClientHeader names the calling app: ios/<version> or desktop/<version>.
+// ClientHeader names the calling app: ios/<version>, android/<version> or desktop/<version>.
 const ClientHeader = "OD-Client"
+
+var androidClient = regexp.MustCompile(`^android/[0-9]{1,8}(\.[0-9]{1,8}){0,3}([-+][A-Za-z0-9][A-Za-z0-9.-]{0,31})?$`)
 
 // desktopUA is the user agent suffix of the desktop shell.
 const desktopUA = "opendesk-desktop/"
@@ -76,9 +79,12 @@ func (s *svc) withReqInfo(ctx huma.Context, next func(huma.Context)) {
 func (s *svc) readReqInfo(r *http.Request) reqInfo {
 	ri := reqInfo{IP: httpx.ClientIP(s.d.Cfg.TrustProxy, s.d.Cfg.ProxyHops)(r), UserAgent: truncate(r.UserAgent(), 400), Client: "web"}
 	od := r.Header.Get(ClientHeader)
+	noOrigin := len(r.Header.Values("Origin")) == 0
 	switch {
-	case strings.HasPrefix(od, "ios/") && r.Header.Get("Origin") == "":
+	case strings.HasPrefix(od, "ios/") && noOrigin:
 		ri.Client, ri.Native = "ios", true
+	case noOrigin && len(r.Header.Values(ClientHeader)) == 1 && androidClient.MatchString(od):
+		ri.Client, ri.Native = "android", true
 	case strings.HasPrefix(od, "desktop/") || strings.Contains(r.UserAgent(), desktopUA):
 		ri.Client = "desktop"
 	}

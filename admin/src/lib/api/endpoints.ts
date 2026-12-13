@@ -48,6 +48,22 @@ export type CampaignSettings = {
 };
 export type Campaign = CampaignSettings & { id: string; links: number; invited: number; converted: number; url: string };
 
+export type PlanRedemptionTerms = {
+  name: string;
+  plan: "pro" | "premium";
+  duration_days: number;
+  max_claims: number;
+  expires_at?: string;
+};
+export type PlanRedemption = PlanRedemptionTerms & {
+  id: string;
+  code: string;
+  url: string;
+  claims: number;
+  enabled: boolean;
+  created_at: string;
+};
+
 export type SiteSettings = {
   name: string;
   logoUrl?: string;
@@ -56,6 +72,7 @@ export type SiteSettings = {
   docsUrl?: string;
   termsUrl?: string;
   privacyUrl?: string;
+  contactEmail?: string;
 };
 export type SiteImageKind = "logo" | "icon";
 
@@ -148,6 +165,11 @@ export const api = {
     list: () => http.get<Campaign[]>("/v1/admin/campaigns"),
     create: (body: CampaignSettings) => http.post<Campaign>("/v1/admin/campaigns", body),
     update: (campaignId: string, body: CampaignSettings) => http.put<Campaign>(`/v1/admin/campaigns/${id(campaignId)}`, body),
+  },
+  planRedemptionCodes: {
+    list: (cursor: string | null) => http.get<Page<PlanRedemption> & { billing_enabled: boolean }>("/v1/admin/plan-redemption-codes", { cursor }),
+    create: (body: PlanRedemptionTerms) => http.post<PlanRedemption>("/v1/admin/plan-redemption-codes", body),
+    setEnabled: (codeId: string, enabled: boolean) => http.patch<PlanRedemption>(`/v1/admin/plan-redemption-codes/${id(codeId)}`, { enabled }),
   },
   orders: {
     list: (p: OrderFilters & { cursor?: string | null; limit?: number }) => http.get<Page<AdminOrder>>("/v1/admin/orders", p),

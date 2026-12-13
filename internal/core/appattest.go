@@ -50,10 +50,10 @@ func (s *svc) attestPolicy() appattest.Policy {
 }
 
 // humanCheck is the human check on login, registration and password forgot: an App
-// Attest proof for a native request that sends one (when App Attest is on), Turnstile
+// Attest proof for an iPhone request that sends one (when App Attest is on), Turnstile
 // otherwise. Either failure is the same captcha_failed.
 func (s *svc) humanCheck(ctx context.Context, ri reqInfo, action, turnstile string, proof *appAttestProof) error {
-	if proof != nil && ri.Native && s.attestEnabled() {
+	if proof != nil && ri.Native && ri.Client == "ios" && s.attestEnabled() {
 		return s.verifyAppAttest(ctx, action, proof)
 	}
 	return s.d.Captcha.Verify(ctx, turnstile, ri.IP)

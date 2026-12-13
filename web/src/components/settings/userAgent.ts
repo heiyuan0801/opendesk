@@ -1,6 +1,7 @@
 /** "Chrome on macOS" from a user agent string. Good enough for a sessions list. */
 export function describeUserAgent(ua: string): { label: string; mobile: boolean } {
   const s = ua || "";
+  if (/^HeyKefu\/\S+ \(Android; Mobile\)$/.test(s)) return { label: "HeyKefu for Android", mobile: true };
   const browser = /Edg\//.test(s)
     ? "Edge"
     : /OPR\/|Opera/.test(s)
