@@ -116,6 +116,14 @@
     "reopen": "重新打开工单",
     "team": "移到团队"
   },
+  "statusNote": {
+    "title": "为什么要将工单设为“{{status}}”？",
+    "description_other": "这段内容会保存为每张工单的内部备注，共 {{count}} 张工单。",
+    "label": "备注",
+    "placeholder": "简要说明原因",
+    "cancel": "取消",
+    "submit": "设为“{{status}}”"
+  },
   "toast": {
     "solved": "已解决 #{{number}}",
     "reopened": "已重新打开 #{{number}}",
@@ -213,6 +221,10 @@
     "pending": {
       "title": "没有等待中的工单",
       "description": "等待中表示你已回复，正在等客户回应。客户的下一条消息会把工单移回待处理。"
+    },
+    "snoozed": {
+      "title": "没有稍后处理的工单",
+      "description": "稍后处理的工单会在这里等到设定时间，然后重新打开并回到列表中。"
     },
     "solved": {
       "title": "还没有已解决的工单",
@@ -387,6 +399,7 @@
   },
   "props": {
     "bar": "工单属性",
+    "properties": "属性",
     "contact": "联系人",
     "changeContact": "更改联系人",
     "searchContacts": "搜索联系人",
@@ -469,6 +482,7 @@
     "status": "<b>{{who}}</b> 把工单标记为<b>{{status}}</b>",
     "statusKept": "状态保持为<b>{{status}}</b>：回复未通过发件人验证",
     "statusThread": "侧边会话中的一条答复重新打开了这个工单",
+    "statusNotDelivered": "一条未送达客户的回复重新打开了这个工单",
     "threadStarted": "<b>{{who}}</b> 发起了侧边会话 <b>{{subject}}</b>，收件人为 <m>{{to}}</m>",
     "threadClosed": "<b>{{who}}</b> 关闭了侧边会话<b>{{subject}}</b>",
     "threadReopened": "<b>{{who}}</b> 重新打开了侧边会话<b>{{subject}}</b>",
@@ -509,6 +523,10 @@
     "csat": "客户给出了 <m>{{score}}/5</m> 的评分",
     "linked": "<b>{{who}}</b> 添加了链接",
     "unlinked": "<b>{{who}}</b> 移除了链接，原链接指向",
+    "linkedTicket": "<b>{{who}}</b> 链接了工单",
+    "unlinkedTicket": "<b>{{who}}</b> 移除了指向工单的链接",
+    "linkedTicketHidden": "<b>{{who}}</b> 链接了一个私有工单",
+    "unlinkedTicketHidden": "<b>{{who}}</b> 移除了指向一个私有工单的链接",
     "triaged": "<b>{{who}}</b> 对工单做了分诊",
     "triagedAs": "<b>{{who}}</b> 把工单分诊为 <b>{{category}}</b>",
     "aiAnswered": "<b>{{who}}</b> 从知识库做了回复",
@@ -624,6 +642,8 @@
     "addressMoved": "工单移到 {{team}} 时已切换到该地址。",
     "cannotSend": "这个地址还不能发送回复。管理员可以在其邮箱设置里接入发送方式。",
     "noFollowUpSender": "这个品牌没有可发信的邮箱，访客只能在聊天中收到回复，不会收到邮件。",
+    "recordedNoAddress": "联系人没有邮箱地址，回复仅保存在工单中。",
+    "recordedNoMailbox": "此品牌没有可发信的邮箱，回复仅保存在工单中。",
     "thread": "侧边会话",
     "threadHint": "向团队外的人询问。客户看不到这些内容。",
     "threadPlaceholder": "给他们写信。他们的答复会回到这个工单里。",
@@ -1027,7 +1047,18 @@
     "removed": "已移除链接",
     "remove": "移除链接",
     "removeNamed": "移除指向 {{title}} 的链接",
-    "byOllie": "由 {{name}} 创建"
+    "byOllie": "由 {{name}} 创建",
+    "kindLabel": "要链接的内容",
+    "kind": {
+      "link": "链接",
+      "ticket": "工单"
+    },
+    "addTicketDescription": "链接一个与此工单相关的工单。",
+    "searchTickets": "按主题、客户或 #编号搜索",
+    "noTickets": "没有找到工单",
+    "noTicketsHint": "按主题、编号或客户搜索。",
+    "ticketAdded": "已链接工单",
+    "privateTicket": "私有工单"
   },
   "teams": {
     "team": "团队",

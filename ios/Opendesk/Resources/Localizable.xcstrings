@@ -13433,6 +13433,52 @@
         }
       }
     },
+    "A reply was not delivered": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一条回复未能送达"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se entregó una respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une réponse n’a pas été remise"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Antwort wurde nicht zugestellt"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma resposta não foi entregue"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信が届きませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답장이 전달되지 않았습니다"
+          }
+        }
+      }
+    },
     "A reply you scheduled could not go out": {
       "localizations": {
         "zh-Hans": {
@@ -13475,6 +13521,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "당신이 계획한 대답은 나오지 않을 수 없었다."
+          }
+        }
+      }
+    },
+    "A reply you wrote, or one on a ticket you own, did not reach the customer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你撰写的回复或你负责的工单中的回复未能送达客户"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una respuesta tuya o de un ticket que tienes asignado no llegó al cliente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une réponse que vous avez rédigée ou qui concerne un ticket qui vous est attribué n’est pas parvenue au client"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Antwort von dir oder zu einem dir zugewiesenen Ticket hat den Kunden nicht erreicht"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma resposta sua ou de um chamado atribuído a você não chegou ao cliente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたが書いた返信または担当チケットの返信がお客様に届きませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "직접 작성했거나 담당 티켓에 보낸 답장이 고객에게 전달되지 않았습니다"
           }
         }
       }
@@ -138967,6 +139059,52 @@
         }
       }
     },
+    "Replies not delivered": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未送达的回复"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuestas no entregadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponses non remises"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht zugestellte Antworten"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respostas não entregues"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未配信の返信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전달되지 않은 답장"
+          }
+        }
+      }
+    },
     "Replies on this address's tickets always go from this address.": {
       "localizations": {
         "zh-Hans": {
@@ -139699,6 +139837,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "지금 대답"
+          }
+        }
+      }
+    },
+    "Reply saved to the ticket only. The contact has no email address.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复仅保存在工单中。联系人没有邮箱地址。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La respuesta solo se guardó en el ticket. El contacto no tiene correo electrónico."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse enregistrée uniquement dans le ticket. Le contact n’a pas d’adresse e-mail."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort nur im Ticket gespeichert. Für den Kontakt fehlt die E-Mail-Adresse."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resposta salva apenas no chamado. O contato não tem endereço de e-mail."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信はチケットにのみ保存されました。連絡先のメールアドレスがありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답장이 티켓에만 저장되었습니다. 연락처에 이메일 주소가 없습니다."
+          }
+        }
+      }
+    },
+    "Reply saved to the ticket only. This brand has no mailbox that can send.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复仅保存在工单中。此品牌没有可发信的邮箱。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La respuesta solo se guardó en el ticket. Esta marca no tiene un buzón que permita enviar correos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse enregistrée uniquement dans le ticket. Aucune boîte de cette marque ne peut envoyer d’e-mails."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort nur im Ticket gespeichert. Für diese Marke kann kein Postfach E-Mails senden."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resposta salva apenas no chamado. Esta marca não tem caixa de e-mail que possa enviar mensagens."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信はチケットにのみ保存されました。このブランドに送信可能なメールボックスがありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답장이 티켓에만 저장되었습니다. 이 브랜드에는 발송 가능한 메일함이 없습니다."
           }
         }
       }
@@ -171903,48 +172133,48 @@
         }
       }
     },
-    "The times a ticket’s snooze menu offers, in this order, on each agent’s own clock. Agents can still pick any other day and time.": {
+    "The times the snooze menu offers on tickets and in Mail, in this order, on each agent’s own clock. Agents can still pick any other day and time.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "工单的稍后处理菜单按此顺序提供的选项，使用每位客服自己的时间。客服仍可选择其他日期和时间。"
+            "value": "工单和邮件的稍后处理菜单按此顺序显示时间，使用每位客服的本地时间。客服也可以自行选择其他日期和时间。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las horas que ofrece el menú de posponer de un ticket, en este orden, según el reloj de cada agente. Los agentes pueden igual elegir cualquier otro día y hora."
+            "value": "El menú para posponer tickets y correos muestra estas horas en este orden, según el horario local de cada agente. Cada agente puede elegir otra fecha y hora."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les moments que propose le menu « Mettre en attente » d’un ticket, dans cet ordre, à l’heure de chaque agent. Les agents peuvent toujours choisir un autre jour et une autre heure."
+            "value": "Le menu de report des tickets et des e-mails affiche ces horaires dans cet ordre, selon l’heure locale de chaque agent. Les agents peuvent aussi choisir une autre date et heure."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Zeiten, die das Zurückstellen-Menü eines Tickets anbietet, in dieser Reihenfolge und nach der Uhr jedes Agenten. Agenten können weiterhin jeden anderen Tag und jede andere Uhrzeit wählen."
+            "value": "Diese Zeiten erscheinen im Menü zum Zurückstellen von Tickets und E-Mails in dieser Reihenfolge und in der Ortszeit jedes Teammitglieds. Andere Tage und Uhrzeiten sind ebenfalls möglich."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "As vezes que o menu de soneca de um chamado oferece, nesta ordem, no próprio relógio de cada agente."
+            "value": "O menu para adiar chamados e e-mails mostra estes horários nesta ordem, na hora local de cada agente. Os agentes também podem escolher outra data e hora."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チケットのスノーズメニューは、それぞれのエージェントの時計で、この順序で提供されます。"
+            "value": "チケットとメールのスヌーズメニューに、各担当者の現地時間でこの順に表示します。別の日時も選択できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "티켓의 스노우즈 메뉴가 제공되는 시간은 각 에이전트의 자신의 시계에 따라 이 순서로 제공됩니다."
+            "value": "티켓과 메일의 다시 알림 메뉴에 각 상담사의 현지 시간을 기준으로 이 순서대로 표시됩니다. 다른 날짜와 시간도 선택할 수 있습니다."
           }
         }
       }
@@ -188367,6 +188597,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "이 페이지를 확인하세요"
+          }
+        }
+      }
+    },
+    "Verify your domain in Mailkube first. Use the Mailkube SMTP password and append @ and your domain to the SMTP username, for example myapp01@example.com.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 Mailkube 验证域名。使用 Mailkube 的 SMTP 密码，在 SMTP 用户名后加上 @ 和域名，例如 myapp01@example.com。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero verifica tu dominio en Mailkube. Usa la contraseña SMTP de Mailkube y añade @ y tu dominio al nombre de usuario SMTP, por ejemplo myapp01@example.com."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez d’abord votre domaine dans Mailkube. Utilisez le mot de passe SMTP de Mailkube et ajoutez @ et votre domaine au nom d’utilisateur SMTP, par exemple myapp01@example.com."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestätige zuerst deine Domain in Mailkube. Verwende das SMTP-Passwort von Mailkube und ergänze den SMTP-Benutzernamen um @ und deine Domain, etwa myapp01@example.com."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeiro verifique seu domínio no Mailkube. Use a senha SMTP do Mailkube e acrescente @ e seu domínio ao usuário SMTP, por exemplo myapp01@example.com."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まず Mailkube でドメインを確認します。Mailkube の SMTP パスワードを使用し、SMTP ユーザー名の後に @ とドメインを追加します。例は myapp01@example.com です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 Mailkube에서 도메인을 인증하세요. Mailkube SMTP 비밀번호를 사용하고 SMTP 사용자 이름 뒤에 @와 도메인을 붙이세요. 예를 들면 myapp01@example.com입니다."
           }
         }
       }
@@ -212481,6 +212757,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "새 티켓"
+          }
+        }
+      }
+    },
+    "push.reply_not_delivered.body": {
+      "comment": "Push notification body for reply_not_delivered. %@ is the ticket number.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket #%@: check the address or reach the customer another way"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工单 #%@，请检查收件地址或通过其他方式联系客户"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket #%@. Comprueba la dirección o contacta con el cliente por otro medio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket nº %@. Vérifiez l’adresse ou contactez le client par un autre moyen"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket Nr. %@. Prüfe die Adresse oder kontaktiere den Kunden auf anderem Weg"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chamado nº %@. Confira o endereço ou contate o cliente por outro meio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チケット #%@。アドレスを確認するか、別の方法でお客様に連絡してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "티켓 #%@. 주소를 확인하거나 다른 방법으로 고객에게 연락하세요"
+          }
+        }
+      }
+    },
+    "push.reply_not_delivered.title": {
+      "comment": "Push notification title for reply_not_delivered.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply not delivered"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复未送达"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta no entregada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse non remise"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort nicht zugestellt"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resposta não entregue"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返信が届きませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답장 전송 실패"
           }
         }
       }

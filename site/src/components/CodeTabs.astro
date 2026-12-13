@@ -29,24 +29,6 @@ const { tabs, class: className = '', id } = Astro.props;
 </div>
 
 <script>
-  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-    const select = (i: number) => {
-      tabs.forEach((t, j) => {
-        t.setAttribute('aria-selected', String(i === j));
-        t.tabIndex = i === j ? 0 : -1;
-        const panel = root.querySelector<HTMLElement>(`#${t.getAttribute('aria-controls')}`);
-        if (panel) panel.hidden = i !== j;
-      });
-    };
-    tabs.forEach((t, i) => {
-      t.addEventListener('click', () => select(i));
-      t.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        const n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-        select(n);
-        tabs[n].focus();
-      });
-    });
-  });
+  import { initTabs } from '../lib/tabs';
+  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach(initTabs);
 </script>

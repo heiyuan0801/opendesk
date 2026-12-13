@@ -418,6 +418,7 @@ struct Ticket: Codable, Hashable, Sendable, Identifiable {
     var severity: Severity?
     var channel: Channel
     var mailboxID: String?
+    var brandID: String?
     var contact: ContactRef?
     var assignee: UserRef?
     var teamID: String?
@@ -444,6 +445,7 @@ struct Ticket: Codable, Hashable, Sendable, Identifiable {
         case id, number, alias, subject, status, priority, severity, channel, contact, assignee, tags, fields, sla, spam, csat, custom
         case requiredSkills = "required_skills"
         case mailboxID = "mailbox_id"
+        case brandID = "brand_id"
         case teamID = "team_id"
         case firstRespondedAt = "first_responded_at"
         case solvedAt = "solved_at"
@@ -468,6 +470,7 @@ struct Ticket: Codable, Hashable, Sendable, Identifiable {
         severity = c.lenient(Severity.self, forKey: .severity)
         channel = c.lenient(Channel.self, forKey: .channel) ?? .email
         mailboxID = c.lenient(String.self, forKey: .mailboxID)
+        brandID = c.lenient(String.self, forKey: .brandID)
         contact = c.lenient(ContactRef.self, forKey: .contact)
         assignee = c.lenient(UserRef.self, forKey: .assignee)
         teamID = c.lenient(String.self, forKey: .teamID)
@@ -1152,6 +1155,7 @@ enum NotificationKind: String, CaseIterable, Sendable, Identifiable {
     case customerReplied = "customer_replied"
     case slaBreached = "sla_breached"
     case scheduledReplyFailed = "scheduled_reply_failed"
+    case replyNotDelivered = "reply_not_delivered"
     case aiHandoff = "ai_handoff"
     case aiCapReached = "ai_cap_reached"
     case aiKeyFailed = "ai_key_failed"
@@ -1179,6 +1183,7 @@ enum NotificationKind: String, CaseIterable, Sendable, Identifiable {
         case .customerReplied: String(localized: "Customer replies")
         case .slaBreached: String(localized: "SLA breaches")
         case .scheduledReplyFailed: String(localized: "Scheduled replies not sent")
+        case .replyNotDelivered: String(localized: "Replies not delivered")
         case .aiHandoff: String(localized: "Handoffs from the AI agent")
         case .aiCapReached: String(localized: "Ollie's monthly spending cap")
         case .aiKeyFailed: String(localized: "AI provider key problems")
@@ -1205,6 +1210,7 @@ enum NotificationKind: String, CaseIterable, Sendable, Identifiable {
         case .customerReplied: String(localized: "A customer answers on a ticket you own")
         case .slaBreached: String(localized: "A ticket you own misses its target")
         case .scheduledReplyFailed: String(localized: "A reply you scheduled could not go out")
+        case .replyNotDelivered: String(localized: "A reply you wrote, or one on a ticket you own, did not reach the customer")
         case .aiHandoff: String(localized: "A customer asks for a person")
         case .aiCapReached: String(localized: "Owners and admins")
         case .aiKeyFailed: String(localized: "Owners and admins")
@@ -1231,6 +1237,7 @@ enum NotificationKind: String, CaseIterable, Sendable, Identifiable {
         case .customerReplied: "arrowshape.turn.up.left"
         case .slaBreached: "clock.badge.exclamationmark"
         case .scheduledReplyFailed: "clock.arrow.circlepath"
+        case .replyNotDelivered: "envelope.badge"
         case .aiHandoff: "hand.raised"
         case .aiCapReached, .aiKeyFailed: "sparkles"
         case .aiBalanceLow, .aiBalanceOut, .autoRechargeFailed: "creditcard"
@@ -1296,6 +1303,7 @@ struct AppNotification: Codable, Hashable, Sendable, Identifiable {
         case .customerReplied: return (data["contact"]?["name"]?.string).map { String(localized: "\($0) replied") } ?? String(localized: "The customer replied")
         case .slaBreached: return String(localized: "SLA breached")
         case .scheduledReplyFailed: return String(localized: "Your scheduled reply was not sent")
+        case .replyNotDelivered: return String(localized: "A reply was not delivered")
         case .aiHandoff:
             return (data["contact"]?["name"]?.string).map { String(localized: "\($0) asked for a person") } ?? String(localized: "A customer asked for a person")
         case .aiCapReached: return String(localized: "Ollie reached this month's agent spending cap")

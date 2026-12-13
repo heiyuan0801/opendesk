@@ -10,7 +10,9 @@ import Callout from '../../../../components/Callout.astro';
 import Legend from '../../../../components/Legend.astro';
 import Fold from '../../../../components/Fold.astro';
 
-A **mailbox** is a support address, such as `support@example.com`, connected to your workspace. Mail that arrives there becomes a ticket in the inbox, and your team's replies go back out from the same address, so customers see the address they wrote to.
+A **mailbox** is a support address, such as `support@example.com`, connected to your workspace. Mail that arrives there becomes a ticket in the inbox, and your team's replies go back out from the same address, so customers see the address they wrote to. Settings lists them as **Ticket mailboxes**.
+
+A ticket mailbox is not a mail account under **Mail** in the sidebar. A mail account is read and answered there like a mail client, and its mail never becomes tickets on its own. See [Collab](/guides/collab/#mail-or-tickets).
 
 Every mailbox has two halves:
 
@@ -28,9 +30,9 @@ On your own instance, mailboxes can also receive over IMAP, which is on by defau
 ## Add a mailbox
 
 <Steps>
-<Step title="Open Settings, then Mailboxes">
+<Step title="Open Settings, then Ticket mailboxes">
 
-Click **Settings** at the bottom of the sidebar, then **Mailboxes** under **Channels**. Managing mailboxes needs the admin role.
+Click **Settings** at the bottom of the sidebar, then **Ticket mailboxes** under **Channels**. Managing mailboxes needs the admin role.
 
 <Screenshot src="/guides/mailboxes/open-settings" alt="The app with Settings ringed in the main sidebar as 1 and Mailboxes ringed in the settings menu as 2" />
 
@@ -111,7 +113,7 @@ Any mailbox can also send through a [sending service](#send-with-a-sending-servi
 
 ## Send with a sending service
 
-A sending service, such as Resend, Postmark, SendGrid, Mailgun, Brevo or Amazon SES, sends your replies over SMTP from your support address. It suits a provider that has no SMTP server for opendesk, such as Proton Mail, or a team that already sends through one.
+A sending service, such as Resend, Postmark, SendGrid, Mailgun, Brevo, Amazon SES or Mailkube, sends your replies over SMTP from your support address. It suits a provider that has no SMTP server for opendesk, such as Proton Mail, or a team that already sends through one.
 
 1. At the service, verify the domain of your support address. The service shows the DNS records to add (SPF and DKIM), so replies pass your customers' checks.
 2. Create the SMTP credentials at the service, as in the table below.
@@ -127,6 +129,7 @@ A sending service, such as Resend, Postmark, SendGrid, Mailgun, Brevo or Amazon 
 | Mailgun | `smtp.mailgun.org` (EU domains: `smtp.eu.mailgun.org`), 587 with STARTTLS | The domain's SMTP username | The domain's SMTP password |
 | Brevo | `smtp-relay.brevo.com`, 587 with STARTTLS | The SMTP login | An SMTP key |
 | Amazon SES | `email-smtp.<region>.amazonaws.com`, 587 with STARTTLS | The SES SMTP username | The SES SMTP password |
+| Mailkube | `smtp.mailkube.com`, 587 with STARTTLS | The SMTP credential's username, then `@` and your domain | The SMTP credential's password |
 
 Any other service that relays over SMTP works the same way: type its server settings. Replies sent through a service don't land in your mailbox's Sent folder; the ticket keeps every reply.
 
@@ -169,7 +172,7 @@ The same causes show on a connected mailbox when **Test connection** fails.
 
 ## Manage your mailboxes
 
-The **Mailboxes** page lists every address with how it connects and whether it is working.
+The **Ticket mailboxes** page lists every address with how it connects and whether it is working.
 
 <Screenshot src="/guides/mailboxes/overview" alt="The Mailboxes settings page: the Add mailbox button, a summary of active and failing mailboxes, and a table of six mailboxes with their connection, team, status and last sync, each part numbered" />
 
@@ -262,6 +265,8 @@ Your shop, billing or booking system may send a customer an order confirmation f
 It counts as your own mail when it comes from a mailbox address or an alias, or from another address at the domain of one of your mailboxes (not a public provider like gmail.com) when it passed DMARC and names none of your addresses in **To**. Mail written to your mailbox, like a colleague asking about a customer they copy, keeps the colleague as the contact.
 
 A ticket whose contact is one of your mailbox addresses or aliases, such as one opened by such mail before, moves to the first person from outside who answers it, as long as the conversation was written to them. The timeline says so.
+
+Mail from a system at another domain, like a shop platform or a booking service, isn't recognised as yours, so its copy opens a ticket with that system's address as the contact. When the person it was written to answers, the ticket moves to them, and your replies go to them instead of back to the system. This happens when the copy reached your mailbox as a **Bcc** or a forward (none of your addresses in **To** or **Cc**), or came from a no-reply address. A customer who writes to someone else with your mailbox in **Cc** keeps their ticket when that someone answers.
 
 </Fold>
 

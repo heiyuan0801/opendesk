@@ -45,7 +45,7 @@
       "inbox": "收件箱",
       "teams": "团队",
       "views": "视图",
-      "workspace": "工作区",
+      "workspace": "更多",
       "pages": "页面"
     },
     "show": "显示 {{name}}",
@@ -87,7 +87,7 @@
       "none": "无"
     },
     "pages": {
-      "workspace": "工作区页面",
+      "workspace": "所有人的页面",
       "teamspaces": "团队空间",
       "private": "私有页面",
       "today": "今日笔记",
@@ -99,8 +99,10 @@
   "list": {
     "label": "会话",
     "search": "搜索邮件",
+    "searchIn": "搜索{{place}}",
     "selectAll": "全选",
     "selected_other": "已选择 {{count}} 个",
+    "discardDraftsConfirm_other": "要放弃这 {{count}} 个会话中你自己的草稿吗？邮件账户里的对应草稿也会删除。会话、同事的草稿、待审核的 AI 草稿和正在发送的邮件都会保留。",
     "dragging_other": "{{count}} 个会话",
     "clear": "清除选择",
     "loadMore": "正在加载更多",
@@ -179,6 +181,7 @@
     "archive": "归档",
     "inbox": "移到收件箱",
     "trash": "移到垃圾箱",
+    "discardDrafts": "放弃草稿",
     "spam": "报告垃圾邮件",
     "notSpam": "不是垃圾邮件",
     "move": "移动到",
@@ -234,6 +237,8 @@
   "toast": {
     "archived_other": "{{count}} 个会话已归档",
     "trashed_other": "{{count}} 个会话已移到垃圾箱",
+    "draftsDiscarded_other": "已放弃 {{count}} 份草稿",
+    "noOwnDrafts": "所选会话中没有你自己的草稿",
     "spammed_other": "{{count}} 个会话已报告为垃圾邮件",
     "moved_other": "{{count}} 个会话已移到 {{folder}}",
     "inboxed_other": "{{count}} 个会话已移到收件箱",
@@ -260,6 +265,8 @@
     "notFound": "这个会话已不存在",
     "notFoundHint": "它已被删除、移出你的访问范围，或所属账户已断开连接。",
     "back": "返回列表",
+    "hideList": "隐藏列表",
+    "showList": "显示列表",
     "snoozedUntil": "已稍后处理至 {{when}}",
     "sharedWith": "已共享给 {{who}}",
     "assignedTo": "分配给 {{who}}",
@@ -337,6 +344,7 @@
     "close": "关闭",
     "noAccount": "连接邮件账户后才能发送邮件",
     "fwdTitle": "转发的邮件",
+    "replyQuoteTitle": "原始邮件",
     "fwdFrom": "发件人",
     "fwdDate": "日期",
     "fwdSubject": "主题",
@@ -473,6 +481,8 @@
       "oauth_state": "登录已过期，或来自其他浏览器。请重试。",
       "access_denied": "登录被取消，或被 Google 阻止。在 Google Workspace 上，可能需要管理员先信任 opendesk：相关步骤见“连接账户”的 Google 部分。",
       "provider_error": "服务商拒绝了连接。请稍后重试。",
+      "shared_mailbox_permissions": "Microsoft 未授予共享邮件权限。请让 Microsoft 365 管理员批准相关权限，然后重试。",
+      "shared_mailbox_access": "Microsoft 无法打开此共享邮箱。请检查邮箱地址，并使用对此邮箱具有完全访问权限的 Microsoft 365 帐户登录。",
       "account_conflict": "此工作区里已有人连接了该地址。",
       "collab_required": "Pro 和 Premium 套餐包含 Collab。升级后即可使用。",
       "forbidden": "你不能在此工作区连接账户。",
@@ -494,6 +504,12 @@
     "googleHint": "Gmail 和 Google Workspace",
     "microsoft": "Microsoft",
     "microsoftHint": "Outlook 和 Microsoft 365",
+    "microsoftShared": {
+      "add": "添加 Microsoft 365 共享邮箱",
+      "address": "共享邮箱地址",
+      "addressHint": "请输入共享邮箱的主电子邮件地址。",
+      "loginHint": "你的 Microsoft 365 登录地址"
+    },
     "imap": "其他（IMAP）",
     "imapHint": "任何支持 IMAP 和 SMTP 的服务器",
     "none": "此实例还没有配置任何服务商。请联系实例管理员添加 Google 或 Microsoft 客户端，或开启 IMAP。",
@@ -585,7 +601,10 @@
       "title": "回复方式",
       "hint": "所有人从此账户回复邮件时的默认方式",
       "replyAll": "默认全部回复",
-      "replyAllHint": "从此账户回复时，默认先走“全部回复”。按 r 仍然只回复发件人，按 a 回复所有人。"
+      "replyAllHint": "从此账户回复时，默认先走“全部回复”。按 r 仍然只回复发件人，按 a 回复所有人。",
+      "fileAnswered": "将已回复的邮件移至",
+      "fileAnsweredHint": "有人从 opendesk 回复后，所回复的那封邮件会在回复发出后从收件箱移到此文件夹。之后收到的邮件仍留在收件箱。开启后从服务商自己的应用发送的回复也会这样处理。",
+      "fileAnsweredOff": "留在收件箱"
     },
     "server": "服务器设置",
     "serverHint": "新设置会先测试再保存",
@@ -642,6 +661,7 @@
       },
       "none": {
         "microsoft": "重新连接账户后即可在这里查看和修改它的 Outlook 自动回复。",
+        "microsoftShared": "请在 Outlook 中管理此共享邮箱的自动答复。",
         "imap": "IMAP 服务器不向应用共享自动回复。请在你的邮件服务商处设置。"
       },
       "start": "开始",
@@ -670,7 +690,8 @@
     "goMail": "转到邮件",
     "compose": "撰写邮件",
     "account": "邮件账户",
-    "group": "邮件"
+    "group": "邮件",
+    "seeAll": "查看“{{query}}”的全部邮件"
   },
   "notifications": {
     "assigned": "{{who}} 给你分配了一个会话",
@@ -1113,10 +1134,75 @@
     },
     "minimal": {
       "name": "极简",
-      "hint": "收藏、收件箱、邮件和页面。团队、视图和工作区会隐藏。"
+      "hint": "收藏、收件箱、邮件和页面。团队、视图和“更多”会隐藏。"
     }
   },
   "section": {
     "hide": "隐藏分区"
+  },
+  "followUps": {
+    "title": "邮件跟进",
+    "description": "发送邮件时，你可以设置在无人回复时自动跟进。跟进邮件会从原地址发出，使用你的签名，并显示在同一会话中。如果发送前会话中有新消息，系统会停止跟进。",
+    "composer": "无人回复时跟进",
+    "composerOn": "如无人回复，{{delay}}后跟进",
+    "off": "不跟进",
+    "after": "{{delay}}后",
+    "hours_other": "{{count}} 小时",
+    "days_other": "{{count}} 天",
+    "weeks_other": "{{count}} 周",
+    "how": "到时如果会话中没有新消息，系统会自动发送你写好的跟进邮件。",
+    "howTwo": "到时如果会话中没有新消息，系统会自动发送第一封跟进邮件。如仍无人回复，{{delay}}后发送第二封。",
+    "firstTime": "只需写一次跟进内容，之后发送邮件时就能重复使用。",
+    "editText": "编辑跟进内容",
+    "dialogTitle": "撰写跟进邮件",
+    "dialogEdit": "跟进邮件内容",
+    "dialogHint": "跟进邮件会从原地址发出，使用你的签名，并显示在同一会话中。如果发送前有新消息，系统会停止跟进。",
+    "dialogQuote": "跟进内容下方会引用原邮件。前往“设置”中的“邮件跟进”，可设置第二封跟进邮件并查看你的跟进列表。",
+    "dialogCancel": "取消",
+    "saveAndSet": "保存并在 {{delay}}后跟进",
+    "setOn": "已设置在发信 {{delay}}后跟进",
+    "suggestion": "你好，想确认一下你是否看到了我之前的邮件。如有任何问题，欢迎随时告诉我。",
+    "showText": "查看内容",
+    "hideText": "收起内容",
+    "notice": "如无人回复，将于{{when}}发送跟进邮件",
+    "noticeSecond": "如无人回复，将于{{when}}发送第二封跟进邮件",
+    "noticeBy": "如无人回复，{{name}} 的跟进邮件将于{{when}}发出",
+    "noticeSecondBy": "如无人回复，{{name}} 的第二封跟进邮件将于{{when}}发出",
+    "cancel": "取消",
+    "cancelled": "已取消跟进",
+    "cancelFailed": "未能取消跟进",
+    "texts": "跟进邮件内容",
+    "textsHint": "新设置的跟进会使用这些内容。已安排的跟进仍会发送原有内容。",
+    "first": "第一封跟进邮件",
+    "firstHint": "发信后，若在你选定的时间内会话中没有新消息，系统会自动跟进，并在下方引用原邮件。",
+    "firstPlaceholder": "你好，想确认一下你是否看到了下面这封邮件。",
+    "second": "第二封跟进邮件",
+    "secondHint": "可选。第一封发出后仍无人回复时发送。",
+    "secondPlaceholder": "留空则只跟进一次",
+    "useSuggestion": "使用建议内容",
+    "firstFirst": "请先填写第一封跟进邮件的内容。",
+    "secondAfter": "第二封发送间隔",
+    "secondAfterHint": "第一封跟进邮件发出后，等待多久再发送第二封。",
+    "skipWeekends": "跳过周末",
+    "skipWeekendsHint": "按你的时区计算，原定周六或周日发送的跟进邮件将顺延到周一的同一时间。",
+    "save": "保存",
+    "saved": "已保存跟进邮件内容",
+    "saveFailed": "未能保存跟进邮件内容",
+    "yours": "我的跟进",
+    "yoursHint": "先显示已安排的跟进，再显示近期跟进的结果。",
+    "none": "暂无跟进",
+    "noneHint": "发信时，在“发送”旁选择“无人回复时跟进”。",
+    "noSubject": "（无主题）",
+    "stepFirst": "第一次跟进",
+    "stepSecond": "第二次跟进",
+    "status": {
+      "scheduled": "已安排",
+      "sending": "发送中",
+      "sent": "已发送",
+      "replied": "已回复",
+      "stopped": "已停止",
+      "cancelled": "已取消",
+      "failed": "发送失败"
+    }
   }
 }

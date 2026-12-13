@@ -779,11 +779,14 @@ describe("mock ticket wiki pages", () => {
     const mention = `<a data-type="ticket" data-id="${tk.id}" href="/tickets/${tk.number}">#${tk.number} ${tk.subject}</a>`;
     const pages = async (ref: string) => (await call("GET", `/v1/tickets/${ref}/wiki`)).body.data as WikiNode[];
 
-    const older = (await call("POST", "/v1/wiki/pages", { title: "Refund runbook", body_html: `<p>See ${mention}</p>` })).body as WikiPage;
-    const newer = (await call("POST", "/v1/wiki/pages", { title: "Escalation", body_html: "<p>nothing yet</p>" })).body as WikiPage;
-    vi.useFakeTimers({ toFake: ["Date"] });
+    // The edit is a minute after both pages are written. On the real clock, the create and the
+    // edit can land in one millisecond, and a tie leaves the older page first.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    let older: WikiPage, newer: WikiPage;
     try {
-      vi.setSystemTime(Date.parse(newer.updated_at) + 1);
+      older = (await call("POST", "/v1/wiki/pages", { title: "Refund runbook", body_html: `<p>See ${mention}</p>` })).body as WikiPage;
+      newer = (await call("POST", "/v1/wiki/pages", { title: "Escalation", body_html: "<p>nothing yet</p>" })).body as WikiPage;
+      vi.setSystemTime(Date.now() + 60_000);
       await call("PATCH", `/v1/wiki/pages/${newer.id}`, { body_html: `<p>${mention}</p>`, version: newer.version });
     } finally {
       vi.useRealTimers();

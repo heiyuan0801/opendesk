@@ -11,9 +11,9 @@
 #
 # Usage: check-migrations.sh [--against <ref>]... [dir]
 #
-# Each --against ref must exist. Without one it checks against origin/main and
-# the newest v* tag that are present, so `make check-migrations` and `pnpm qa`
-# work offline. CI passes the commit the change lands on and the last release.
+# Each --against ref must exist. Local checks use the deployment fork's main
+# (heykefu/main in a two-remote checkout, origin/main in a clone of the fork)
+# and the newest v* tag. CI passes the target commit and the last release.
 set -euo pipefail
 
 refs=()
@@ -62,10 +62,15 @@ if ! prefix=$(git -C "$DIR" rev-parse --show-prefix 2>/dev/null); then
   prefix=""
 fi
 if [[ ${#refs[@]} -eq 0 && -n $prefix ]]; then
-  git -C "$DIR" rev-parse -q --verify 'origin/main^{commit}' >/dev/null && refs+=(origin/main)
+  for base in heykefu/main origin/main; do
+    if git -C "$DIR" rev-parse -q --verify "refs/remotes/$base^{commit}" >/dev/null; then
+      refs+=("$base")
+      break
+    fi
+  done
   tag=$(git -C "$DIR" tag --list 'v*' --sort=-v:refname | head -n1)
   [[ -n $tag ]] && refs+=("$tag")
-  [[ ${#refs[@]} -gt 0 ]] || echo "check-migrations: no origin/main or v* tag here, so the order against them is not checked." >&2
+  [[ ${#refs[@]} -gt 0 ]] || echo "check-migrations: no remote main or v* tag here, so the order against them is not checked." >&2
 fi
 
 checked=""
