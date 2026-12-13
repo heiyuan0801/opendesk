@@ -3,17 +3,24 @@ name: HeyKefu release
 on:
   push:
     tags: ["heykefu-v*"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing HeyKefu tag to rebuild as downloadable artifacts"
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: heykefu-release-${{ github.ref }}
+  group: heykefu-release-${{ inputs.release_tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
   NODE_VERSION: "24"
   PNPM_VERSION: "12.10.1"
+  RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
 
 jobs:
   server:
@@ -27,15 +34,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.ref }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - id: source
         name: Verify tagged source
         run: |
-          if [[ ! "$GITHUB_REF_NAME" =~ ^heykefu-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          if [[ ! "$RELEASE_TAG" =~ ^heykefu-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::Use a release tag such as heykefu-v1.2.3 or heykefu-v1.2.3-rc.1."
             exit 1
           fi
-          commit=$(git rev-parse --verify "refs/tags/$GITHUB_REF_NAME^{commit}")
+          commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
           test "$commit" = "$(git rev-parse HEAD)"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -58,7 +65,7 @@ jobs:
           COMMIT: ${{ steps.source.outputs.commit }}
           OPENDESK_IMAGE: heykefu/opendesk
           REALTIME_IMAGE: heykefu/realtime
-          OPENDESK_VERSION: ${{ github.ref_name }}
+          OPENDESK_VERSION: ${{ env.RELEASE_TAG }}
           HEYKEFU_DOMAIN: localhost
           HEYKEFU_URL: https://localhost:18443
           HEYKEFU_GATEWAY_URL: wss://localhost:18443/socket
@@ -92,7 +99,7 @@ jobs:
             '.apiUrl == $api and .gatewayUrl == $ws'
           "${compose[@]}" exec -T redis redis-cli --raw ping | grep -Fx PONG
       - name: Package tagged deployment and Linux images
-        run: bash deploy/heykefu/package-server.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/heykefu-artifacts"
+        run: bash deploy/heykefu/package-server.sh "$RELEASE_TAG" "$RUNNER_TEMP/heykefu-artifacts"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: heykefu-server
@@ -112,6 +119,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: ${{ env.PNPM_VERSION }}
@@ -123,7 +131,7 @@ jobs:
       - name: Test and package the desktop preview
         run: |
           pnpm install --frozen-lockfile
-          npm pkg set "version=${GITHUB_REF_NAME#heykefu-v}"
+          npm pkg set "version=${RELEASE_TAG#heykefu-v}"
           pnpm typecheck
           pnpm test
           pnpm package:heykefu-mac
@@ -135,10 +143,59 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  windows:
+    name: Windows ${{ matrix.arch }} preview
+    if: github.repository == 'heiyuan0801/opendesk'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: desktop/pnpm-lock.yaml
+      - name: Build the hosted NSIS installer
+        env:
+          ARCH: ${{ matrix.arch }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          version=${RELEASE_TAG#heykefu-v}
+          pnpm install --frozen-lockfile
+          npm pkg set "version=$version"
+          pnpm typecheck
+          pnpm test
+          unset GITHUB_REPOSITORY
+          pnpm build
+          pnpm exec electron-builder --config electron-builder.config.cjs --win nsis "--$ARCH" --publish never
+          mv "release/opendesk-$version-setup.exe" "release/HeyKefu-$version-windows-$ARCH-setup.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: heykefu-windows-${{ matrix.arch }}
+          path: desktop/release/HeyKefu-*-windows-*-setup.exe
+          if-no-files-found: error
+          compression-level: 0
+
   publish:
     name: Publish GitHub release
-    needs: [server, mac]
-    if: ${{ !cancelled() && needs.server.result == 'success' }}
+    needs: [server, mac, windows]
+    # A manual rebuild only returns artifacts. An existing release can be verified
+    # and completed by its owner without replacing published downloads.
+    if: ${{ github.event_name == 'push' && !cancelled() && needs.server.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -151,6 +208,12 @@ jobs:
         if: needs.mac.result == 'success'
         with:
           name: heykefu-macos
+          path: assets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.windows.result == 'success'
+        with:
+          pattern: heykefu-windows-*
+          merge-multiple: true
           path: assets
       - name: Verify tag and publish checksummed assets
         env:
@@ -174,6 +237,9 @@ jobs:
           NOTES
           if compgen -G 'assets/HeyKefu-*-mac-arm64.dmg' > /dev/null; then
             printf '\nThe macOS Apple silicon DMG is an ad-hoc signed preview. Apple notarization and automatic updates require a separate signed release.\n' >> "$RUNNER_TEMP/release.md"
+          fi
+          if compgen -G 'assets/HeyKefu-*-windows-*-setup.exe' > /dev/null; then
+            printf '\nThe Windows x64 and ARM64 installers are unsigned previews.\n' >> "$RUNNER_TEMP/release.md"
           fi
           flags=()
           if [[ $version == *-* ]]; then flags+=(--prerelease --latest=false); fi
